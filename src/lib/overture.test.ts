@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { gzipSync } from "node:zlib";
+import { gunzipSync, gzipSync } from "node:zlib";
+import type { Gunzip } from "./overture";
 import { ArchivioPmtiles, versioniDaElenco } from "./overture";
 import { numeroRiquadro } from "@/calcoli/mappa/pmtiles";
 import { leggiRiquadro } from "@/calcoli/mappa/mvt";
@@ -7,6 +8,8 @@ import { leggiRiquadro } from "@/calcoli/mappa/mvt";
 const vi = (v: number): number[] => { const o: number[] = []; while (v >= 128) { o.push((v % 128) | 128); v = Math.floor(v / 128); } o.push(v); return o; };
 const cb = (n: number, b: number[]) => [...vi(n * 8 + 2), ...vi(b.length), ...b], cn = (n: number, v: number) => [...vi(n * 8), ...vi(v)];
 const st = (s: string) => [...new TextEncoder().encode(s)];
+/** nelle prove manca lo strumento gzip del browser: si usa quello di Node (il fetch resta quello predefinito) */
+const gunzip: Gunzip = async (b) => new Uint8Array(gunzipSync(b));
 
 /** Archivio PMTiles piccolo ma vero: intestazione, elenco radice → elenco foglia → un riquadro, tutto compresso gzip. */
 function archivio(z: number, x: number, y: number): Uint8Array {
@@ -46,7 +49,7 @@ describe("dati Overture: lettura a pezzi", () => {
       const a = Number(m[1]), b = Math.min(Number(m[2]), file.length - 1);
       return Promise.resolve(new Response(file.slice(a, b + 1) as BodyInit, { status: 206 }));
     } as typeof fetch;
-    const a = new ArchivioPmtiles("https://esempio.invalid/buildings.pmtiles");
+    const a = new ArchivioPmtiles("https://esempio.invalid/buildings.pmtiles", undefined, gunzip);
     const h = await a.apri();
     expect(h.zoomMax).toBe(14);
     const b = await a.riquadro(14, 8541, 5889);
