@@ -1,0 +1,86 @@
+/**
+ * Edifici di Overture Maps (dati aperti: OpenStreetMap più impronte e altezze di altre fonti), letti dai riquadri
+ * vettoriali pubblici in formato PMTiles. Si scaricano solo i pezzi del file che servono (richieste parziali).
+ * Niente chiavi e niente dati del progetto inviati: la richiesta contiene solo la posizione dei riquadri.
+ */
+import { cercaInElenco, leggiElenco, leggiIntestazione, LUNGHEZZA_INTESTAZIONE, numeroRiquadro, type IntestazionePmtiles, type VoceElenco } from "@/calcoli/mappa/pmtiles";
+
+export const BASE_OVERTURE = "https://overturemaps-extras-us-west-2.s3.us-west-2.amazonaws.com";
+const CATALOGO = "https://stac.overturemaps.org/catalog.json";
+
+/** Versioni pubblicate dei riquadri, dalla più recente (elenco pubblico del deposito). */
+export async function versioniOverture(prendi: typeof fetch = fetch): Promise<string[]> {
+  const r = await prendi(`${BASE_OVERTURE}/?list-type=2&prefix=tiles/&delimiter=/`);
+  if (!r.ok) throw new Error(`Elenco delle versioni non disponibile (${r.status}).`);
+  return versioniDaElenco(await r.text());
+}
+export function versioniDaElenco(xml: string): string[] {
+  return [...xml.matchAll(/<Prefix>tiles\/(\d{4}-\d{2}-\d{2}\.\d+)\/<\/Prefix>/g)].map((m) => m[1]!).sort().reverse();
+}
+/** Versione più recente: dall'elenco del deposito, altrimenti dal catalogo ufficiale. */
+export async function ultimaVersioneOverture(prendi: typeof fetch = fetch): Promise<string> {
+  try { const v = await versioniOverture(prendi); if (v[0]) return v[0]; } catch { /* si prova il catalogo */ }
+  const r = await prendi(CATALOGO);
+  if (!r.ok) throw new Error("Versione dei dati Overture non trovata.");
+  const j = (await r.json()) as { latest?: string };
+  if (!j.latest || !/^\d{4}-\d{2}-\d{2}\.\d+$/.test(j.latest)) throw new Error("Versione dei dati Overture non trovata.");
+  return j.latest;
+}
+
+async function decomprimi(b: Uint8Array, tipo: number): Promise<Uint8Array> {
+  if (tipo === 1 || tipo === 0) return b;
+  if (tipo !== 2) throw new Error("Compressione dei riquadri non prevista (serve gzip).");
+  const s = new Blob([b as BlobPart]).stream().pipeThrough(new DecompressionStream("gzip"));
+  return new Uint8Array(await new Response(s).arrayBuffer());
+}
+
+/** Archivio PMTiles letto a pezzi da un indirizzo. */
+export class ArchivioPmtiles {
+  private intestazione: IntestazionePmtiles | null = null;
+  private radice: VoceElenco[] | null = null;
+  private foglie = new Map<string, Promise<VoceElenco[]>>();
+  constructor(readonly url: string, private prendi: typeof fetch = fetch) {}
+
+  private async pezzo(inizio: number, lunghezza: number): Promise<Uint8Array> {
+    const r = await this.prendi(this.url, { headers: { Range: `bytes=${inizio}-${inizio + lunghezza - 1}` } });
+    if (r.status !== 206 && r.status !== 200) throw new Error(`Dati non disponibili (${r.status}).`);
+    const b = new Uint8Array(await r.arrayBuffer());
+    // un server che ignora la richiesta parziale manda tutto il file: non si accetta
+    if (r.status === 200 && b.length > lunghezza) throw new Error("Il server non accetta richieste parziali.");
+    return b;
+  }
+
+  async apri(): Promise<IntestazionePmtiles> {
+    if (this.intestazione) return this.intestazione;
+    // intestazione ed elenco radice stanno nei primi 16 kB
+    const inizio = await this.pezzo(0, 16384), h = leggiIntestazione(inizio.subarray(0, LUNGHEZZA_INTESTAZIONE));
+    if (h.tipoRiquadri !== 1) throw new Error("L'archivio non contiene riquadri vettoriali.");
+    const fine = h.elencoRadice.inizio + h.elencoRadice.lunghezza;
+    const grezzo = fine <= inizio.length ? inizio.subarray(h.elencoRadice.inizio, fine) : await this.pezzo(h.elencoRadice.inizio, h.elencoRadice.lunghezza);
+    this.radice = leggiElenco(await decomprimi(grezzo, h.compressioneInterna));
+    this.intestazione = h;
+    return h;
+  }
+
+  async metadati(): Promise<unknown> {
+    const h = await this.apri();
+    if (!h.metadati.lunghezza) return null;
+    return JSON.parse(new TextDecoder().decode(await decomprimi(await this.pezzo(h.metadati.inizio, h.metadati.lunghezza), h.compressioneInterna)));
+  }
+
+  /** Riquadro z/x/y decompresso, oppure null se in quel punto non c'è niente. */
+  async riquadro(z: number, x: number, y: number): Promise<Uint8Array | null> {
+    const h = await this.apri(), numero = numeroRiquadro(z, x, y);
+    let voci = this.radice!;
+    for (let livello = 0; livello < 4; livello++) {
+      const t = cercaInElenco(voci, numero);
+      if (!t) return null;
+      if (t.tipo === "riquadro") return decomprimi(await this.pezzo(h.dati.inizio + t.inizio, t.lunghezza), h.compressioneRiquadri);
+      const chiave = `${t.inizio}/${t.lunghezza}`;
+      let foglia = this.foglie.get(chiave);
+      if (!foglia) { foglia = this.pezzo(h.elenchiFoglia.inizio + t.inizio, t.lunghezza).then((b) => decomprimi(b, h.compressioneInterna)).then(leggiElenco); this.foglie.set(chiave, foglia); foglia.catch(() => this.foglie.delete(chiave)); }
+      voci = await foglia;
+    }
+    throw new Error("Archivio PMTiles: elenchi troppo annidati.");
+  }
+}

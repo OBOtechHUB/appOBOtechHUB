@@ -134,7 +134,7 @@ describe("DXF 2000", () => {
     const layer = Object.keys(p?.tables?.layer?.layers ?? {});
     for (const l of ["LPS-EDIF-CONT", "LPS-CAPT-COND", "LPS-CALA", "LPS-TERR-ANEL", "LPS-SUPP", "LPS-CART"]) expect(layer).toContain(l);
     expect(p?.blocks?.["OBO_5218700"]).toBeTruthy();
-    expect((p?.entities ?? []).filter((e) => e.type === "INSERT" && (e as unknown as { name: string }).name === "OBO_5218700")).toHaveLength(40);
+    expect((p?.entities ?? []).filter((e) => e.type === "INSERT" && (e as unknown as { name: string }).name === "OBO_5218700" && e.layer === LAYER_LPS.supporti.nome)).toHaveLength(40);
     expect((p?.entities ?? []).some((e) => e.type === "LWPOLYLINE")).toBe(true);
   });
 });
