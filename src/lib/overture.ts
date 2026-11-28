@@ -9,9 +9,11 @@ import { edificiDaRiquadro, riquadriDi, unisciRiquadri, type EdificioOverture } 
 
 export const BASE_OVERTURE = "https://overturemaps-extras-us-west-2.s3.us-west-2.amazonaws.com";
 const CATALOGO = "https://stac.overturemaps.org/catalog.json";
+/** fetch del browser: chiamato sempre così, perché usato come metodo di un oggetto darebbe «Illegal invocation» */
+const rete: typeof fetch = (indirizzo, opzioni) => fetch(indirizzo, opzioni);
 
 /** Versioni pubblicate dei riquadri, dalla più recente (elenco pubblico del deposito). */
-export async function versioniOverture(prendi: typeof fetch = fetch): Promise<string[]> {
+export async function versioniOverture(prendi: typeof fetch = rete): Promise<string[]> {
   const r = await prendi(`${BASE_OVERTURE}/?list-type=2&prefix=tiles/&delimiter=/`);
   if (!r.ok) throw new Error(`Elenco delle versioni non disponibile (${r.status}).`);
   return versioniDaElenco(await r.text());
@@ -20,7 +22,7 @@ export function versioniDaElenco(xml: string): string[] {
   return [...xml.matchAll(/<Prefix>tiles\/(\d{4}-\d{2}-\d{2}\.\d+)\/<\/Prefix>/g)].map((m) => m[1]!).sort().reverse();
 }
 /** Versione più recente: dall'elenco del deposito, altrimenti dal catalogo ufficiale. */
-export async function ultimaVersioneOverture(prendi: typeof fetch = fetch): Promise<string> {
+export async function ultimaVersioneOverture(prendi: typeof fetch = rete): Promise<string> {
   try { const v = await versioniOverture(prendi); if (v[0]) return v[0]; } catch { /* si prova il catalogo */ }
   const r = await prendi(CATALOGO);
   if (!r.ok) throw new Error("Versione dei dati Overture non trovata.");
@@ -42,7 +44,7 @@ export class ArchivioPmtiles {
   private radice: VoceElenco[] | null = null;
   private foglie = new Map<string, Promise<VoceElenco[]>>();
   /** `gunzip` si indica solo fuori dal browser (prove), dove manca DecompressionStream. */
-  constructor(readonly url: string, private prendi: typeof fetch = fetch, private gunzip: Gunzip = gunzipBrowser) {}
+  constructor(readonly url: string, private prendi: typeof fetch = rete, private gunzip: Gunzip = gunzipBrowser) {}
 
   private async decomprimi(b: Uint8Array, tipo: number): Promise<Uint8Array> {
     if (tipo === 1) return b;
@@ -117,7 +119,7 @@ function archivioEdifici(prendi: typeof fetch, gunzip?: Gunzip): Promise<{ a: Ar
 
 /** Edifici Overture del rettangolo indicato (gradi). Errore se la zona è troppo grande o i dati non rispondono. */
 export async function edificiOverture(sud: number, ovest: number, nord: number, est: number, opz: { prendi?: typeof fetch; gunzip?: Gunzip } = {}): Promise<{ edifici: EdificioOverture[]; versione: string; riquadri: number }> {
-  const { a, versione } = await archivioEdifici(opz.prendi ?? fetch, opz.gunzip);
+  const { a, versione } = await archivioEdifici(opz.prendi ?? rete, opz.gunzip);
   const z = (await a.apri()).zoomMax, riquadri = riquadriDi(sud, ovest, nord, est, z, riquadroDi);
   if (riquadri.length > MASSIMO_RIQUADRI) throw new Error("Zona troppo grande per i dati Overture: avvicina la mappa.");
   const liste = await Promise.all(riquadri.map(async ({ x, y }) => { const b = await a.riquadro(z, x, y); return b ? edificiDaRiquadro(leggiRiquadro(b), z, x, y) : []; }));
