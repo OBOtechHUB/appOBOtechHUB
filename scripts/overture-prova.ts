@@ -76,6 +76,18 @@ else {
   verifica(c.completati > 0, "Overture completa altezze che OpenStreetMap non ha");
   verifica(c.edifici.length === lista.length, "nessun edificio di OpenStreetMap perso o doppio");
 }
+// dal browser: il deposito deve permettere le richieste dal sito dell'app (CORS), anche quelle parziali
+const SITO = "https://obotechhub.github.io";
+const rElenco = await fetch(`${BASE_OVERTURE}/?list-type=2&prefix=tiles/&delimiter=/`, { headers: { Origin: SITO } });
+const permesso = (r: Response) => { const o = r.headers.get("access-control-allow-origin"); return o === "*" || o === SITO; };
+verifica(rElenco.ok && permesso(rElenco), `elenco delle versioni leggibile dal sito dell'app (CORS: ${rElenco.headers.get("access-control-allow-origin") ?? "assente"})`);
+const rPezzo = await fetch(`${BASE_OVERTURE}/tiles/${v}/buildings.pmtiles`, { headers: { Origin: SITO, Range: "bytes=0-16383" } });
+const lungo = (await rPezzo.arrayBuffer()).byteLength;
+verifica(rPezzo.status === 206 && lungo === 16384 && permesso(rPezzo), `richiesta parziale dal sito dell'app: stato ${rPezzo.status}, ${lungo} byte (CORS: ${rPezzo.headers.get("access-control-allow-origin") ?? "assente"})`);
+const rPrima = await fetch(`${BASE_OVERTURE}/tiles/${v}/buildings.pmtiles`, { method: "OPTIONS", headers: { Origin: SITO, "Access-Control-Request-Method": "GET", "Access-Control-Request-Headers": "range" } });
+const intest = (rPrima.headers.get("access-control-allow-headers") ?? "").toLowerCase();
+verifica(rPrima.ok && permesso(rPrima) && (intest.includes("range") || intest === "*"), `richiesta preliminare del browser per «Range»: stato ${rPrima.status}, intestazioni ammesse «${intest}»`);
+
 const riserva = tuttiDaOverture(ov.edifici);
 verifica(riserva.edifici.length > 20, `riserva senza OpenStreetMap: ${riserva.edifici.length} edifici, ${riserva.tagliati} tagliati`);
 
