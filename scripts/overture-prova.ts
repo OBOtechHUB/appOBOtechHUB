@@ -14,7 +14,8 @@ const gunzip: Gunzip = async (b) => new Uint8Array(gunzipSync(b));
 const errori: string[] = [];
 const verifica = (ok: boolean, testo: string) => { console.log(`${ok ? "ok " : "NO "} ${testo}`); if (!ok) errori.push(testo); };
 const metri = (a: [number, number], b: [number, number]) => Math.hypot((b[0] - a[0]) * 111_320, (b[1] - a[1]) * 111_320 * Math.cos((a[0] * Math.PI) / 180));
-const centro = (p: [number, number][]): [number, number] => [p.reduce((s, q) => s + q[0], 0) / p.length, p.reduce((s, q) => s + q[1], 0) / p.length];
+/** centro dell'ingombro (non la media dei vertici: i riquadri tolgono i vertici allineati, la media si sposterebbe) */
+const centro = (p: [number, number][]): [number, number] => { const la = p.map((q) => q[0]), lo = p.map((q) => q[1]); return [(Math.min(...la) + Math.max(...la)) / 2, (Math.min(...lo) + Math.max(...lo)) / 2]; };
 const ingombro = (p: [number, number][]) => { const la = p.map((q) => q[0]), lo = p.map((q) => q[1]); return [metri([Math.min(...la), Math.min(...lo)], [Math.max(...la), Math.min(...lo)]), metri([Math.min(...la), Math.min(...lo)], [Math.min(...la), Math.max(...lo)])] as const; };
 
 const versioni = await versioniOverture();
@@ -26,7 +27,7 @@ const meta = (await a.metadati()) as { vector_layers?: { id: string; fields?: Re
 const campi = meta.vector_layers?.find((l) => l.id === "building")?.fields ?? {};
 verifica(["height", "num_floors", "sources", "id", "min_height", "roof_shape", "roof_height", "is_underground"].every((k) => k in campi), "lo strato «building» ha i campi usati dall'app");
 verifica(!!meta.vector_layers?.some((l) => l.id === "building_part"), "c'è lo strato «building_part»");
-verifica((await a.riquadro(14, 0, 0)) === null || true, "riquadro senza edifici: nessun errore");
+verifica((await a.riquadro(14, 8000, 6600)) === null, "riquadro in mezzo al mare (Mediterraneo): nessun dato e nessun errore");
 
 // Torino centro: riquadro con molti edifici di OpenStreetMap
 const { x, y } = riquadroDi(45.0703, 7.6869, 14), b = await a.riquadro(14, x, y);
@@ -53,6 +54,7 @@ else {
     const w = osm.elements.find((o) => `way/${o.id}` === e.osm); if (!w?.geometry) continue;
     const p = w.geometry.slice(0, -1).map((q) => [q.lat, q.lon] as [number, number]);
     const d = metri(centro(p), centro(e.punti)), ia = ingombro(p), ib = ingombro(e.punti);
+    console.log(`      ${e.osm}: centro ${d.toFixed(2)} m, ingombro OSM ${ia[0].toFixed(1)}×${ia[1].toFixed(1)} m, Overture ${ib[0].toFixed(1)}×${ib[1].toFixed(1)} m, vertici ${p.length}/${e.punti.length}`);
     peggio = Math.max(peggio, d); peggioLato = Math.max(peggioLato, Math.abs(ia[0] - ib[0]), Math.abs(ia[1] - ib[1])); confrontati++;
   }
   console.log(`   ${confrontati} edifici confrontati con OpenStreetMap: scarto massimo del centro ${peggio.toFixed(2)} m, dei lati dell'ingombro ${peggioLato.toFixed(2)} m`);
