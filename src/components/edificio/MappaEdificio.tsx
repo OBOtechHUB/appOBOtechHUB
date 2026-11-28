@@ -35,6 +35,8 @@ export default function MappaEdificio({ onImport, centro, indirizzoIniziale }: {
       const m = L.map(div.current).setView(centro ? [centro.lat, centro.lon] : [41.9, 12.5], centro ? 18 : 6);
       map.current = m;
       const osm = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { attribution: "© OpenStreetMap contributors", maxZoom: 20 }).addTo(m);
+      // gli edifici possono venire anche dai dati Overture: la fonte va citata sulla mappa
+      m.attributionControl?.addAttribution("edifici: © OpenStreetMap, Overture Maps Foundation");
       const sat = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", { attribution: "Esri, Maxar, Earthstar Geographics", maxZoom: 20 });
       const orto = L.tileLayer.wms("https://wms.pcn.minambiente.it/ogc?map=/ms_ogc/WMS_v1.3/raster/ortofoto_colore_12.map", { layers: "OI.ORTOIMMAGINI.2012.32,OI.ORTOIMMAGINI.2012.33", format: "image/png", transparent: false, version: "1.3.0", attribution: "Geoportale Nazionale PCN — ortofoto 2012" });
       orto.on("tileerror", () => setMsg("Ortofoto PCN non disponibile per questo riquadro."));

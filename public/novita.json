@@ -2,6 +2,25 @@
   "nota": "Registro degli aggiornamenti di Progettazione LPS. Una voce per aggiornamento, la più recente per prima (app: lps). Viene mostrato nella barra \"Aggiorna app\", nel riquadro Novità e nella pagina Novità di OBO Hub. Le novità solo grafiche (animazioni, sigle, aspetto) non si mostrano: restano conservate in 'grafica_non_mostrata'.",
   "aggiornamenti": [
     {
+      "id": "2026-11-29-lps-84",
+      "data": "2026-11-29",
+      "app": "lps",
+      "titolo": "Edifici dalla mappa con più altezze, DXF 2000, resistenza di terra con la corrente di fulmine",
+      "voci": [
+        "Edifici dalla mappa: le altezze che mancano in OpenStreetMap si cercano nei dati aperti Overture Maps (sono stime: da controllare) e compaiono anche gli edifici che OpenStreetMap non ha, con il bordo tratteggiato",
+        "Se OpenStreetMap non risponde, gli edifici arrivano lo stesso dai dati Overture",
+        "Esporta per CAD: nuovo «DXF 2000» con spessori di linea, lettere accentate e layer del 3D già «non stampare»; è anche nel pacchetto. Il DXF di sempre resta",
+        "Resistenza di terra: nuova sezione «Con la corrente di fulmine» con la resistenza a impulso dei picchetti (solo informativa)"
+      ],
+      "titolo_en": "Buildings from the map with more heights, DXF 2000, earth resistance with lightning current",
+      "voci_en": [
+        "Buildings from the map: heights missing in OpenStreetMap are looked up in the open Overture Maps data (estimates: to be checked), and buildings missing in OpenStreetMap are shown with a dashed outline",
+        "If OpenStreetMap does not answer, buildings still come from the Overture data",
+        "CAD export: new «DXF 2000» with line weights, accented letters and 3D layers already set to «no plot»; also in the package. The usual DXF stays",
+        "Earth resistance: new section «With lightning current» with the impulse resistance of the rods (information only)"
+      ]
+    },
+    {
       "id": "2026-11-28-lps-83",
       "data": "2026-11-28",
       "app": "lps",
