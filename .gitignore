@@ -38,3 +38,5 @@ dist-ssr
 public/wasm/libredwg*.wasm
 public/licenze.json
 *.local.ts
+# OCR: copiato in build da scripts/copia-wasm.mjs
+public/ocr/

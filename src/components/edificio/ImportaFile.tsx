@@ -250,7 +250,7 @@ export function ImportaFile({ onImporta, paginaIntera = false, daAprire }: { onI
               <p className="font-semibold">Parti del modello IFC</p>
               <p className="text-xs text-muted-foreground">Togli quello che non fa parte dell'edificio da proteggere (terreno, arredi, fondazioni): impronta e altezze si ricalcolano. «Solo involucro» lo fa da solo e tiene tetti, pareti, parapetti e impianti (quelli sul tetto vanno protetti).</p>
               <div className="mt-2 flex flex-wrap gap-2">
-                <Button size="sm" variant="outline" disabled={busy} onClick={() => void cambiaPartiIfc((corpo1.classi ?? []).filter((c) => fuoriInvolucro(c.classe)).map((c) => c.classe))}>Solo involucro</Button>
+                <Button size="sm" variant="outline" disabled={busy || !(corpo1.classi ?? []).some((c) => fuoriInvolucro(c.classe) && c.importata)} title="Toglie terreno, arredi, locali, fondazioni e armature" onClick={() => void cambiaPartiIfc([...new Set([...escluseIfc, ...(corpo1.classi ?? []).filter((c) => fuoriInvolucro(c.classe)).map((c) => c.classe)])])}>Solo involucro</Button>
                 <Button size="sm" variant="outline" disabled={busy || !escluseIfc.length} onClick={() => void cambiaPartiIfc([])}>Tutto il modello</Button>
               </div>
               <ul className="mt-2 grid gap-x-4 gap-y-1 sm:grid-cols-2">

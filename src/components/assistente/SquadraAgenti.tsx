@@ -36,18 +36,18 @@ export function SquadraAgenti({ passi }: { passi: Passo[] }) {
   async function leggi() {
     setAzioneMsg(null);
     if (!attivo) { setMsg("Per leggere i documenti serve un progetto aperto: aprilo o creane uno nuovo, poi carica i PDF e i Word in Dati edificio → Documentazione del progetto."); setAzioneMsg("progetto"); return; }
-    const leggibili = docs.filter((x) => /\.(pdf|docx|txt)$/i.test(x.nome));
-    if (!leggibili.length) { setMsg("Nessun PDF o Word nella documentazione del progetto: trascinali in Dati edificio → Documentazione del progetto, poi torna qui e premi di nuovo «Leggi i documenti»."); setAzioneMsg("documenti"); return; }
+    const leggibili = docs.filter((x) => /\.(pdf|docx|txt|png|jpe?g|webp)$/i.test(x.nome));
+    if (!leggibili.length) { setMsg("Nessun PDF, Word o immagine nella documentazione del progetto: trascinali in Dati edificio → Documentazione del progetto, poi torna qui e premi di nuovo «Leggi i documenti»."); setAzioneMsg("documenti"); return; }
     const { testoDocumento } = await import("@/lib/testoDocumenti");
     const tutti: DatoTrovato[] = []; let letti = 0;
     for (const [i, doc] of leggibili.entries()) {
       setBusy(`Leggo ${i + 1} di ${leggibili.length}: ${doc.nome}`);
-      try { const f = await fileDocumento(doc); if (!f) continue; const t = await testoDocumento(f, doc.nome); if (t.trim()) { letti++; tutti.push(...estraiDati(t, doc.nome)); } } catch { /* documento illeggibile: si va avanti */ }
+      try { const f = await fileDocumento(doc); if (!f) continue; const t = await testoDocumento(f, doc.nome, { avanzamento: (m) => setBusy(`Leggo ${i + 1} di ${leggibili.length}: ${doc.nome} · ${m}`) }); if (t.trim()) { letti++; tutti.push(...estraiDati(t, doc.nome)); } } catch { /* documento illeggibile: si va avanti */ }
     }
     setBusy("");
     const m = migliori(tutti);
     setLettura({ dati: m, scelti: new Set(m.map((_, i) => i).filter((i) => !["atex", "fotovoltaico", "struttura", "piani", "codice"].includes(m[i]!.campo))) });
-    setMsg(m.length ? `${letti} documenti letti: ${m.length} dati trovati. Controlla e applica quelli giusti.` : `${letti} documenti letti, nessun dato riconosciuto (le tavole scansionate non contengono testo).`);
+    setMsg(m.length ? `${letti} documenti letti: ${m.length} dati trovati. Controlla e applica quelli giusti.` : `${letti} documenti letti, nessun dato riconosciuto (dalle scansioni si leggono le prime 6 pagine; i disegni senza scritte non danno dati).`);
   }
   function applica() {
     if (!lettura) return;

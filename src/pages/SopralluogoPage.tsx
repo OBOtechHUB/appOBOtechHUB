@@ -14,6 +14,7 @@ import { PageTitle } from "@/components/PageTitle";
 import { useDatiEdificio } from "@/lib/progettoStore";
 import { caricaSnapshot, impostaAttivo, snapshot, aggiornaEsteso, leggiAttivo, leggiEsteso, useAttivo, useEsteso, sopralluogoSchema, type Sopralluogo } from "@/lib/statoProgetto";
 import { PulsanteDetta, NoteVocali } from "@/components/sopralluogo/Voce";
+import { LeggiTestoFoto } from "@/components/sopralluogo/LeggiTesto";
 import { fotoInCoda, percorsoFoto, riduciFoto, salvaFoto, scaricaFoto, sincronizzaFoto } from "@/lib/fotoSopralluogo";
 
 type Foto = Sopralluogo["foto"][number];
@@ -109,6 +110,7 @@ export function SopralluogoPage() {
           <select className={cls} value={f.categoria} aria-label="Tipo" onChange={(e) => setFoto(f.id, { categoria: e.target.value as Categoria })}><option value="">Senza tipo</option>{CATEGORIE.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select>
           <textarea className={`${cls} h-20 py-2`} value={f.nota} maxLength={1000} placeholder="Nota (es. ancoraggio da verificare, cavo esistente da collegare)" aria-label="Nota" onChange={(e) => setFoto(f.id, { nota: e.target.value })} />
           <PulsanteDetta valore={f.nota} onValore={(t) => setFoto(f.id, { nota: t })} etichetta="Detta la nota" massimo={1000} />
+          <LeggiTestoFoto percorso={f.percorso} valore={f.nota} onValore={(t) => setFoto(f.id, { nota: t })} massimo={1000} />
           <NoteVocali compatto progetto={attivo.id} foto={f.id} vocali={so.vocali} onVocali={(v) => setSo({ vocali: v })} />
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="h-5 w-5" checked={f.inRelazione} onChange={(e) => setFoto(f.id, { inRelazione: e.target.checked })} />Metti nella relazione</label>
         </>}
