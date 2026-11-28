@@ -2,10 +2,11 @@
 import { ArchivioPmtiles, BASE_OVERTURE, ultimaVersioneOverture, versioniOverture } from "../src/lib/overture";
 import { riquadroDi } from "../src/calcoli/mappa/pmtiles";
 import { leggiRiquadro } from "../src/calcoli/mappa/mvt";
+import { gunzipSync } from "node:zlib";
 
 console.log("versioni:", await versioniOverture().catch((e) => String(e)));
 const v = await ultimaVersioneOverture();
-const a = new ArchivioPmtiles(`${BASE_OVERTURE}/tiles/${v}/buildings.pmtiles`);
+const a = new ArchivioPmtiles(`${BASE_OVERTURE}/tiles/${v}/buildings.pmtiles`, fetch, async (b) => new Uint8Array(gunzipSync(b)));
 const h = await a.apri();
 console.log("versione", v, JSON.stringify(h));
 const m = (await a.metadati()) as { vector_layers?: { id: string; minzoom?: number; maxzoom?: number; fields?: Record<string, string> }[] } & Record<string, unknown>;

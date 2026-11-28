@@ -27,19 +27,26 @@ export async function ultimaVersioneOverture(prendi: typeof fetch = fetch): Prom
   return j.latest;
 }
 
-async function decomprimi(b: Uint8Array, tipo: number): Promise<Uint8Array> {
-  if (tipo === 1 || tipo === 0) return b;
-  if (tipo !== 2) throw new Error("Compressione dei riquadri non prevista (serve gzip).");
+export type Gunzip = (b: Uint8Array) => Promise<Uint8Array>;
+/** gzip con lo strumento del browser */
+const gunzipBrowser: Gunzip = async (b) => {
   const s = new Blob([b as BlobPart]).stream().pipeThrough(new DecompressionStream("gzip"));
   return new Uint8Array(await new Response(s).arrayBuffer());
-}
+};
 
 /** Archivio PMTiles letto a pezzi da un indirizzo. */
 export class ArchivioPmtiles {
   private intestazione: IntestazionePmtiles | null = null;
   private radice: VoceElenco[] | null = null;
   private foglie = new Map<string, Promise<VoceElenco[]>>();
-  constructor(readonly url: string, private prendi: typeof fetch = fetch) {}
+  /** `gunzip` si indica solo fuori dal browser (prove), dove manca DecompressionStream. */
+  constructor(readonly url: string, private prendi: typeof fetch = fetch, private gunzip: Gunzip = gunzipBrowser) {}
+
+  private async decomprimi(b: Uint8Array, tipo: number): Promise<Uint8Array> {
+    if (tipo === 1) return b;
+    if (tipo !== 2) throw new Error("Compressione dei riquadri non prevista (serve gzip).");
+    return this.gunzip(b);
+  }
 
   private async pezzo(inizio: number, lunghezza: number): Promise<Uint8Array> {
     const r = await this.prendi(this.url, { headers: { Range: `bytes=${inizio}-${inizio + lunghezza - 1}` } });
@@ -57,7 +64,7 @@ export class ArchivioPmtiles {
     if (h.tipoRiquadri !== 1) throw new Error("L'archivio non contiene riquadri vettoriali.");
     const fine = h.elencoRadice.inizio + h.elencoRadice.lunghezza;
     const grezzo = fine <= inizio.length ? inizio.subarray(h.elencoRadice.inizio, fine) : await this.pezzo(h.elencoRadice.inizio, h.elencoRadice.lunghezza);
-    this.radice = leggiElenco(await decomprimi(grezzo, h.compressioneInterna));
+    this.radice = leggiElenco(await this.decomprimi(grezzo, h.compressioneInterna));
     this.intestazione = h;
     return h;
   }
@@ -65,7 +72,7 @@ export class ArchivioPmtiles {
   async metadati(): Promise<unknown> {
     const h = await this.apri();
     if (!h.metadati.lunghezza) return null;
-    return JSON.parse(new TextDecoder().decode(await decomprimi(await this.pezzo(h.metadati.inizio, h.metadati.lunghezza), h.compressioneInterna)));
+    return JSON.parse(new TextDecoder().decode(await this.decomprimi(await this.pezzo(h.metadati.inizio, h.metadati.lunghezza), h.compressioneInterna)));
   }
 
   /** Riquadro z/x/y decompresso, oppure null se in quel punto non c'è niente. */
@@ -75,10 +82,10 @@ export class ArchivioPmtiles {
     for (let livello = 0; livello < 4; livello++) {
       const t = cercaInElenco(voci, numero);
       if (!t) return null;
-      if (t.tipo === "riquadro") return decomprimi(await this.pezzo(h.dati.inizio + t.inizio, t.lunghezza), h.compressioneRiquadri);
+      if (t.tipo === "riquadro") return this.decomprimi(await this.pezzo(h.dati.inizio + t.inizio, t.lunghezza), h.compressioneRiquadri);
       const chiave = `${t.inizio}/${t.lunghezza}`;
       let foglia = this.foglie.get(chiave);
-      if (!foglia) { foglia = this.pezzo(h.elenchiFoglia.inizio + t.inizio, t.lunghezza).then((b) => decomprimi(b, h.compressioneInterna)).then(leggiElenco); this.foglie.set(chiave, foglia); foglia.catch(() => this.foglie.delete(chiave)); }
+      if (!foglia) { foglia = this.pezzo(h.elenchiFoglia.inizio + t.inizio, t.lunghezza).then((b) => this.decomprimi(b, h.compressioneInterna)).then(leggiElenco); this.foglie.set(chiave, foglia); foglia.catch(() => this.foglie.delete(chiave)); }
       voci = await foglia;
     }
     throw new Error("Archivio PMTiles: elenchi troppo annidati.");
