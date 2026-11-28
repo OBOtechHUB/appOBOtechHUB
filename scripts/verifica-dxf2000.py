@@ -30,8 +30,12 @@ assert box.has_data
 if len(sys.argv) > 2:
     r12 = ezdxf.readfile(sys.argv[2]); a = conta(r12)
     # disegno di prova: lettera accentata vera e attributi dei blocchi
-    testi = [t.dxf.text for t in doc.modelspace().query("TEXT")]
-    assert any("Città di Castello" in t for t in testi), "manca il testo con la lettera accentata"
+    # le lettere accentate sono scritte come \\U+XXXX (forma che il CAD mostra come lettera): si decodificano con ezdxf
+    grezzi = [t.dxf.text for t in doc.modelspace().query("TEXT")]
+    testi = [ezdxf.decode_dxf_unicode(t) if ezdxf.has_dxf_unicode(t) else t for t in grezzi]
+    assert any("Città di Castello" in t for t in testi), "manca il testo con la lettera accentata: " + repr([t for t in grezzi if "Cast" in t][:3])
+    assert any("città è" in t and "«ok»" in t for t in testi), "lettere accentate e virgolette non lette"
+    assert all(ord(c) < 128 for t in grezzi for c in t), "nel file ci sono caratteri non ASCII"
     ins = [i for i in doc.modelspace().query("INSERT") if i.attribs]
     assert ins and any(x.dxf.tag == "CODICE" for x in ins[0].attribs), "attributi dei blocchi non letti"
     assert doc.layers.get("LPS-3D-EDIF").dxf.plot == 0
