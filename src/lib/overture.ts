@@ -3,7 +3,9 @@
  * vettoriali pubblici in formato PMTiles. Si scaricano solo i pezzi del file che servono (richieste parziali).
  * Niente chiavi e niente dati del progetto inviati: la richiesta contiene solo la posizione dei riquadri.
  */
-import { cercaInElenco, leggiElenco, leggiIntestazione, LUNGHEZZA_INTESTAZIONE, numeroRiquadro, type IntestazionePmtiles, type VoceElenco } from "@/calcoli/mappa/pmtiles";
+import { cercaInElenco, leggiElenco, leggiIntestazione, LUNGHEZZA_INTESTAZIONE, numeroRiquadro, riquadroDi, type IntestazionePmtiles, type VoceElenco } from "@/calcoli/mappa/pmtiles";
+import { leggiRiquadro } from "@/calcoli/mappa/mvt";
+import { edificiDaRiquadro, riquadriDi, unisciRiquadri, type EdificioOverture } from "@/calcoli/edificio/overtureEdifici";
 
 export const BASE_OVERTURE = "https://overturemaps-extras-us-west-2.s3.us-west-2.amazonaws.com";
 const CATALOGO = "https://stac.overturemaps.org/catalog.json";
@@ -90,4 +92,37 @@ export class ArchivioPmtiles {
     }
     throw new Error("Archivio PMTiles: elenchi troppo annidati.");
   }
+}
+
+/* ------------------------------------------------------------------ */
+/* Edifici di una zona                                                  */
+/* ------------------------------------------------------------------ */
+
+/** Più di così la zona è troppo grande: si chiede di avvicinare la mappa. */
+export const MASSIMO_RIQUADRI = 6;
+let archivio: Promise<{ a: ArchivioPmtiles; versione: string }> | null = null;
+
+/** Archivio degli edifici dell'ultima versione pubblicata (trovata una volta per sessione). */
+function archivioEdifici(prendi: typeof fetch, gunzip?: Gunzip): Promise<{ a: ArchivioPmtiles; versione: string }> {
+  if (!archivio) {
+    archivio = (async () => {
+      const versione = await ultimaVersioneOverture(prendi), a = new ArchivioPmtiles(`${BASE_OVERTURE}/tiles/${versione}/buildings.pmtiles`, prendi, gunzip);
+      await a.apri();
+      return { a, versione };
+    })();
+    archivio.catch(() => { archivio = null; });
+  }
+  return archivio;
+}
+
+/** Edifici Overture del rettangolo indicato (gradi). Errore se la zona è troppo grande o i dati non rispondono. */
+export async function edificiOverture(sud: number, ovest: number, nord: number, est: number, opz: { prendi?: typeof fetch; gunzip?: Gunzip } = {}): Promise<{ edifici: EdificioOverture[]; versione: string; riquadri: number }> {
+  const { a, versione } = await archivioEdifici(opz.prendi ?? fetch, opz.gunzip);
+  const z = (await a.apri()).zoomMax, riquadri = riquadriDi(sud, ovest, nord, est, z, riquadroDi);
+  if (riquadri.length > MASSIMO_RIQUADRI) throw new Error("Zona troppo grande per i dati Overture: avvicina la mappa.");
+  const liste = await Promise.all(riquadri.map(async ({ x, y }) => { const b = await a.riquadro(z, x, y); return b ? edificiDaRiquadro(leggiRiquadro(b), z, x, y) : []; }));
+  // solo quello che cade nella zona guardata (con un piccolo margine)
+  const my = (nord - sud) * 0.05, mx = (est - ovest) * 0.05;
+  const dentro = (e: EdificioOverture) => e.punti.some(([lat, lon]) => lat >= sud - my && lat <= nord + my && lon >= ovest - mx && lon <= est + mx);
+  return { edifici: unisciRiquadri(liste).filter(dentro), versione, riquadri: riquadri.length };
 }

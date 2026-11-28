@@ -2,6 +2,8 @@
  * Edificio dalla mappa: cerca tutti gli edifici del riquadro su OpenStreetMap (contorni, parti e altezze),
  * li colora per altezza, si scelgono con un tocco (o tutti insieme) e si importano come corpi.
  * Fondo: mappa OSM, ortofoto Esri o PCN. Si può anche disegnare un'impronta a mano.
+ * Dopo OpenStreetMap si leggono gli edifici di Overture Maps: completano le altezze che mancano (stime da immagini,
+ * da controllare) e aggiungono gli edifici che OpenStreetMap non ha; se OpenStreetMap non risponde fanno da riserva.
  */
 import { useEffect, useRef, useState } from "react";
 import type * as Leaflet from "leaflet";
@@ -10,6 +12,8 @@ import { inputCls } from "@/components/Campo";
 import { locale } from "@/calcoli/edificio/geometria";
 import type { ModelloEdificio } from "@/calcoli/edificio/tipi";
 import { corpiDaOsm, edificiDaOverpass, queryOverpass, type EdificioOSM } from "@/calcoli/edificio/osmEdifici";
+import { completaAltezze, soloOverture, tuttiDaOverture } from "@/calcoli/edificio/overtureEdifici";
+import { edificiOverture } from "@/lib/overture";
 
 const SERVER = ["https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter"];
 const colore = (h: number | null) => (h == null ? "#7694a4" : h < 6 ? "#f9c66b" : h < 12 ? "#f39b00" : h < 25 ? "#d9480f" : "#a61e4d");
@@ -21,6 +25,7 @@ export default function MappaEdificio({ onImport, centro, indirizzoIniziale }: {
   const [indirizzo, setIndirizzo] = useState(indirizzoIniziale ?? ""), [msg, setMsg] = useState(""), [altezza, setAltezza] = useState(9), [disegna, setDisegna] = useState(false);
   const [edifici, setEdifici] = useState<EdificioOSM[]>([]), [scelti, setScelti] = useState<Set<string>>(new Set()), [busy, setBusy] = useState(false);
   const sceltiRef = useRef(scelti); sceltiRef.current = scelti;
+  const ricerca = useRef(0), altezzaRef = useRef(altezza); altezzaRef.current = altezza;
 
   useEffect(() => {
     let cancelled = false;
@@ -42,7 +47,7 @@ export default function MappaEdificio({ onImport, centro, indirizzoIniziale }: {
 
   // colori della selezione
   useEffect(() => {
-    for (const e of edifici) { const f = forme.current.get(e.id); if (!f) continue; const s = scelti.has(e.id); f.setStyle({ color: s ? "#e2001a" : "#41525d", weight: s ? 3 : 1, fillColor: s ? "#e2001a" : colore(e.altezza), fillOpacity: s ? 0.45 : 0.35 }); }
+    for (const e of edifici) { const f = forme.current.get(e.id); if (!f) continue; const s = scelti.has(e.id); f.setStyle({ color: s ? "#e2001a" : "#41525d", weight: s ? 3 : 1, fillColor: s ? "#e2001a" : colore(e.altezza), fillOpacity: s ? 0.45 : 0.35, ...(e.approssimato ? { dashArray: "5 4" } : {}) }); }
   }, [scelti, edifici]);
 
   async function cerca() {
@@ -55,28 +60,60 @@ export default function MappaEdificio({ onImport, centro, indirizzoIniziale }: {
     } catch { setMsg("Ricerca indirizzi temporaneamente non disponibile."); }
   }
 
-  async function trova() {
-    const m = map.current, L = library.current, g = strato.current; if (!m || !L || !g) return;
-    const b = m.getBounds();
-    if (b.getNorth() - b.getSouth() > 0.012) { setMsg("Avvicina la mappa (zona più piccola) prima di cercare gli edifici."); return; }
-    setBusy(true); setMsg("Cerco gli edifici della zona…");
-    const q = queryOverpass(b.getSouth(), b.getWest(), b.getNorth(), b.getEast());
-    let dati: unknown = null;
-    for (const s of SERVER) { try { const r = await fetch(s, { method: "POST", body: new URLSearchParams({ data: q }) }); if (r.ok) { dati = await r.json(); break; } } catch { /* prova il server successivo */ } }
-    setBusy(false);
-    if (!dati) { setMsg("Servizio degli edifici (Overpass) non disponibile: riprova tra poco o disegna l'impronta a mano."); return; }
-    const lista = edificiDaOverpass(dati as Parameters<typeof edificiDaOverpass>[0]);
+  /** Disegna gli edifici sulla mappa (sostituisce quelli di prima; la scelta resta per gli edifici ancora presenti). */
+  function mostra(lista: EdificioOSM[]) {
+    const L = library.current, g = strato.current; if (!L || !g) return;
     g.clearLayers(); forme.current.clear();
     for (const e of lista) {
-      const f = L.polygon(e.punti, { color: "#41525d", weight: 1, fillColor: colore(e.altezza), fillOpacity: 0.35 }).addTo(g);
-      const h = e.altezza == null ? `altezza non indicata (si usano ${altezza} m)` : `${e.altezza.toLocaleString("it-IT")} m${e.stimata ? " (stimata dai piani)" : ""}`;
-      f.bindTooltip(`${e.nome}<br>${h}${e.parti.length ? `<br>${e.parti.length} parti con altezze diverse` : ""}`);
+      const f = L.polygon(e.punti, { color: "#41525d", weight: 1, fillColor: colore(e.altezza), fillOpacity: 0.35, ...(e.approssimato ? { dashArray: "5 4" } : {}) }).addTo(g);
+      const h = e.altezza == null ? `altezza non indicata (si usano ${altezzaRef.current} m)` : `${e.altezza.toLocaleString("it-IT")} m${e.fonteAltezza ? ` (stima ${e.fonteAltezza}: da controllare)` : e.stimata ? " (stimata dai piani)" : ""}`;
+      f.bindTooltip(`${e.nome}<br>${h}${e.approssimato ? "<br>contorno approssimato: controlla le misure" : ""}${e.parti.length ? `<br>${e.parti.length} parti con altezze diverse` : ""}`);
       f.on("click", () => { if (drawing.current) return; const s = new Set(sceltiRef.current); if (s.has(e.id)) s.delete(e.id); else s.add(e.id); setScelti(s); });
       forme.current.set(e.id, f);
     }
-    setEdifici(lista); setScelti(new Set());
+    const presenti = new Set(lista.map((e) => e.id));
+    setEdifici(lista); setScelti(new Set([...sceltiRef.current].filter((id) => presenti.has(id))));
+  }
+
+  async function trova() {
+    const m = map.current; if (!m || !library.current || !strato.current) return;
+    const b = m.getBounds();
+    if (b.getNorth() - b.getSouth() > 0.012) { setMsg("Avvicina la mappa (zona più piccola) prima di cercare gli edifici."); return; }
+    const questa = ++ricerca.current, zona = [b.getSouth(), b.getWest(), b.getNorth(), b.getEast()] as const;
+    setBusy(true); setMsg("Cerco gli edifici della zona…"); setScelti(new Set()); sceltiRef.current = new Set();
+    // Overture parte subito, in parallelo: serve dopo OpenStreetMap (altezze mancanti) o al suo posto (riserva)
+    const overture = edificiOverture(...zona).catch(() => null);
+    const q = queryOverpass(...zona);
+    let dati: unknown = null;
+    for (const s of SERVER) { try { const r = await fetch(s, { method: "POST", body: new URLSearchParams({ data: q }) }); if (r.ok) { dati = await r.json(); break; } } catch { /* prova il server successivo */ } }
+    if (questa !== ricerca.current) return;
+    if (!dati) {
+      setMsg("OpenStreetMap non risponde: provo con i dati Overture…");
+      const ov = await overture;
+      if (questa !== ricerca.current) return;
+      setBusy(false);
+      if (!ov) { setMsg("Servizi degli edifici (OpenStreetMap e Overture) non disponibili: riprova tra poco o disegna l'impronta a mano."); return; }
+      const r = tuttiDaOverture(ov.edifici);
+      mostra(r.edifici);
+      setMsg(`OpenStreetMap non risponde: ${r.edifici.length} edifici dai dati Overture (${r.edifici.filter((e) => e.altezza != null).length} con altezza; contorni approssimati, misure e altezze da controllare).${r.tagliati ? ` ${r.tagliati} edifici al bordo dei riquadri non mostrati: riprova più tardi o disegnali a mano.` : ""}`);
+      return;
+    }
+    const lista = edificiDaOverpass(dati as Parameters<typeof edificiDaOverpass>[0]);
+    mostra(lista);
     const conH = lista.filter((e) => e.altezza != null).length;
-    setMsg(`${lista.length} edifici trovati (${conH} con altezza). Tocca quelli da importare oppure «Seleziona tutti».`);
+    setMsg(`${lista.length} edifici trovati (${conH} con altezza). Cerco le altezze mancanti nei dati Overture…`);
+    const ov = await overture;
+    if (questa !== ricerca.current) return;
+    setBusy(false);
+    if (!ov) { setMsg(`${lista.length} edifici trovati (${conH} con altezza). Dati Overture non disponibili: le altezze mancanti restano da indicare. Tocca gli edifici da importare oppure «Seleziona tutti».`); return; }
+    const completi = completaAltezze(lista, ov.edifici), nuovi = soloOverture(ov.edifici, lista);
+    const tutti = [...completi.edifici, ...nuovi.edifici];
+    if (completi.completati || nuovi.edifici.length) mostra(tutti);
+    const senza = tutti.filter((e) => e.altezza == null).length;
+    setMsg(`${tutti.length} edifici: ${conH} con altezza da OpenStreetMap` +
+      (completi.completati ? `, ${completi.completati} con altezza stimata da Overture (da controllare)` : "") +
+      (nuovi.edifici.length ? `, ${nuovi.edifici.length} aggiunti da Overture (bordo tratteggiato: contorno approssimato)` : "") +
+      `, ${senza} senza altezza. Tocca quelli da importare oppure «Seleziona tutti».`);
   }
 
   function importaScelti() {
@@ -84,7 +121,8 @@ export default function MappaEdificio({ onImport, centro, indirizzoIniziale }: {
     const origine = { lat: p0[0], lon: p0[1] };
     const corpi = corpiDaOsm(sel, origine, altezza);
     onImport({ origineGeo: origine, corpi });
-    setMsg(`${corpi.length} corpi importati da ${sel.length} edifici. Controlla le altezze in «Pianta 2D, altezze e blocchi sul tetto».`);
+    const stimati = sel.filter((e) => e.fonteAltezza || e.approssimato || e.parti.some((p) => p.fonteAltezza)).length;
+    setMsg(`${corpi.length} corpi importati da ${sel.length} edifici. Controlla le altezze in «Pianta 2D, altezze e blocchi sul tetto».${stimati ? ` ${stimati} edifici hanno altezza o contorno stimati dai dati Overture: vanno verificati sul posto o sui disegni.` : ""}`);
     setScelti(new Set());
   }
   function importaDisegno() {
@@ -113,6 +151,6 @@ export default function MappaEdificio({ onImport, centro, indirizzoIniziale }: {
     </div>
     <p role="status" className="my-2 text-sm">{msg}</p>
     <div ref={div} className="relative z-0 h-[480px] w-full rounded-md border" />
-    <p className="mt-1 text-xs text-muted-foreground">Edifici e altezze da OpenStreetMap (dove mancano si usa l'altezza indicata sopra; le parti dell'edificio con altezze diverse diventano corpi separati). Immagini satellitari Esri solo come fondo.</p>
+    <p className="mt-1 text-xs text-muted-foreground">Edifici e altezze da OpenStreetMap; le altezze che mancano si cercano nei dati aperti Overture Maps (stime dalle immagini: da controllare) e, se non ci sono, si usa l'altezza indicata sopra. Gli edifici con il bordo tratteggiato vengono da Overture (impronte ricavate dalle immagini, contorno approssimato). Le parti dell'edificio con altezze diverse diventano corpi separati. Immagini satellitari Esri solo come fondo. Dati: © OpenStreetMap contributors, Overture Maps Foundation, Microsoft (ODbL).</p>
   </div>;
 }

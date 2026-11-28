@@ -13,6 +13,10 @@ export interface EdificioOSM {
   altezza: number | null; quotaBase: number; tetto: "piano" | "falde"; altezzaTetto: number; stimata: boolean;
   /** parti (building:part) dentro il contorno */
   parti: EdificioOSM[];
+  /** da dove viene l'altezza quando non è un dato di OpenStreetMap (es. stima Overture dalle immagini) */
+  fonteAltezza?: string;
+  /** contorno approssimato (impronta ricavata dalle immagini o dai riquadri Overture): misure da controllare */
+  approssimato?: boolean;
 }
 
 /** numero da un tag OSM: "12", "12.5", "12,5 m", "40 ft" */
