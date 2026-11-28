@@ -1,0 +1,36 @@
+# Aggiunge la libreria OCR (Tesseract.js, Apache-2.0) e i dati della lingua italiana sui server di GitHub,
+# perché dai PC aziendali non si possono installare programmi. Scrive package.json e bun.lock nel ramo
+# "librerie-utili" (main non cambia). Parte a ogni invio sul ramo "aggiungi-ocr".
+name: Aggiungi OCR
+on:
+  push:
+    branches: [aggiungi-ocr]
+permissions:
+  contents: write
+jobs:
+  ocr:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: librerie-utili, fetch-depth: 0 }
+      - uses: oven-sh/setup-bun@v2
+        with: { bun-version: "1.3.0" }
+      - run: bun install
+      - name: Tesseract.js e dati dell'italiano
+        run: bun add tesseract.js@5 @tesseract.js-data/ita
+      - name: File installati (per lo script che li copia in public/ocr)
+        run: |
+          grep -n '"version"' node_modules/tesseract.js/package.json node_modules/tesseract.js-core/package.json node_modules/@tesseract.js-data/ita/package.json
+          ls -la node_modules/tesseract.js/dist
+          ls -la node_modules/tesseract.js-core
+          find node_modules/@tesseract.js-data/ita -type f | xargs ls -la
+          sed -n 1,80p node_modules/tesseract.js/src/index.d.ts
+      - name: Ramo librerie-utili
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add package.json bun.lock
+          git status --short
+          git commit -m "OCR: Tesseract.js e dati dell'italiano" || echo "niente da aggiungere"
+          git push origin HEAD:librerie-utili
