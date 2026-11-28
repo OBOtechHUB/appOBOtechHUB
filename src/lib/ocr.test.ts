@@ -10,3 +10,15 @@ describe("testo letto dalle immagini", () => {
   });
   it("testo vuoto resta vuoto", () => { expect(pulisciTestoOcr("\n \n")).toBe(""); });
 });
+
+import { sembraScansione } from "./testoDocumenti";
+describe("PDF scansionati", () => {
+  it("pagine senza testo (o con pochi segni) vanno lette con l'OCR", () => {
+    expect(sembraScansione("", 3)).toBe(true);
+    expect(sembraScansione(" \n 1 \n 2 \n", 2)).toBe(true);
+  });
+  it("un PDF con testo vero non passa dall'OCR", () => {
+    expect(sembraScansione("Relazione tecnica dell'impianto di protezione contro i fulmini ".repeat(3), 2)).toBe(false);
+    expect(sembraScansione("qualcosa", 0)).toBe(false);
+  });
+});

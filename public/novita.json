@@ -2,6 +2,27 @@
   "nota": "Registro degli aggiornamenti di Progettazione LPS. Una voce per aggiornamento, la più recente per prima (app: lps). Viene mostrato nella barra \"Aggiorna app\", nel riquadro Novità e nella pagina Novità di OBO Hub. Le novità solo grafiche (animazioni, sigle, aspetto) non si mostrano: restano conservate in 'grafica_non_mostrata'.",
   "aggiornamenti": [
     {
+      "id": "2026-11-28-lps-83",
+      "data": "2026-11-28",
+      "app": "lps",
+      "titolo": "Testo letto dalle foto, parti dell'IFC a scelta, anteprima delle tavole",
+      "voci": [
+        "Sopralluogo: «Leggi il testo della foto» scrive nella nota quello che c'è su targhe, etichette e cartelli fotografati (tutto sul dispositivo)",
+        "Lettura dei documenti: ora legge anche i PDF scansionati (prime 6 pagine) e le immagini PNG e JPG",
+        "Importazione IFC: elenco delle parti del modello (pareti, solai, travi, terreno, arredi…) con la scelta di cosa importare e il pulsante «Solo involucro»",
+        "Edificio 3D: «Anteprima tavole» mostra le tavole prima di scaricare PDF e DXF, con zoom",
+        "La ricerca dell'app trova pagine e particolari anche con un errore di battitura (mai sui codici)"
+      ],
+      "titolo_en": "Text read from photos, selectable IFC parts, drawing preview",
+      "voci_en": [
+        "Site survey: «Read the text in the photo» writes into the note what is on plates, labels and signs (all on the device)",
+        "Document reading: now also reads scanned PDFs (first 6 pages) and PNG/JPG images",
+        "IFC import: list of the model parts (walls, slabs, beams, terrain, furniture…) with the choice of what to import and the «Envelope only» button",
+        "Building 3D: «Drawing preview» shows the sheets before downloading PDF and DXF, with zoom",
+        "The app search finds pages and details even with a typo (never on codes)"
+      ]
+    },
+    {
       "id": "2026-11-28-lps-82",
       "data": "2026-11-28",
       "app": "lps",
