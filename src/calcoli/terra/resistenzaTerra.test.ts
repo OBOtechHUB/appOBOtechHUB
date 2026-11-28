@@ -19,6 +19,29 @@ describe("resistenza di terra", () => {
     expect(Math.abs(r - pratiche.anello(100, 20)) / r).toBeLessThan(0.1);
   });
 
+  // Controllo indipendente con un esempio pubblicato: IEEE Std 80, Allegato B, esempio 1
+  // (maglia quadrata 70 × 70 m, passo 7 m → 1540 m di conduttore, interrata a 0,5 m, ρ = 400 Ω·m): Rg = 2,78 Ω con la formula di Sverak.
+  it("maglia 70×70 m dell'esempio IEEE 80 (B.1): 2,78 Ω entro il 2 %", () => {
+    const rho = 400, A = 70 * 70, Lt = 2 * 11 * 70, h = 0.5;
+    expect(Lt).toBe(1540);
+    const sverak = rho * (1 / Lt + (1 / Math.sqrt(20 * A)) * (1 + 1 / (1 + h * Math.sqrt(20 / A))));
+    expect(sverak).toBeCloseTo(2.78, 2);
+    const nostra = resistenzaMaglia(rho, A, Lt);
+    expect(Math.abs(nostra - 2.78) / 2.78).toBeLessThan(0.02);
+    expect(Math.abs(nostra - sverak) / sverak).toBeLessThan(0.02);
+  });
+  // La nostra formula (Laurent-Niemann) non tiene conto della profondità di posa: rispetto a Sverak dà una resistenza
+  // uguale o un po' più alta (stima prudente). Scarto misurato: da −0,4 % a +7,3 % su maglie da 20 a 200 m, posa 0,5–1 m.
+  it("maglia: rispetto a Sverak mai più bassa dell'1 % e mai più alta dell'8 %", () => {
+    for (const lato of [20, 50, 100, 200]) for (const passo of [5, 10]) for (const h of [0.5, 1]) {
+      const A = lato * lato, n = Math.round(lato / passo) + 1, Lt = 2 * n * lato;
+      const sverak = 100 * (1 / Lt + (1 / Math.sqrt(20 * A)) * (1 + 1 / (1 + h * Math.sqrt(20 / A))));
+      const scarto = (resistenzaMaglia(100, A, Lt) - sverak) / sverak;
+      expect(scarto).toBeGreaterThan(-0.01);
+      expect(scarto).toBeLessThan(0.08);
+    }
+  });
+
   it("maglia 20×20 m con 120 m di conduttore", () => {
     expect(resistenzaMaglia(100, 400, 120)).toBeCloseTo(25 * Math.sqrt(Math.PI / 400) + 100 / 120, 9);
   });

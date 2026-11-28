@@ -4,6 +4,7 @@ import { Search } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import base from "@/dati/particolari/particolari.json";
 import { caricaCatalogoObo, cercaProdotti, type CatalogoObo } from "@/lib/catalogoObo";
+import { valeSimile } from "@/lib/simile";
 
 const PAGINE: { titolo: string; to: string; parole: string }[] = [
   { titolo: "Assistente di progetto", to: "/assistente", parole: "passi guida prossimo" },
@@ -37,11 +38,18 @@ export function RicercaGlobale({ aperta, onChiudi }: { aperta: boolean; onChiudi
     if (q.length < 2) return null;
     const parole = q.split(/\s+/);
     const ok = (t: string) => parole.every((w) => t.toLowerCase().includes(w));
-    return {
-      pagine: PAGINE.filter((p) => ok(`${p.titolo} ${p.parole}`)).slice(0, 5),
-      particolari: particolari.filter((p) => ok(`${p.nome} ${p.id} ${p.componenti.map((c) => c.codiceOBO ?? "").join(" ")}`)).slice(0, 6),
+    const testoPagina = (p: (typeof PAGINE)[number]) => `${p.titolo} ${p.parole}`;
+    const testoParticolare = (p: (typeof particolari)[number]) => `${p.nome} ${p.id} ${p.componenti.map((c) => c.codiceOBO ?? "").join(" ")}`;
+    const esatti = {
+      pagine: PAGINE.filter((p) => ok(testoPagina(p))).slice(0, 5),
+      particolari: particolari.filter((p) => ok(testoParticolare(p))).slice(0, 6),
       prodotti: catalogo ? cercaProdotti(catalogo, q, null).slice(0, 8) : [],
+      simili: false,
     };
+    if (esatti.pagine.length || esatti.particolari.length || esatti.prodotti.length) return esatti;
+    // niente di esatto: pagine e particolari con un nome simile (errori di battitura; mai sui codici)
+    const simili = { pagine: PAGINE.filter((p) => valeSimile(q, testoPagina(p))).slice(0, 5), particolari: particolari.filter((p) => valeSimile(q, testoParticolare(p))).slice(0, 6), prodotti: [] as typeof esatti.prodotti, simili: true };
+    return simili.pagine.length || simili.particolari.length ? simili : esatti;
   }, [q, catalogo]);
   const chiudi = () => { onChiudi(); };
   const vuoto = risultati && !risultati.pagine.length && !risultati.particolari.length && !risultati.prodotti.length;
@@ -55,6 +63,7 @@ export function RicercaGlobale({ aperta, onChiudi }: { aperta: boolean; onChiudi
       </label>
       {!risultati && <p className="text-sm text-muted-foreground">Scrivi almeno 2 caratteri.</p>}
       {vuoto && <p className="text-sm text-muted-foreground">Nessun risultato.</p>}
+      {risultati?.simili && !vuoto && <p className="text-sm text-muted-foreground">Niente con «{testo.trim()}»: risultati con un nome simile.</p>}
       {risultati && risultati.pagine.length > 0 && <section><h3 className="text-xs font-bold uppercase text-muted-foreground">Pagine</h3><ul className="mt-1">{risultati.pagine.map((p) => <li key={p.to}><Link to={p.to as "/"} onClick={chiudi} className="block rounded px-2 py-1.5 hover:bg-muted">{p.titolo}</Link></li>)}</ul></section>}
       {risultati && risultati.particolari.length > 0 && <section><h3 className="text-xs font-bold uppercase text-muted-foreground">Particolari costruttivi</h3><ul className="mt-1">{risultati.particolari.map((p) => <li key={p.id}><Link to="/particolari" search={{ rif: p.id }} onClick={chiudi} className="block rounded px-2 py-1.5 hover:bg-muted">{p.nome} <span className="font-mono text-xs text-muted-foreground">{p.id}</span></Link></li>)}</ul></section>}
       {risultati && risultati.prodotti.length > 0 && <section><h3 className="text-xs font-bold uppercase text-muted-foreground">Prodotti OBO</h3><ul className="mt-1">{risultati.prodotti.map((p) => <li key={p.url}><Link to="/prodotti" search={p.codice ? { codice: p.codice } : {}} onClick={chiudi} className="flex items-center gap-3 rounded px-2 py-1.5 hover:bg-muted">{p.foto ? <img src={p.foto} alt="" loading="lazy" referrerPolicy="no-referrer" className="size-10 shrink-0 object-contain" /> : <span className="size-10 shrink-0 rounded bg-muted" />}<span className="min-w-0"><span className="block truncate">{p.nome}</span><span className="font-mono text-xs text-muted-foreground">{p.codice}</span></span></Link></li>)}</ul></section>}

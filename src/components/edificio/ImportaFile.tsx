@@ -10,7 +10,7 @@ import {
   SCALE_COMUNI, UNITA, descriviDimensioni, differenzaRelativa, distanza2, fattoreDaMisura, metriPerPuntoPdf, metriUnita, nomeUnita,
   plausibile, proponiUnita, scalaComuneVicina, type PropostaUnita, type Unita,
 } from "@/calcoli/importazione/scala";
-import { ESTENSIONI_3D, applicaQuota0, dimensioniCorpo, leggiDXF, leggiMesh, quota0Proposta, scalaCorpo, unitaDichiarata3D, verticaleZProposto, type Corpo3D } from "@/lib/importEdificio";
+import { ESTENSIONI_3D, applicaQuota0, dimensioniCorpo, fuoriInvolucro, leggiDXF, leggiMesh, quota0Proposta, scalaCorpo, unitaDichiarata3D, verticaleZProposto, type Corpo3D } from "@/lib/importEdificio";
 import { leggiImmagine, leggiPdf, type PianoImportato } from "@/lib/leggiPdf";
 import { leggiDWG } from "@/lib/leggiDwg";
 import type { LetturaCad } from "@/lib/letturaCad";
@@ -37,6 +37,8 @@ export function ImportaFile({ onImporta, paginaIntera = false, daAprire }: { onI
   const [dxf, setDxf] = useState<LetturaDxf | null>(null), [layersSel, setLayersSel] = useState<string[]>([]), [altezzaDxf, setAltezzaDxf] = useState("");
   const [scelte, setScelte] = useState<Record<number, { ruolo?: Ruolo; altezza?: string }>>({}), [hImpianti, setHImpianti] = useState("1,5"), [hLucernari, setHLucernari] = useState("0,6");
   const [corpo1, setCorpo1] = useState<Corpo3D | null>(null), [verticaleZ, setVerticaleZ] = useState(false);
+  // parti dell'IFC tolte dall'utente (classi IFC in maiuscolo): si rilegge il file senza quelle parti
+  const [escluseIfc, setEscluseIfc] = useState<string[]>([]);
   // quota 0 del modello 3D (piano di campagna): "auto" = proposta (piano terra dell'IFC), "min" = punto più basso, "man" = valore a mano, "l<i>" = piano i
   const [quotaSel, setQuotaSel] = useState("auto"), [quotaMan, setQuotaMan] = useState("");
   const [unita, setUnita] = useState<Unita | "misura">("m");
@@ -49,7 +51,7 @@ export function ImportaFile({ onImporta, paginaIntera = false, daAprire }: { onI
   const svgRef = useRef<SVGSVGElement | null>(null);
 
   function azzera() {
-    setLps(null); setTipo(null); setFiles([]); setErrore(""); setDxf(null); setLayersSel([]); setScelte({}); setCorpo1(null); setPiano(null); setRapporto(null); setQuotaSel("auto"); setQuotaMan("");
+    setLps(null); setTipo(null); setFiles([]); setErrore(""); setDxf(null); setLayersSel([]); setScelte({}); setCorpo1(null); setPiano(null); setRapporto(null); setQuotaSel("auto"); setQuotaMan(""); setEscluseIfc([]);
     setCal([]); setCalReale(""); setPoli([]); setAltezza(""); setReale(""); setUnita("m"); setModo("calibra"); setZoom(1);
   }
   async function esegui(f: () => Promise<void>) {
@@ -114,8 +116,19 @@ export function ImportaFile({ onImporta, paginaIntera = false, daAprire }: { onI
 
   async function cambiaAsse(z: boolean) {
     if (!files.length) return;
-    await esegui(async () => { const c = await leggiMesh(files, 1, z); setVerticaleZ(z); setCorpo1(c); });
+    await esegui(async () => { const c = await leggiMesh(files, 1, z, escluseIfc); setVerticaleZ(z); setCorpo1(c); });
   }
+  /** Rilegge l'IFC senza le classi indicate; se fallisce (non resta niente) la scelta precedente non cambia. */
+  async function cambiaPartiIfc(escluse: string[]) {
+    if (!files.length) return;
+    await esegui(async () => { const c = await leggiMesh(files, 1, verticaleZ, escluse); setCorpo1(c); setEscluseIfc(escluse); });
+  }
+  // classi dell'IFC raggruppate per nome italiano (Pareti = IfcWall + IfcWallStandardCase…)
+  const gruppiIfc = useMemo(() => {
+    const g = new Map<string, { nome: string; classi: string[]; triangoli: number; importata: boolean }>();
+    for (const c of corpo1?.classi ?? []) { const x = g.get(c.nome) ?? { nome: c.nome, classi: [], triangoli: 0, importata: false }; x.classi.push(c.classe); x.triangoli += c.triangoli; x.importata = x.importata || c.importata; g.set(c.nome, x); }
+    return [...g.values()].sort((a, b) => b.triangoli - a.triangoli);
+  }, [corpo1]);
   function importaCad() {
     if (!fattore) return;
     if (tipo === "dxf" && dxf) {
@@ -230,6 +243,24 @@ export function ImportaFile({ onImporta, paginaIntera = false, daAprire }: { onI
               <Button size="sm" variant={verticaleZ ? "outline" : "default"} disabled={busy} onClick={() => void cambiaAsse(false)}>Y (OBJ, glTF, IFC)</Button>
               <Button size="sm" variant={verticaleZ ? "default" : "outline"} disabled={busy} onClick={() => void cambiaAsse(true)}>Z (STEP, IGES, STL)</Button>
               <span className="text-xs text-muted-foreground">Se l'edificio risulta "sdraiato" (altezza più grande della pianta), prova l'altro asse.</span>
+            </div>
+          )}
+          {tipo === "3d" && corpo1 && gruppiIfc.length > 1 && (
+            <div className="mt-3 rounded-md border p-3 text-sm">
+              <p className="font-semibold">Parti del modello IFC</p>
+              <p className="text-xs text-muted-foreground">Togli quello che non fa parte dell'edificio da proteggere (terreno, arredi, fondazioni): impronta e altezze si ricalcolano. «Solo involucro» lo fa da solo e tiene tetti, pareti, parapetti e impianti (quelli sul tetto vanno protetti).</p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                <Button size="sm" variant="outline" disabled={busy} onClick={() => void cambiaPartiIfc((corpo1.classi ?? []).filter((c) => fuoriInvolucro(c.classe)).map((c) => c.classe))}>Solo involucro</Button>
+                <Button size="sm" variant="outline" disabled={busy || !escluseIfc.length} onClick={() => void cambiaPartiIfc([])}>Tutto il modello</Button>
+              </div>
+              <ul className="mt-2 grid gap-x-4 gap-y-1 sm:grid-cols-2">
+                {gruppiIfc.map((g) => (
+                  <li key={g.nome}><label className="flex items-center gap-2"><input type="checkbox" className="size-4" checked={g.importata} disabled={busy}
+                    onChange={(e) => void cambiaPartiIfc(e.target.checked ? escluseIfc.filter((c) => !g.classi.includes(c)) : [...new Set([...escluseIfc, ...g.classi])])} />
+                    <span className="min-w-0 flex-1">{g.nome}</span><span className="text-xs text-muted-foreground">{g.triangoli.toLocaleString("it-IT")} facce</span></label></li>
+                ))}
+              </ul>
+              {busy && <p className="mt-2 text-xs text-muted-foreground">Rileggo il modello…</p>}
             </div>
           )}
           {tipo === "3d" && corpo1 && (

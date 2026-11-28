@@ -27,10 +27,37 @@ export async function leggiCADJSON(file:File){const data=JSON.parse(await file.t
 /** Piano di un IFC (IfcBuildingStorey): z nel sistema del modello letto (stessa unità e stessa origine dei vertici, prima di togliere il punto più basso). */
 export interface Livello3D { nome: string; z: number; quota: number }
 /** Corpo letto da un modello 3D con le informazioni per scegliere la quota 0: piani IFC e quota del punto più basso. */
-export type Corpo3D = Corpo & { livelli?: Livello3D[]; zMinimo?: number };
+export type Corpo3D = Corpo & { livelli?: Livello3D[]; zMinimo?: number; classi?: ClasseIfc[] };
+/** Parte di un IFC per classe di elemento (IfcWall, IfcSlab…): quanti triangoli ha e se è stata importata. */
+export interface ClasseIfc { classe: string; nome: string; triangoli: number; importata: boolean }
+const NOMI_CLASSI_IFC: Record<string, string> = {
+  IFCWALL: "Pareti", IFCWALLSTANDARDCASE: "Pareti", IFCWALLELEMENTEDCASE: "Pareti", IFCSLAB: "Solai e coperture piane", IFCSLABSTANDARDCASE: "Solai e coperture piane", IFCROOF: "Tetti",
+  IFCCOLUMN: "Pilastri", IFCCOLUMNSTANDARDCASE: "Pilastri", IFCBEAM: "Travi", IFCBEAMSTANDARDCASE: "Travi", IFCMEMBER: "Profili e montanti", IFCMEMBERSTANDARDCASE: "Profili e montanti", IFCPLATE: "Lastre e pannelli", IFCPLATESTANDARDCASE: "Lastre e pannelli",
+  IFCCURTAINWALL: "Facciate continue", IFCWINDOW: "Finestre", IFCWINDOWSTANDARDCASE: "Finestre", IFCDOOR: "Porte", IFCDOORSTANDARDCASE: "Porte", IFCRAILING: "Parapetti e ringhiere", IFCSTAIR: "Scale", IFCSTAIRFLIGHT: "Scale", IFCRAMP: "Rampe", IFCRAMPFLIGHT: "Rampe",
+  IFCCOVERING: "Rivestimenti e controsoffitti", IFCFOOTING: "Fondazioni", IFCPILE: "Pali", IFCBUILDINGELEMENTPROXY: "Elementi generici", IFCBUILDINGELEMENTPART: "Parti di elementi", IFCELEMENTASSEMBLY: "Assiemi",
+  IFCFURNISHINGELEMENT: "Arredi", IFCFURNITURE: "Arredi", IFCSYSTEMFURNITUREELEMENT: "Arredi", IFCSITE: "Terreno e sito", IFCGEOGRAPHICELEMENT: "Terreno e verde", IFCSPACE: "Locali (volumi)", IFCTRANSPORTELEMENT: "Ascensori e trasporti",
+  IFCCHIMNEY: "Camini", IFCSHADINGDEVICE: "Schermature solari", IFCCIVILELEMENT: "Opere civili", IFCREINFORCINGBAR: "Armature", IFCREINFORCINGMESH: "Armature", IFCMECHANICALFASTENER: "Fissaggi", IFCFASTENER: "Fissaggi", IFCDISCRETEACCESSORY: "Accessori",
+};
+/** Nome italiano di una classe IFC; impianti (IfcFlow…, IfcDistribution…, terminali, apparecchi) raggruppati in una voce. */
+export function nomeClasseIfc(classe: string): string {
+  const c = classe.toUpperCase();
+  if (NOMI_CLASSI_IFC[c]) return NOMI_CLASSI_IFC[c]!;
+  if (/^IFC(FLOW|DISTRIBUTION|ENERGYCONVERSION)|TERMINAL|FITTING|SEGMENT|APPLIANCE|FIXTURE|^IFC(PUMP|FAN|VALVE|BOILER|CHILLER|COIL|DAMPER|FILTER|TANK|SENSOR|ACTUATOR|ALARM|CONTROLLER|OUTLET|SWITCHINGDEVICE|PROTECTIVEDEVICE|TRANSFORMER|MOTORCONNECTION|UNITARYEQUIPMENT|AIRTOAIRHEATRECOVERY|COMPRESSOR|CONDENSER|EVAPORATOR|HEATEXCHANGER|HUMIDIFIER|JUNCTIONBOX|ELECTRIC|SOLARDEVICE|COMMUNICATIONSAPPLIANCE|AUDIOVISUALAPPLIANCE)/.test(c)) return "Impianti (tubi, canali, apparecchi)";
+  return classe.replace(/^IFC/i, "Ifc ");
+}
+/**
+ * Classi che non fanno parte dell'involucro dell'edificio (proposta «Solo involucro»). Gli impianti restano:
+ * dalla classe non si distingue un tubo interno da una macchina sul tetto, e quelle sul tetto vanno protette
+ * (gli impianti interni stanno sotto la copertura e non cambiano la superficie esterna).
+ */
+export function fuoriInvolucro(classe: string): boolean {
+  const n = nomeClasseIfc(classe);
+  return ["Arredi", "Terreno e sito", "Terreno e verde", "Locali (volumi)", "Armature", "Fissaggi", "Ascensori e trasporti", "Fondazioni", "Pali"].includes(n);
+}
 const FATTORE_PREFISSO: Record<string, number> = { MILLI: 1e-3, CENTI: 1e-2, DECI: 1e-1, KILO: 1e3 };
-export async function leggiMesh(files:File[],scala:number,verticaleZ=false):Promise<Corpo3D>{
+export async function leggiMesh(files:File[],scala:number,verticaleZ=false,escludiIfc:string[]=[]):Promise<Corpo3D>{
   let livelli: Livello3D[] = [];
+  const contaIfc=new Map<string,number>(),esclusi=new Set(escludiIfc.map((x)=>x.toUpperCase()));
   if(typeof window==="undefined")throw new Error("Importazione 3D disponibile solo nel browser.");
   const THREE=await import("three");const main=files.find((f)=>ESTENSIONI_3D.test(f.name));if(!main)throw new Error("Seleziona OBJ, STL, PLY, GLB, GLTF, IFC, STEP o IGES.");if(main.size>50000000)throw new Error("Modello oltre 50 MB.");
   let object:InstanceType<typeof THREE.Object3D>|undefined;
@@ -47,7 +74,9 @@ export async function leggiMesh(files:File[],scala:number,verticaleZ=false):Prom
     try {object=(await new GLTFLoader(manager).parseAsync(await main.arrayBuffer(),"")).scene;}finally{urls.forEach((u)=>URL.revokeObjectURL(u));}
   }else{
     const {IfcAPI}=await import("web-ifc");const api=new IfcAPI();await api.Init(()=>new URL(risorsa("wasm/web-ifc.wasm"),window.location.origin).href,true);const id=api.OpenModel(new Uint8Array(await main.arrayBuffer()),{COORDINATE_TO_ORIGIN:true});
-    object=new THREE.Group();api.StreamAllMeshes(id,(flat)=>{for(let i=0;i<flat.geometries.size();i++){const placed=flat.geometries.get(i);const geom=api.GetGeometry(id,placed.geometryExpressID);const vertices=api.GetVertexArray(geom.GetVertexData(),geom.GetVertexDataSize());const indices=api.GetIndexArray(geom.GetIndexData(),geom.GetIndexDataSize());const positions=[];for(let j=0;j<vertices.length;j+=6)positions.push(vertices[j]??0,vertices[j+1]??0,vertices[j+2]??0);const geometry=new THREE.BufferGeometry();geometry.setAttribute("position",new THREE.Float32BufferAttribute(positions,3));geometry.setIndex([...indices]);const mesh=new THREE.Mesh(geometry);mesh.applyMatrix4(new THREE.Matrix4().fromArray(placed.flatTransformation));object?.add(mesh);geom.delete();}});
+    // classe IFC di ogni elemento (IfcWall, IfcSlab…): si contano i triangoli per classe e si saltano le classi escluse dall'utente
+    const classeDi=(expressID:number)=>{try{return String(api.GetNameFromTypeCode(api.GetLineType(id,expressID))||"IFCSCONOSCIUTO").toUpperCase();}catch{return "IFCSCONOSCIUTO";}};
+    object=new THREE.Group();api.StreamAllMeshes(id,(flat)=>{const classe=classeDi(flat.expressID),salta=esclusi.has(classe);for(let i=0;i<flat.geometries.size();i++){const placed=flat.geometries.get(i);const geom=api.GetGeometry(id,placed.geometryExpressID);const vertices=api.GetVertexArray(geom.GetVertexData(),geom.GetVertexDataSize());const indices=api.GetIndexArray(geom.GetIndexData(),geom.GetIndexDataSize());contaIfc.set(classe,(contaIfc.get(classe)??0)+Math.floor(indices.length/3));if(salta){geom.delete();continue;}const positions=[];for(let j=0;j<vertices.length;j+=6)positions.push(vertices[j]??0,vertices[j+1]??0,vertices[j+2]??0);const geometry=new THREE.BufferGeometry();geometry.setAttribute("position",new THREE.Float32BufferAttribute(positions,3));geometry.setIndex([...indices]);const mesh=new THREE.Mesh(geometry);mesh.applyMatrix4(new THREE.Matrix4().fromArray(placed.flatTransformation));object?.add(mesh);geom.delete();}});
     // piani dell'IFC: quota assoluta dalla catena dei posizionamenti, nell'unità di lunghezza del file, portata nel sistema di web-ifc (metri, origine spostata)
     try {
       let f=1;const unita=api.GetLineIDsWithType(id,448429030);for(let k=0;k<unita.size();k++){const u=api.GetLine(id,unita.get(k));if(u?.UnitType?.value==="LENGTHUNIT")f=FATTORE_PREFISSO[String(u.Prefix?.value??"")]??1;}
@@ -65,6 +94,7 @@ export async function leggiMesh(files:File[],scala:number,verticaleZ=false):Prom
   const tri:number[]=[];const v=new THREE.Vector3();
   object.traverse((o)=>{if(!(o instanceof THREE.Mesh))return;const g=o.geometry as InstanceType<typeof THREE.BufferGeometry>;const a=g.getAttribute("position") as InstanceType<typeof THREE.BufferAttribute>|undefined;if(!a)return;const idx=g.index;const n=idx?idx.count:a.count;
     for(let k=0;k<n;k++){const i=idx?idx.getX(k):k;v.fromBufferAttribute(a,i).applyMatrix4(o.matrixWorld).multiplyScalar(scala);if(verticaleZ)tri.push(v.x,v.y,v.z);else tri.push(v.x,v.z,v.y);}});
+  if(tri.length<9&&esclusi.size&&contaIfc.size)throw new Error("Con le parti tolte non resta niente da importare: rimetti almeno pareti, solai o tetti.");
   if(tri.length<9)throw new Error("Nel file non c'è geometria 3D leggibile (il modello potrebbe contenere solo dati senza forme): prova a esportarlo di nuovo dal programma BIM/CAD, oppure in OBJ, GLB o STEP.");
   const nV=tri.length/3;let minX=Infinity,maxX=-Infinity,minY=Infinity,maxY=-Infinity,minZ=Infinity,maxZ=-Infinity;
   const xs=new Array<number>(nV),ys=new Array<number>(nV);
@@ -72,6 +102,7 @@ export async function leggiMesh(files:File[],scala:number,verticaleZ=false):Prom
   const positions=semplificaTriangoli(tri,MAX_TRIANGOLI);for(let i=2;i<positions.length;i+=3)positions[i]=(positions[i]??0)-minZ;
   const reale=improntaDaTriangoli(positions);const hull=reale.length>=3?reale:involucro(xs,ys);const corpo:Corpo3D=corpoSchema.parse({id:crypto.randomUUID(),nome:main.name,impronta:hull.length>=3?hull:[[minX,minY],[maxX,minY],[maxX,maxY],[minX,maxY]],quotaBase:0,altezzaGronda:maxZ-minZ,altezzaColmo:maxZ-minZ,tipoTetto:"altro",mesh:{posizioni:positions}});
   corpo.zMinimo=minZ;if(livelli.length)corpo.livelli=livelli.map((l)=>({...l,z:l.z-minZ}));
+  if(contaIfc.size)corpo.classi=[...contaIfc].map(([classe,triangoli])=>({classe,nome:nomeClasseIfc(classe),triangoli,importata:!esclusi.has(classe)})).sort((a,b)=>b.triangoli-a.triangoli);
   return corpo;
 }
 
