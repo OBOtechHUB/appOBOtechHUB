@@ -23,12 +23,15 @@
 ;;;   LPS-TABELLA    inserisce la distinta dei materiali come tabella in un punto del disegno
 ;;;   LPS-TESTALINO  disegna il testalino OBO (committente, opera, revisioni, progettista, tavola) sul layer LPS-CART
 ;;;   LPS-LEGENDA    disegna la legenda dei layer predefiniti LPS (campione di linea, nome, colore) sul layer LPS-LEGE
+;;;   LPS-ESTRAI     CSV per Excel con tutti i componenti (codice, tipo, quantita', layer, posizione in metri)
+;;;   LPS-CONTROLLA  controllo del disegno: senza codice, fuori dai layer LPS, doppioni, blocchi OBO mancanti
+;;;   LPS-CERCA      trova, seleziona e inquadra i componenti con un codice o un tipo
 ;;;
 ;;; Il file .lpsdati ha un record LISP per riga, con coordinate in metri:
 ;;; il comando converte nelle unita' del disegno (INSUNITS).
 ;;; ==========================================================================
 
-(setq *LPS-VERSIONE* "3.6")
+(setq *LPS-VERSIONE* "3.7")
 ;; pagina dell'app con l'ultima versione di LPS.lsp, le istruzioni e il pacchetto da scaricare
 (setq *LPS-SITO* "https://obotechhub.github.io/appOBOtechHUB/download-cad")
 
@@ -196,16 +199,30 @@
 (defun lps:num (v) (if (numberp v) (float v) 0.0))
 
 ;; xdata "LPS": codice, tipo, quantita' (pezzi o metri), unita'
-(defun lps:xdata (ent codice tipo qta unita)
+(defun lps:xdata (ent codice tipo qta unita / ok)
   (if (not (tblsearch "APPID" "LPS")) (regapp "LPS"))
   (if (and ent (entget ent))
-    (entmod
-      (append (entget ent)
-              (list (list -3 (list "LPS"
-                                   (cons 1000 (if (= codice "") "SENZA_CODICE" codice))
-                                   (cons 1000 tipo)
-                                   (cons 1040 qta)
-                                   (cons 1000 unita)))))))
+    (progn
+      (setq ok (entmod
+                 (append (entget ent)
+                         (list (list -3 (list "LPS"
+                                              (cons 1000 (if (= codice "") "SENZA_CODICE" codice))
+                                              (cons 1000 tipo)
+                                              (cons 1040 qta)
+                                              (cons 1000 unita)))))))
+      ;; alcuni CAD non scrivono xdata con entmod sui solidi 3D: si riprova con ActiveX
+      (if (or (not ok) (not (assoc -3 (entget ent '("LPS")))))
+        (lps:xdata-vla ent (if (= codice "") "SENZA_CODICE" codice) tipo qta unita))))
+  ent)
+(defun lps:xdata-vla (ent codice tipo qta unita / o tipi valori r)
+  (setq o (vlax-ename->vla-object ent)
+        tipi (vlax-make-safearray vlax-vbInteger '(0 . 4))
+        valori (vlax-make-safearray vlax-vbVariant '(0 . 4)))
+  (vlax-safearray-fill tipi '(1001 1000 1000 1040 1000))
+  (vlax-safearray-fill valori (list (vlax-make-variant "LPS") (vlax-make-variant codice) (vlax-make-variant tipo)
+                                    (vlax-make-variant (float qta) vlax-vbDouble) (vlax-make-variant unita)))
+  (setq r (vl-catch-all-apply 'vla-SetXData (list o tipi valori)))
+  (if (vl-catch-all-error-p r) (lps:msg (strcat "Dati LPS non scritti su un oggetto (" codice "): " (vl-catch-all-error-message r))))
   ent)
 
 ;;; --------------------------------------------------------------------------
@@ -394,7 +411,7 @@
   nome)
 
 ;; inserisce il blocco del componente; restituisce l'entita'
-(defun lps:inserisci (codice tipo pt rot lay / nome file sc def chiave)
+(defun lps:inserisci (codice tipo pt rot lay / nome file sc def chiave iu)
   (setq chiave (cond ((= lay (lps:layer "SUPPORTI")) "SUPPORTI") ((= lay (lps:layer "MORSETTI")) "MORSETTI")
                      ((= lay (lps:layer "ASTE")) "ASTE") ((= lay (lps:layer "DISPERSORI")) "DISPERSORI")
                      ((= lay (lps:layer "CALATANUM")) "CALATA") (T "SUPPORTI")))
@@ -412,7 +429,12 @@
     ;; blocco ufficiale non disponibile: simbolo dello standard con lo stesso nome e gli attributi
     (T (setq def (lps:simbolo nome (lps:tipo-simbolo tipo chiave) codice) sc 1.0)))
   (setvar "CLAYER" lay)
+  ;; il fattore sc porta gia' i mm del blocco nelle unita' del disegno: si spegne la scala automatica del CAD
+  ;; (INSUNITS a 0 durante l'inserimento), altrimenti un blocco salvato in mm verrebbe scalato due volte
+  (setq iu (getvar "INSUNITS"))
+  (setvar "INSUNITS" 0)
   (lps:comando (list "_.-INSERT" def pt sc sc rot))
+  (setvar "INSUNITS" iu)
   (if (and (/= codice "") (not (tblsearch "BLOCK" nome)))
     (setq *LPS-MANCANTI* (if (member codice *LPS-MANCANTI*) *LPS-MANCANTI* (cons codice *LPS-MANCANTI*))))
   ;; i simboli 2D aggiunti ad aste, picchetti e calate non si contano in distinta (lo e' gia' l'oggetto 3D)
@@ -662,24 +684,50 @@
 ;;; Comandi
 ;;; --------------------------------------------------------------------------
 
-(defun c:LPS ()
+;; comandi: nome, descrizione, parole per trovarlo scrivendo
+(setq *LPS-COMANDI*
+  '(("LPS-AUTO" "costruisce tutto dal .lpsdati accanto al disegno (pacchetto CAD)" "auto automatico pacchetto costruisci tutto")
+    ("LPS-IMPORTA" "disegna il progetto esportato dal sito (.lpsdati)" "importa lpsdati disegna progetto apri")
+    ("LPS-SQUADRA" "squadratura A3...A0 con testalino (formato e scala a scelta)" "squadratura foglio tavola formato scala cornice")
+    ("LPS-DISTINTA" "distinta dei componenti (codici, pezzi, metri) + CSV" "distinta materiali codici quantita elenco")
+    ("LPS-ESTRAI" "CSV per Excel di tutti i componenti con posizione" "estrai excel csv dati componenti posizioni esporta")
+    ("LPS-CONTROLLA" "controllo del disegno (senza codice, doppioni, layer, blocchi)" "controlla controllo verifica errori doppioni audit")
+    ("LPS-CERCA" "trova e inquadra i componenti con un codice o un tipo" "cerca trova seleziona zoom codice")
+    ("LPS-TABELLA" "inserisce la distinta come tabella nel disegno" "tabella distinta disegno")
+    ("LPS-SEPARAZIONE" "distanza di separazione tra due punti (s = ki kc / km l)" "separazione distanza sicurezza ki kc km")
+    ("LPS-PENETRAZIONE" "penetrazione della sfera tra due punti (prospetti e sezioni)" "penetrazione sfera freccia aste")
+    ("LPS-SFERA" "disegna la sfera rotolante di un livello" "sfera rotolante raggio livello")
+    ("LPS-NUMERA" "numera le calate C1, C2... cliccando nell'ordine" "numera calate numerazione")
+    ("LPS-TESTALINO" "testalino OBO sul layer LPS-CART" "testalino cartiglio titolo")
+    ("LPS-LEGENDA" "legenda dei layer predefiniti" "legenda layer simboli")
+    ("LPS-ESPORTA" "esporta i contorni dell'edificio verso il sito" "esporta contorni edificio sito json")
+    ("LPS-BLOCCHI" "cartella dei blocchi OBO" "blocchi cartella obo dwg")
+    ("LPS-VERSIONE" "versione caricata e dove scaricare l'ultima" "versione aggiorna scarica")))
+
+;; LPS: elenco numerato dei comandi; si sceglie con il numero o scrivendo una parola (es. "distinta", "doppioni")
+(defun c:LPS (/ i r n trovati c)
   (lps:msg (strcat "Progettazione LPS " *LPS-VERSIONE* " - comandi:"))
-  (lps:msg "  LPS-AUTO      costruisce tutto dal .lpsdati accanto al disegno (pacchetto CAD)")
-  (lps:msg "  LPS-IMPORTA   disegna il progetto esportato dal sito (.lpsdati)")
-  (lps:msg "  LPS-SFERA     disegna la sfera rotolante di un livello")
-  (lps:msg "  LPS-ESPORTA   esporta i contorni dell'edificio verso il sito")
-  (lps:msg "  LPS-DISTINTA  distinta dei componenti (codici, pezzi, metri) + CSV")
-  (lps:msg "  LPS-BLOCCHI   cartella dei blocchi OBO")
-  (lps:msg "  LPS-SEPARAZIONE   verifica la distanza di separazione tra due punti (s = ki kc / km l)")
-  (lps:msg "  LPS-PENETRAZIONE  penetrazione della sfera rotolante tra due punti (prospetti e sezioni)")
-  (lps:msg "  LPS-NUMERA    numera le calate C1, C2... cliccando nell'ordine")
-  (lps:msg "  LPS-TABELLA   inserisce la distinta dei materiali come tabella")
-  (lps:msg "  LPS-TESTALINO disegna il testalino OBO sul layer LPS-CART")
-  (lps:msg "  LPS-SQUADRA   squadratura A3...A0 con testalino intorno al disegno (formato e scala a scelta)")
-  (lps:msg "  LPS-LEGENDA   disegna la legenda dei layer predefiniti sul layer LPS-LEGE")
-  (lps:msg "  LPS-VERSIONE  versione caricata e dove scaricare l'ultima (istruzioni e pacchetto)")
+  (setq i 0)
+  (foreach c *LPS-COMANDI*
+    (setq i (1+ i))
+    (lps:msg (strcat (if (< i 10) "   " "  ") (itoa i) ". " (car c) " - " (cadr c))))
   (lps:msg "  Standard OBO: layer LPS-*, blocchi OBO_<codice> con attributi CODICE/DESCRIZIONE/TIPO.")
-  (lps:msg "  Simboli per tavole 1:200: (setq *LPS-SCALA-SIMBOLI* 2.0) prima di LPS-IMPORTA.")
+  (setq r (getstring T "\nScrivi il numero o una parola (es. distinta, doppioni, sfera) <Invio per uscire>: "))
+  (cond
+    ((= r "") nil)
+    ((and (setq n (atoi r)) (> n 0) (<= n (length *LPS-COMANDI*)))
+     (eval (read (strcat "(c:" (car (nth (1- n) *LPS-COMANDI*)) ")"))))
+    (T
+     (setq trovati nil)
+     (foreach c *LPS-COMANDI*
+       (if (wcmatch (strcase (strcat (car c) " " (cadr c) " " (caddr c))) (strcat "*" (strcase r) "*"))
+         (setq trovati (cons c trovati))))
+     (setq trovati (reverse trovati))
+     (cond
+       ((not trovati) (lps:msg (strcat "Nessun comando per \"" r "\". Scrivi LPS per l'elenco.")))
+       ((= (length trovati) 1) (lps:msg (strcat "Avvio " (car (car trovati)) "...")) (eval (read (strcat "(c:" (car (car trovati)) ")"))))
+       (T (lps:msg (strcat "Comandi per \"" r "\":"))
+          (foreach c trovati (lps:msg (strcat "  " (car c) " - " (cadr c))))))))
   (princ))
 
 (defun c:LPS-BLOCCHI (/ f)
@@ -1038,14 +1086,155 @@
 
 (defun c:LPS-DISTINTA (/ tab)
   (setq tab (lps:distinta-tab))
-  (if (not tab) (progn (lps:msg "Nessun componente LPS nel disegno.") (exit)))
-  (lps:msg "Codice          Tipo            Quantita'")
-  (foreach v tab
-    (lps:msg (strcat (car v) "  " (cadr v) "  "
-                     (if (= (cadddr v) "m") (strcat (rtos (caddr v) 2 1) " m")
-                         (strcat (rtos (caddr v) 2 0) " pz")))))
-  (lps:distinta-csv tab)
+  (if (not tab)
+    (lps:msg "Nessun componente LPS nel disegno: la distinta conta solo gli oggetti disegnati da LPS-IMPORTA o LPS-AUTO.")
+    (progn
+      (lps:msg "Codice          Tipo            Quantita'")
+      (foreach v tab
+        (lps:msg (strcat (car v) "  " (cadr v) "  "
+                         (if (= (cadddr v) "m") (strcat (rtos (caddr v) 2 1) " m")
+                             (strcat (rtos (caddr v) 2 0) " pz")))))
+      (lps:distinta-csv tab)))
   (princ))
+;;; --------------------------------------------------------------------------
+;;; 3.7 - dati, controlli e ricerca nel disegno (come gli strumenti che collegano l'AI al CAD, ma senza installare nulla)
+;;; --------------------------------------------------------------------------
+
+;; punto rappresentativo di un'entita': punto d'inserimento, primo punto o centro dell'ingombro
+(defun lps:punto-ent (e / d p o mn mx r)
+  (setq d (entget e) p (cdr (assoc 10 d)))
+  (if (and p (listp p) (= (length p) 3))
+    p
+    (progn
+      (setq o (vlax-ename->vla-object e)
+            r (vl-catch-all-apply 'vla-GetBoundingBox (list o 'mn 'mx)))
+      (if (vl-catch-all-error-p r)
+        '(0.0 0.0 0.0)
+        (progn
+          (setq mn (vlax-safearray->list mn) mx (vlax-safearray->list mx))
+          (mapcar '(lambda (a b) (/ (+ a b) 2.0)) mn mx))))))
+
+;; dati LPS (xdata) di un'entita': (codice tipo quantita unita) o nil
+(defun lps:dati-ent (e / x)
+  (setq x (cdr (car (cdr (assoc -3 (entget e '("LPS")))))))
+  (if x (list (cdr (nth 0 x)) (cdr (nth 1 x)) (cdr (nth 2 x)) (cdr (nth 3 x))) nil))
+
+;; testo sicuro per il CSV (niente ; e a capo)
+(defun lps:csv (s)
+  (setq s (if (= (type s) 'STR) s (vl-princ-to-string s)))
+  (while (vl-string-search ";" s) (setq s (vl-string-subst "," ";" s)))
+  s)
+
+;; LPS-ESTRAI: un CSV con tutti i componenti LPS del disegno (codice, tipo, quantita', layer, posizione)
+;; da aprire in Excel; in fondo il riepilogo per codice (come LPS-DISTINTA)
+(defun c:LPS-ESTRAI (/ ss i e d p f file fh n tab)
+  (setq ss (ssget "_X" '((-3 ("LPS")))))
+  (if (not ss)
+    (lps:msg "Nessun componente LPS nel disegno: esegui prima LPS-IMPORTA o LPS-AUTO.")
+    (progn
+      (setq f (/ 1.0 (lps:fattore))
+            file (strcat (getvar "DWGPREFIX") (vl-filename-base (getvar "DWGNAME")) "_componenti_LPS.csv")
+            fh (open file "w"))
+      (if (not fh)
+        (lps:msg (strcat "Impossibile scrivere " file " (e' aperto in Excel?)"))
+        (progn
+          (write-line "Codice;Tipo;Quantita;Unita;Layer;X (m);Y (m);Z (m);Riferimento" fh)
+          (setq i 0 n 0)
+          (while (< i (sslength ss))
+            (setq e (ssname ss i) d (lps:dati-ent e))
+            (if d
+              (progn
+                (setq p (lps:punto-ent e) n (1+ n))
+                (write-line (strcat (lps:csv (nth 0 d)) ";" (lps:csv (nth 1 d)) ";"
+                                    (vl-string-subst "," "." (rtos (nth 2 d) 2 2)) ";" (nth 3 d) ";"
+                                    (lps:csv (cdr (assoc 8 (entget e)))) ";"
+                                    (vl-string-subst "," "." (rtos (* f (car p)) 2 3)) ";"
+                                    (vl-string-subst "," "." (rtos (* f (cadr p)) 2 3)) ";"
+                                    (vl-string-subst "," "." (rtos (* f (caddr p)) 2 3)) ";"
+                                    (cdr (assoc 5 (entget e)))) fh)))
+            (setq i (1+ i)))
+          (setq tab (lps:distinta-tab))
+          (write-line "" fh)
+          (write-line "RIEPILOGO PER CODICE;Tipo;Quantita;Unita" fh)
+          (foreach v tab
+            (write-line (strcat (car v) ";" (cadr v) ";" (vl-string-subst "," "." (rtos (caddr v) 2 2)) ";" (cadddr v)) fh))
+          (close fh)
+          (lps:msg (strcat (itoa n) " componenti scritti in " file))
+          (lps:msg "Aprilo con Excel: colonne separate da punto e virgola, coordinate in metri.")))))
+  (princ))
+
+;; segno rosso sul layer LPS-AVVISI con una nota
+(defun lps:segna (p testo f / lay)
+  (setq lay (lps:layer "AVVISI"))
+  (entmake (list '(0 . "CIRCLE") (cons 8 lay) (cons 10 p) (cons 40 (* 0.6 f))))
+  (entmake (list '(0 . "TEXT") (cons 8 lay) (cons 10 (list (+ (car p) (* 0.8 f)) (cadr p) (caddr p)))
+                 (cons 40 (* 0.25 f *LPS-SCALA-SIMBOLI*)) (cons 1 testo))))
+
+;; LPS-CONTROLLA: controllo del disegno prima di stampare o mandare la distinta
+;;  - componenti senza codice OBO
+;;  - componenti su layer che non sono LPS-*
+;;  - doppioni: stesso codice nello stesso punto (entro 1 cm)
+;;  - blocchi OBO senza disegno ufficiale (simbolo dello standard)
+;; i punti trovati sono cerchiati sul layer LPS-AVVISI (spegnilo o cancellalo quando hai finito)
+(defun c:LPS-CONTROLLA (/ ss i e d p f k visti chiave senza fuori doppi simb q dati lay)
+  (setq ss (ssget "_X" '((-3 ("LPS")))))
+  (if (not ss)
+    (lps:msg "Nessun componente LPS nel disegno: esegui prima LPS-IMPORTA o LPS-AUTO.")
+    (progn
+      (setq f (lps:fattore) i 0 visti nil senza 0 fuori 0 doppi 0 simb 0 q (* 0.01 f))
+      (while (< i (sslength ss))
+        (setq e (ssname ss i) d (lps:dati-ent e) dati (entget e) lay (cdr (assoc 8 dati)))
+        (if d
+          (progn
+            (setq p (lps:punto-ent e))
+            (if (or (= (car d) "") (= (car d) "SENZA_CODICE"))
+              (progn (setq senza (1+ senza)) (lps:segna p (strcat "Senza codice: " (cadr d)) f)))
+            (if (not (wcmatch (strcase lay) "LPS-*"))
+              (progn (setq fuori (1+ fuori)) (lps:segna p (strcat (car d) " su layer " lay) f)))
+            (if (and (= (cdr (assoc 0 dati)) "INSERT") (wcmatch (strcase (cdr (assoc 2 dati))) "LPS_*"))
+              (setq simb (1+ simb)))
+            (setq chiave (strcat (car d) "@" (rtos (/ (car p) q) 2 0) "," (rtos (/ (cadr p) q) 2 0) "," (rtos (/ (caddr p) q) 2 0)))
+            (if (member chiave visti)
+              (progn (setq doppi (1+ doppi)) (lps:segna p (strcat "Doppione " (car d)) f))
+              (setq visti (cons chiave visti)))))
+        (setq i (1+ i)))
+      (lps:msg (strcat "Controllo di " (itoa (sslength ss)) " componenti LPS:"))
+      (lps:msg (strcat "  senza codice OBO ........ " (itoa senza)))
+      (lps:msg (strcat "  fuori dai layer LPS-* ... " (itoa fuori)))
+      (lps:msg (strcat "  doppioni nello stesso punto " (itoa doppi)))
+      (lps:msg (strcat "  simboli dello standard (manca il blocco OBO ufficiale) " (itoa simb)
+                       (if (> simb 0) " - imposta la cartella con LPS-BLOCCHI" "")))
+      (if (> (+ senza fuori doppi) 0)
+        (lps:msg "I punti da sistemare sono cerchiati in rosso sul layer LPS-AVVISI.")
+        (lps:msg "Tutto in ordine."))))
+  (princ))
+
+;; LPS-CERCA: trova e seleziona i componenti con un codice (o parte del codice o del tipo) e ci fa lo zoom
+(defun c:LPS-CERCA (/ t0 ss i e d sel n mn mx p u)
+  (setq t0 (getstring T "\nCodice OBO o tipo da cercare (es. 5403352, asta, calata): "))
+  (if (= t0 "")
+    (lps:msg "Niente da cercare.")
+    (progn
+      (setq ss (ssget "_X" '((-3 ("LPS")))) sel (ssadd) i 0 n 0 u (lps:fattore))
+      (if ss
+        (while (< i (sslength ss))
+          (setq e (ssname ss i) d (lps:dati-ent e))
+          (if (and d (or (wcmatch (strcase (car d)) (strcat "*" (strcase t0) "*"))
+                         (wcmatch (strcase (cadr d)) (strcat "*" (strcase t0) "*"))))
+            (progn
+              (ssadd e sel) (setq n (1+ n) p (lps:punto-ent e))
+              (setq mn (if mn (mapcar 'min mn p) p) mx (if mx (mapcar 'max mx p) p))))
+          (setq i (1+ i))))
+      (if (= n 0)
+        (lps:msg (strcat "Nessun componente con \"" t0 "\"."))
+        (progn
+          (lps:msg (strcat (itoa n) " componenti con \"" t0 "\": selezionati."))
+          (if (equal mn mx 1e-6)
+            (vl-cmdf "_.ZOOM" "_C" mn (* 10.0 u))
+            (vl-cmdf "_.ZOOM" "_W" (list (- (car mn) u) (- (cadr mn) u)) (list (+ (car mx) u) (+ (cadr mx) u))))
+          (sssetfirst nil sel)))))
+  (princ))
+
 
 ;;; --------------------------------------------------------------------------
 ;;; Verifiche sul disegno

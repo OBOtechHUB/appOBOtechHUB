@@ -4,8 +4,8 @@
  * (un test controlla che LSP_VERSIONE sia uguale a *LPS-VERSIONE* dentro public/cad/LPS.lsp).
  * Il file .lpsdati porta il record (LSP "x.y"): LPS.lsp 3.6 e successivi avvisano se la versione caricata è più vecchia.
  */
-export const LSP_VERSIONE = "3.6";
-export const ISTRUZIONI = { revisione: "D", data: "25/11/2026" } as const;
+export const LSP_VERSIONE = "3.7";
+export const ISTRUZIONI = { revisione: "E", data: "28/11/2026" } as const;
 /** Etichetta unica della versione del pacchetto (cambia quando cambia LPS.lsp o le istruzioni). */
 export const VERSIONE_PACCHETTO = `${LSP_VERSIONE}-${ISTRUZIONI.revisione}`;
 

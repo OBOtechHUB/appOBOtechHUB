@@ -2,6 +2,29 @@
   "nota": "Registro degli aggiornamenti di Progettazione LPS. Una voce per aggiornamento, la più recente per prima (app: lps). Viene mostrato nella barra \"Aggiorna app\", nel riquadro Novità e nella pagina Novità di OBO Hub. Le novità solo grafiche (animazioni, sigle, aspetto) non si mostrano: restano conservate in 'grafica_non_mostrata'.",
   "aggiornamenti": [
     {
+      "id": "2026-11-28-lps-82",
+      "data": "2026-11-28",
+      "app": "lps",
+      "titolo": "LPS.lsp 3.7: controllo del disegno, dati per Excel e comandi per parola",
+      "voci": [
+        "Nuovo comando LPS-CONTROLLA: trova componenti senza codice OBO, fuori dai layer LPS, doppioni e blocchi OBO mancanti e li cerchia in rosso",
+        "Nuovo comando LPS-ESTRAI: un file CSV per Excel con tutti i componenti, la quantità e la posizione in metri",
+        "Nuovo comando LPS-CERCA: trova, seleziona e inquadra i componenti con un codice o un tipo",
+        "Il comando LPS mostra l'elenco numerato: scrivi il numero o una parola (es. «distinta», «doppioni») e parte il comando giusto",
+        "Corretti: blocchi OBO salvati in mm non più scalati due volte, dati della distinta anche sui solidi 3D, LPS-DISTINTA senza il messaggio «quit / exit abort»",
+        "Istruzioni AutoCAD e ZWCAD e Istruzioni d'uso aggiornate (Rev. E) nella pagina Istruzioni e download"
+      ],
+      "titolo_en": "LPS.lsp 3.7: drawing check, Excel data and commands by keyword",
+      "voci_en": [
+        "New LPS-CONTROLLA command: finds components without OBO code, outside LPS layers, duplicates and missing OBO blocks and circles them in red",
+        "New LPS-ESTRAI command: a CSV file for Excel with all components, quantity and position in metres",
+        "New LPS-CERCA command: finds, selects and zooms to components with a code or type",
+        "The LPS command shows a numbered list: type the number or a word (e.g. «distinta», «doppioni») to run the right command",
+        "Fixed: OBO blocks saved in mm no longer scaled twice, bill data also on 3D solids, LPS-DISTINTA without the «quit / exit abort» message",
+        "AutoCAD/ZWCAD and user instructions updated (Rev. E) on the Instructions and download page"
+      ]
+    },
+    {
       "id": "2026-11-28-lps-81",
       "data": "2026-11-28",
       "app": "lps",
