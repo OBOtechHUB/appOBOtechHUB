@@ -20,6 +20,23 @@ export function testoDxf(v: unknown): string {
     .replace(/[\r\n\t]+/g, " ").replace(/[^\x20-\x7e]/g, "?");
 }
 
+/** Testo come scritto dall'app, su una sola riga: resta così nelle righe e si converte quando si scrive il file. */
+const grezzo = (v: unknown) => String(v ?? "").replace(/[\r\n\t]+/g, " ");
+/** Nelle righe (codice, valore, codice, valore…) converte i valori dei codici 1 e 3 (testi) per il DXF R12. */
+function righeR12(righe: string[]): string[] {
+  const r = righe.slice();
+  for (let i = 0; i + 1 < r.length; i += 2) if (r[i] === "1" || r[i] === "3") r[i + 1] = testoDxf(r[i + 1]);
+  return r;
+}
+
+/** Contenuto del disegno, per scriverlo anche in altri formati (DXF 2000). I testi sono quelli originali. */
+export interface ContenutoDXF {
+  entita: readonly string[];
+  blocchi: readonly { nome: string; righe: readonly string[] }[];
+  layer: readonly LayerLps[];
+  min: P2; max: P2; ltscale: number;
+}
+
 const n = (v: number) => (Number.isFinite(v) ? (Math.abs(v) < 1e-9 ? "0" : Number(v.toFixed(6)).toString()) : "0");
 
 export interface Attributo { tag: string; valore: string; visibile?: boolean; altezza?: number; pos?: P2 }
@@ -118,7 +135,7 @@ export class ScrittoreDXF {
   testo(layer: string, p: P2, h: number, s: string, all: Allineamento = "sinistra", rot = 0, blocco?: string) {
     const d = this.dest(blocco);
     const [h72, v73] = all === "centro" ? [1, 0] : all === "destra" ? [2, 0] : all === "centro-medio" ? [1, 2] : all === "sinistra-medio" ? [0, 2] : [0, 0];
-    this.push(d, 0, "TEXT", 8, layer, 10, p[0], 20, p[1], 30, 0, 40, h, 1, testoDxf(s), 50, rot, 7, "LPS");
+    this.push(d, 0, "TEXT", 8, layer, 10, p[0], 20, p[1], 30, 0, 40, h, 1, grezzo(s), 50, rot, 7, "LPS");
     if (h72 || v73) this.push(d, 72, h72, 11, p[0], 21, p[1], 31, 0, 73, v73);
     if (!blocco) { this.estendi(p[0], p[1]); this.estendi(p[0] + testoDxf(s).length * h * 0.6, p[1] + h); this.disegnati.push({ t: "testo", layer, p, h, s, all, rot }); }
   }
@@ -138,7 +155,7 @@ export class ScrittoreDXF {
     }
     for (const a of attributi) {
       const pos = a.pos ?? [0, 0];
-      this.push(b.righe, 0, "ATTDEF", 8, "0", 10, pos[0], 20, pos[1], 30, 0, 40, a.altezza ?? 0.25, 1, testoDxf(a.valore), 3, testoDxf(a.tag), 2, a.tag, 70, a.visibile ? 0 : 1, 7, "LPS");
+      this.push(b.righe, 0, "ATTDEF", 8, "0", 10, pos[0], 20, pos[1], 30, 0, 40, a.altezza ?? 0.25, 1, grezzo(a.valore), 3, grezzo(a.tag), 2, a.tag, 70, a.visibile ? 0 : 1, 7, "LPS");
       if (a.visibile) this.push(b.righe, 72, 1, 11, pos[0], 21, pos[1], 31, 0, 74, 2);
     }
     void descrizione;
@@ -151,7 +168,7 @@ export class ScrittoreDXF {
     for (const a of attributi) {
       const q = a.pos ?? [0, 0];
       const x = p[0] + (q[0] * Math.cos(r) - q[1] * Math.sin(r)) * scala, y = p[1] + (q[0] * Math.sin(r) + q[1] * Math.cos(r)) * scala;
-      this.push(this.entita, 0, "ATTRIB", 8, layer, 10, x, 20, y, 30, z, 40, (a.altezza ?? 0.25) * scala, 1, testoDxf(a.valore), 2, a.tag, 70, a.visibile ? 0 : 1, 50, rot, 7, "LPS");
+      this.push(this.entita, 0, "ATTRIB", 8, layer, 10, x, 20, y, 30, z, 40, (a.altezza ?? 0.25) * scala, 1, grezzo(a.valore), 2, a.tag, 70, a.visibile ? 0 : 1, 50, rot, 7, "LPS");
       if (a.visibile) this.push(this.entita, 72, 1, 11, x, 21, y, 31, z, 74, 2);
     }
     if (attributi.length) this.push(this.entita, 0, "SEQEND", 8, layer);
@@ -159,7 +176,14 @@ export class ScrittoreDXF {
     this.disegnati.push({ t: "insert", layer, nome, p: [p[0], p[1]], scala, rot, attributi });
   }
 
+  /** Contenuto del disegno (entità, blocchi, layer, ingombro) per gli altri scrittori. */
+  contenuto(): ContenutoDXF {
+    const ext = Number.isFinite(this.min[0]) ? { min: this.min, max: this.max } : { min: [0, 0] as P2, max: [10, 10] as P2 };
+    return { entita: this.entita, blocchi: [...this.blocchi.values()], layer: [...this.layer.values()], min: ext.min, max: ext.max, ltscale: this.ltscale };
+  }
+
   // ---------------- file finale
+  /** File DXF R12 (AC1009). */
   finale(): string {
     const r: string[] = [];
     const w = (...c: (string | number)[]) => this.push(r, ...c);
@@ -190,12 +214,12 @@ export class ScrittoreDXF {
     for (const b of this.blocchi.values()) {
       const conAttributi = b.righe.includes("ATTDEF");
       w(0, "BLOCK", 8, "0", 2, b.nome, 70, conAttributi ? 2 : 0, 10, 0, 20, 0, 30, 0, 3, b.nome);
-      for (const x of b.righe) r.push(x);
+      for (const x of righeR12(b.righe)) r.push(x);
       w(0, "ENDBLK", 8, "0");
     }
     w(0, "ENDSEC");
     w(0, "SECTION", 2, "ENTITIES");
-    for (const x of this.entita) r.push(x);
+    for (const x of righeR12(this.entita)) r.push(x);
     w(0, "ENDSEC", 0, "EOF");
     return r.join("\r\n") + "\r\n";
   }

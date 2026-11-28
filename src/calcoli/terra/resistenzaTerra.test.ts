@@ -71,3 +71,42 @@ describe("resistenza di terra", () => {
     expect(s.dettaglio.length).toBe(3);
   });
 });
+
+import { correnteIonizzazione, resistenzaImpulso, stimaImpulsoPicchetto, GRADIENTE_IONIZZAZIONE } from "./resistenzaTerra";
+
+describe("resistenza a impulso (ionizzazione del terreno)", () => {
+  it("esempio calcolato a mano: R 50 Ω, ρ 1000 Ω·m, E0 400 kV/m → Ig 25,46 kA; con 50 kA → 29,04 Ω", () => {
+    expect(GRADIENTE_IONIZZAZIONE).toBe(400_000);
+    const ig = correnteIonizzazione(1000, 50);
+    expect(ig).toBeCloseTo(4e8 / (2 * Math.PI * 2500), 6);
+    expect(ig / 1000).toBeCloseTo(25.46, 2);
+    expect(resistenzaImpulso(1000, 50, 50_000)).toBeCloseTo(29.04, 2);
+  });
+  it("senza corrente coincide con la resistenza a bassa frequenza; con I = Ig vale R/√2", () => {
+    expect(resistenzaImpulso(100, 30, 0)).toBe(30);
+    expect(resistenzaImpulso(100, 30, correnteIonizzazione(100, 30))).toBeCloseTo(30 / Math.SQRT2, 9);
+  });
+  it("non supera mai la resistenza a bassa frequenza e cala al crescere della corrente", () => {
+    let prima = Infinity;
+    for (const i of [0, 1e3, 1e4, 5e4, 1e5, 2e5]) {
+      const r = resistenzaImpulso(500, 80, i);
+      expect(r).toBeLessThanOrEqual(80);
+      expect(r).toBeLessThanOrEqual(prima);
+      prima = r;
+    }
+  });
+  it("picchetto del progetto: la corrente si divide tra i picchetti e per la quota a terra", () => {
+    const s = stimaImpulsoPicchetto(100, 3, 0.02, 100_000, 4, 0.5);
+    expect(s.corrente).toBe(12_500);
+    expect(s.ri).toBeCloseTo(s.r / Math.sqrt(1 + s.corrente / s.ig), 9);
+    expect(s.riduzione).toBeGreaterThan(0);
+    expect(s.riduzione).toBeLessThan(1);
+    // con più picchetti passa meno corrente in ognuno: la riduzione è minore
+    expect(stimaImpulsoPicchetto(100, 3, 0.02, 100_000, 8, 0.5).riduzione).toBeLessThan(s.riduzione);
+  });
+  it("dati non validi → errore", () => {
+    expect(() => resistenzaImpulso(100, 30, -1)).toThrow();
+    expect(() => stimaImpulsoPicchetto(100, 3, 0.02, 100_000, 0)).toThrow();
+    expect(() => stimaImpulsoPicchetto(100, 3, 0.02, 100_000, 2, 1.5)).toThrow();
+  });
+});

@@ -8,13 +8,14 @@ import {generaTavola,type DatiTavola} from "@/calcoli/cad/tavolaDXF";
 import {LAYER_LPS,LAYER_SFERA} from "@/calcoli/cad/standard";
 import {aggiungiTavole,type ParticolareScheda} from "@/calcoli/cad/tavoleLPS";
 import {pdfTavole} from "@/calcoli/cad/pdfTavole";
+import {dxf2000} from "@/calcoli/cad/dxf2000";
 import parametriLPL from "@/dati/captazione/parametriLPL.json";
 import distanzaCalate from "@/dati/calate/distanzaCalate.json";
 import {posizioniParticolari,type ParticolareCatalogo} from "@/calcoli/particolari/posizioni";
 import catalogoParticolari from "@/dati/particolari/particolari.json";
 
 /**
- * DXF professionale (R12, metri): tavola "Pianta coperture" in scala con squadratura, legenda con codici OBO,
+ * DXF professionale (R12, metri; lo stesso disegno anche in DXF 2000 con spessori di linea e lettere accentate): tavola "Pianta coperture" in scala con squadratura, legenda con codici OBO,
  * richiami ai particolari costruttivi e cartiglio; a destra della tavola il modello 3D (layer LPS-3D-*,
  * non stampati: la tavola si stampa dallo spazio modello con finestra sulla squadratura).
  */
@@ -75,5 +76,5 @@ export function generaCAD(s:StatoEsteso,progetto:{codice:string;nome:string;comu
     r.facceEsposte.forEach((f)=>{const nx=f.normale[0],ny=f.normale[1],tx=-ny,ty=nx,hl=f.lunghezza/2;face(L.esposto3d.nome,[f.x-tx*hl,f.y-ty*hl,f.zDa],[f.x+tx*hl,f.y+ty*hl,f.zDa],[f.x+tx*hl,f.y+ty*hl,f.zA],[f.x-tx*hl,f.y-ty*hl,f.zA]);});
   });
   const json={versione:2,unita:"m",tavola:{scala,formato},progetto:{...progetto,lpl:s.lpl},edificio:s.modello,aste:s.aste.map(({id,...a})=>a),conduttori:s.conduttori.map(({id,...c})=>c),supporti:s.supporti,morsetti:s.morsetti,compensatori:s.compensatori,picchetti:s.picchetti,particolari:pos.usati,sfere:{raggio:sfere[s.lpl]?.raggio??({I:20,II:30,III:45,IV:60})[s.lpl],inviluppo:"nel DXF",calcoli:Object.fromEntries(Object.entries(sfere).map(([l,r])=>[l,r?{passo:r.griglia.passo,areaCoperturaEsposta:r.areaCoperturaEsposta,areaPareteEsposta:r.areaPareteEsposta,esito:r.esito,avvisi:r.avvisi}:null]))}};
-  return {fogli,pdf:new Blob([pdf as BlobPart],{type:"application/pdf"}),origine3D:[dx,dy,0] as [number,number,number],dxf:new Blob([w.finale()],{type:"application/dxf"}),json:new Blob([JSON.stringify(json,null,2)],{type:"application/json"}),scala,formato};
+  return {fogli,pdf:new Blob([pdf as BlobPart],{type:"application/pdf"}),origine3D:[dx,dy,0] as [number,number,number],dxf:new Blob([w.finale()],{type:"application/dxf"}),dxf2000:new Blob([dxf2000(w.contenuto())],{type:"application/dxf"}),json:new Blob([JSON.stringify(json,null,2)],{type:"application/json"}),scala,formato};
 }

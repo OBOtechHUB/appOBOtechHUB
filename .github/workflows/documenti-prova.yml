@@ -11,7 +11,7 @@ on:
     - cron: "23 1 * * *"
   push:
     branches: [main]
-    paths: ["scripts/documenti-prova.ts", "src/calcoli/prova/**", ".github/workflows/documenti-prova.yml"]
+    paths: ["scripts/documenti-prova.ts", "scripts/verifica-dxf2000.py", "src/calcoli/prova/**", ".github/workflows/documenti-prova.yml"]
 
 jobs:
   documenti:
@@ -39,6 +39,8 @@ jobs:
           done
           test -s documenti-prova/08-Tavola-LPS.dxf
           grep -q "EOF" documenti-prova/08-Tavola-LPS.dxf
+          python3 -m pip install --quiet ezdxf
+          python3 scripts/verifica-dxf2000.py documenti-prova/08c-Tavola-LPS-2000.dxf
           echo "File controllati: $n"; cat documenti-prova/LEGGIMI.txt
       - uses: actions/upload-artifact@v4
         with:

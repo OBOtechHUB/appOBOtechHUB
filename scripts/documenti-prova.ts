@@ -77,6 +77,7 @@ if (modCad) {
   const cad = modCad.generaCAD(s, { codice: e.codice ?? "", nome: e.edificio.nomeProgetto, comune: e.edificio.comune }, {}, { senzaModello3D: false });
   writeFileSync(`${out}/08-Tavola-LPS.dxf`, new Uint8Array(await cad.dxf.arrayBuffer()));
   writeFileSync(`${out}/08b-Tavole-LPS.pdf`, new Uint8Array(await cad.pdf.arrayBuffer()));
+  writeFileSync(`${out}/08c-Tavola-LPS-2000.dxf`, new Uint8Array(await cad.dxf2000.arrayBuffer()));
   report.push(`Tavole CAD: DXF con ${cad.fogli.length} tavole (${cad.fogli.map((f) => f.tav).join(", ")}) e modello 3D; PDF vettoriale delle stesse tavole`);
 }
 

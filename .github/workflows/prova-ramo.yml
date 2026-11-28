@@ -21,6 +21,15 @@ jobs:
         run: bun run test
       - name: Controllo dei tipi
         run: bun run typecheck
+      # Il DXF 2000 viene letto e verificato con un lettore esterno (ezdxf) e con GDAL
+      - name: Controllo del DXF 2000 con lettori esterni
+        run: |
+          bun scripts/dxf2000-prova.ts /tmp/dxf-prova
+          python3 -m pip install --quiet ezdxf
+          python3 scripts/verifica-dxf2000.py /tmp/dxf-prova/prova-2000.dxf /tmp/dxf-prova/prova-r12.dxf
+          sudo apt-get update -qq && sudo apt-get install -y -qq gdal-bin > /dev/null
+          ogrinfo -so -al /tmp/dxf-prova/prova-2000.dxf | tee /tmp/dxf-prova/ogr.txt | grep -E "Feature Count|Extent"
+          grep -q "Feature Count: [1-9]" /tmp/dxf-prova/ogr.txt
       - name: Build
         env:
           VITE_BASE: /${{ github.event.repository.name }}/

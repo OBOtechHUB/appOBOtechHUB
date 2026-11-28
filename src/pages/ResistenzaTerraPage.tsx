@@ -5,8 +5,9 @@ import { Campo, inputCls } from "@/components/Campo";
 import { useEsteso } from "@/lib/statoProgetto";
 import {
   OBIETTIVO_RACCOMANDATO, TERRENI_TIPICI, pratiche, resistenzaMaglia, resistenzaOrizzontale, resistenzaPicchetto,
-  resistivitaWenner, stimaImpianto, diametroEquivalentePiatto,
+  resistivitaWenner, stimaImpianto, diametroEquivalentePiatto, stimaImpulsoPicchetto,
 } from "@/calcoli/terra/resistenzaTerra";
+import { PARAMETRI_FULMINE } from "@/calcoli/norma/strumenti";
 
 const fmt = (v: number | null | undefined, cifre = 2) => (v === null || v === undefined || !Number.isFinite(v) ? "—" : v.toLocaleString("it-IT", { maximumFractionDigits: cifre, minimumFractionDigits: cifre }));
 const lunghezza = (punti: [number, number, number][]) => punti.slice(1).reduce((s, p, i) => { const q = punti[i]!; return s + Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]); }, 0);
@@ -31,6 +32,8 @@ export function ResistenzaTerraPage() {
   // calcoli singoli
   const [maglia, setMaglia] = useState({ A: 400, L: 120 });
   const [wenner, setWenner] = useState({ a: 2, R: 8 });
+  // corrente di fulmine
+  const [lplImp, setLplImp] = useState(s.lpl), [quota, setQuota] = useState(50);
 
   const dalProgetto = useMemo(() => {
     const terra = s.conduttori.filter((c) => c.tipo === "terra" && c.sottotipo !== "uscita");
@@ -52,6 +55,11 @@ export function ResistenzaTerraPage() {
   }, [rho, metri, piatto, larghezza, tondo, prof, nPicchetti, lPicchetto, dPicchetto, eta]);
 
   const prova = (f: () => number) => { try { return f(); } catch { return Number.NaN; } };
+  const piccoKA = PARAMETRI_FULMINE[lplImp].primoPositivo.I;
+  const impulso = useMemo(() => {
+    if (Math.floor(nPicchetti) < 1) return null;
+    try { return stimaImpulsoPicchetto(rho, lPicchetto, dPicchetto, piccoKA * 1000, nPicchetti, quota / 100); } catch { return null; }
+  }, [rho, lPicchetto, dPicchetto, piccoKA, nPicchetti, quota]);
   const dEq = piatto ? prova(() => diametroEquivalentePiatto(larghezza)) : tondo;
 
   return <>
@@ -123,6 +131,25 @@ export function ResistenzaTerraPage() {
           </tbody>
         </table></div>
         <p className="mt-2 text-xs text-muted-foreground">Formule pratiche di confronto: EN 50522, allegato J. Le stime valgono per terreno omogeneo; il valore va confermato con misura in opera.</p>
+      </section>
+
+      <section className="mt-10" aria-label="Con la corrente di fulmine">
+        <h2 className="text-[1.7rem] font-medium">4 · Con la corrente di fulmine (resistenza a impulso)</h2>
+        <p className="mt-2 max-w-3xl text-sm text-muted-foreground">Quando passa una corrente molto alta il terreno attorno a un picchetto si ionizza e la sua resistenza cala. Qui la stima per i picchetti dell'impianto qui sopra. È solo un'informazione in più: la verifica resta quella della resistenza misurata a bassa frequenza.</p>
+        <div className="mt-4 grid gap-4 sm:grid-cols-3">
+          <Campo etichetta="Livello di protezione (LPL)"><select className={inputCls} value={lplImp} onChange={(e) => setLplImp(e.target.value as typeof lplImp)}>{(["I", "II", "III", "IV"] as const).map((l) => <option key={l} value={l}>LPL {l} · {PARAMETRI_FULMINE[l].primoPositivo.I} kA</option>)}</select></Campo>
+          <Numero etichetta="Quota della corrente che va a terra (%)" valore={quota} onChange={(v) => setQuota(Math.min(100, Math.max(1, v)))} passo={5} min={1} />
+          <Campo etichetta="Picchetti che si dividono la corrente"><p className="py-2 text-sm">{Math.floor(nPicchetti) >= 1 ? `${Math.floor(nPicchetti)} (dal punto 2)` : "nessuno: indica i picchetti al punto 2"}</p></Campo>
+        </div>
+        {impulso ? <div className="mt-5 rounded-lg border-l-4 border-primary bg-muted p-4" role="status">
+          <div className="overflow-x-auto"><table className="w-full min-w-[420px] text-sm"><tbody>
+            <tr className="border-b"><td className="p-2">Resistenza di un picchetto a bassa frequenza</td><td className="p-2 text-right font-mono">{fmt(impulso.r)} Ω</td></tr>
+            <tr className="border-b"><td className="p-2">Corrente di picco in un picchetto</td><td className="p-2 text-right font-mono">{fmt(impulso.corrente / 1000, 1)} kA</td></tr>
+            <tr className="border-b"><td className="p-2">Corrente da cui il terreno si ionizza</td><td className="p-2 text-right font-mono">{fmt(impulso.ig / 1000, 1)} kA</td></tr>
+            <tr><td className="p-2 font-semibold">Resistenza a impulso di un picchetto</td><td className="p-2 text-right font-mono font-semibold">{fmt(impulso.ri)} Ω ({fmt(-impulso.riduzione * 100, 0)} %)</td></tr>
+          </tbody></table></div>
+          <p className="mt-2 text-xs text-muted-foreground">Formula: Ri = R / √(1 + I/Ig), con Ig = E0·ρ / (2π·R²) ed E0 = 400 kV/m (CIGRE TB 63, IEEE Std 1243; lo stesso modello del programma libero OpenETran di EPRI). Corrente di picco del primo colpo positivo del livello (CEI EN IEC 62305-1, Tab. 3), divisa in parti uguali tra i picchetti. Vale per dispersori concentrati (picchetti), non per anelli e maglie; l'induttanza dei collegamenti non è considerata.</p>
+        </div> : <p className="mt-4 text-sm text-muted-foreground">Indica almeno un picchetto al punto 2 per vedere la stima.</p>}
       </section>
     </main>
   </>;
