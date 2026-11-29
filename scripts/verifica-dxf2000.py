@@ -33,12 +33,14 @@ if len(sys.argv) > 2:
     # le lettere accentate sono scritte come \\U+XXXX (forma che il CAD mostra come lettera): si decodificano con ezdxf
     grezzi = [t.dxf.text for t in doc.modelspace().query("TEXT")]
     testi = [ezdxf.decode_dxf_unicode(t) if ezdxf.has_dxf_unicode(t) else t for t in grezzi]
-    assert any("Città di Castello" in t for t in testi), "manca il testo con la lettera accentata: " + repr([t for t in grezzi if "Cast" in t][:3])
-    assert any("città è" in t and "«ok»" in t for t in testi), "lettere accentate e virgolette non lette"
+    # questi due testi ci sono solo nel disegno di prova di scripts/dxf2000-prova.ts
+    if any("Castello" in t for t in testi):
+        assert any("Città di Castello" in t for t in testi), "manca il testo con la lettera accentata: " + repr([t for t in grezzi if "Cast" in t][:3])
+        assert any("città è" in t and "«ok»" in t for t in testi), "lettere accentate e virgolette non lette"
     assert all(ord(c) < 128 for t in grezzi for c in t), "nel file ci sono caratteri non ASCII"
     ins = [i for i in doc.modelspace().query("INSERT") if i.attribs]
     assert ins and any(x.dxf.tag == "CODICE" for x in ins[0].attribs), "attributi dei blocchi non letti"
-    assert doc.layers.get("LPS-3D-EDIF").dxf.plot == 0
+    if doc.layers.has_entry("LPS-3D-EDIF"): assert doc.layers.get("LPS-3D-EDIF").dxf.plot == 0
     for t in ["LINE", "CIRCLE", "ARC", "TEXT", "SOLID", "INSERT", "3DFACE"]:
         assert a[t] == c[t], f"{t}: R12 {a[t]}, 2000 {c[t]}"
     poli3d = sum(1 for e in r12.modelspace().query("POLYLINE") if e.is_3d_polyline)
