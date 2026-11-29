@@ -25,6 +25,10 @@ App di progettazione della protezione contro i fulmini (CEI EN IEC 62305:2026-10
 ## Specifiche di calcolo
 - Ad ogni modifica che cambia i risultati di un progetto già salvato (regole di calcolo, valori di norma, codici in distinta): aggiungere una voce in fondo a `src/calcoli/progetto/specifiche.ts`. All'apertura di un progetto più vecchio l'app chiede se ricalcolarlo (`AvvisoSpecifiche.tsx`). I codici OBO vanno prima controllati sul catalogo obo.it (`prodotti/dati/prodotti.json` del repo hub).
 
+## Uniformità (regola di Marco, 29/11/2026: «non te lo devo dire sempre»)
+- Un elemento che compare in più punti o in più app deve essere uguale dappertutto. Prima di farne uno nuovo cercare quello comune e usarlo; se lo si cambia, cambiarlo nello stesso lavoro in tutte le app (anche nel repo hub `obotechhub.github.io`).
+- Elementi comuni: codice articolo «ART. 5403352» con copia e anteprima (`src/components/prodotti/CodiceObo.tsx`, stili `.cod*` in `styles.css`; nel hub `comune/codice.js` e `CodicePill` di Torrette): mai un codice articolo scritto a mano con `font-mono`; numeri che scorrono ed elenchi animati (`src/components/Numero.tsx`, `src/lib/animazioni.ts`); schede a passi (`NastroSchede`); campi numerici (`CampoNumero`); nomi delle persone (`src/lib/nomi.ts`).
+
 ## Novità e recap
 - Nuova voce in cima a `public/novita.json` (id `AAAA-MM-GG-lps-N`) solo per modifiche che gli utenti notano. **Niente novità per modifiche solo grafiche** (eventualmente in `grafica_non_mostrata`) né per Amministrazione, visitatori o funzioni solo admin.
 - Dopo ogni modifica aggiornare il recap `claude/recap-obo-hub.md` nel progetto claude.ai "OBOtechHUB".

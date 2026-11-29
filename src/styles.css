@@ -421,3 +421,23 @@ section.bg-ardesia::after {
 }
 /* con le schede la barra in basso è occupata da Indietro/Avanti: il pulsante «Torna su» sale sopra la barra */
 body:has(.ns-piede) .torna-su { bottom: calc(5.25rem + env(safe-area-inset-bottom)); }
+
+/* Codice articolo OBO («ART. 5403352» con copia): stesso disegno di comune/codice.js di OBO Hub e del Configuratore torrette.
+   Se cambia qui va cambiato anche lì. Componente: src/components/prodotti/CodiceObo.tsx */
+.cod { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; vertical-align: middle; max-width: 100%; }
+.cod-chip { display: inline-flex; align-items: center; gap: 5px; padding: 4px 9px 4px 8px; border-radius: 8px; background: #f3f6f7; border: 1px solid #dfe7ea; color: #282a31; cursor: pointer; line-height: 1; font-family: inherit; min-height: 0; height: auto; transition: background .12s, border-color .12s; }
+.cod-chip small { font-size: 10px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #7694a4; }
+.cod-chip b { font-size: 13px; font-weight: 650; font-variant-numeric: tabular-nums; letter-spacing: .03em; line-height: 1; }
+.cod-chip svg { flex: none; color: #7694a4; }
+.cod-chip:hover, .cod-chip:focus-visible { background: #fff; border-color: #f39b00; outline: 0; }
+.cod-chip:hover svg { color: #a45f00; }
+.cod.piccolo .cod-chip { padding: 3px 7px 3px 6px; border-radius: 7px; }
+.cod.piccolo .cod-chip b { font-size: 12px; }
+.cod.piccolo .cod-chip small { font-size: 9px; }
+.cod-ds { display: inline-flex; color: #7694a4; cursor: pointer; background: none; border: 0; padding: 2px; min-height: 0; height: auto; }
+.cod-ds:hover, .cod-ds:focus-visible { color: #a45f00; outline: 0; }
+.cod-vuoto { color: #9aa5ab; font-size: 12px; }
+.dark .cod-chip { background: rgba(255, 255, 255, .07); border-color: rgba(255, 255, 255, .2); color: #f1f4f5; }
+.dark .cod-chip small, .dark .cod-chip svg, .dark .cod-ds { color: #a9bcc6; }
+.dark .cod-chip:hover, .dark .cod-chip:focus-visible { background: rgba(255, 255, 255, .13); border-color: #f39b00; }
+@media print { .cod-chip { background: #fff; border-color: #c5d9de; } .cod-chip svg, .cod-ds { display: none; } }

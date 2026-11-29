@@ -26,6 +26,7 @@ import { Numero } from "@/components/Numero";
 import { useElencoAnimato } from "@/lib/animazioni";
 import { SchemaCalateAltezza } from "@/components/antenne/SchemaCalateAltezza";
 import { svgParticolareAsta } from "@/calcoli/antenne/astaIscon";
+import { CodiceObo } from "@/components/prodotti/CodiceObo";
 
 const f = (v: number, c = 2) => (Number.isFinite(v) ? v.toLocaleString("it-IT", { minimumFractionDigits: c, maximumFractionDigits: c }) : "—");
 
@@ -178,7 +179,7 @@ export function AntennePage() {
               <ul className="mt-1 list-disc space-y-0.5 pl-5">{l.cosa.map((c, k) => <li key={k}>{c}</li>)}</ul>
             </li>)}</ol>}
             {P.materiali.length > 0 && <div className="mt-4 overflow-x-auto"><table className="w-full min-w-[420px] text-sm"><thead><tr className="border-b text-left"><th className="p-2">Codice</th><th className="p-2">Materiale</th><th className="p-2 text-right">Quantità</th></tr></thead>
-              <tbody>{P.materiali.map((m, i) => <tr key={i} className="border-b"><td className="p-2 font-mono text-xs">{m.codice || "—"}</td><td className="p-2">{m.descrizione}</td><td className="p-2 text-right font-mono">{m.quantita} {m.unita}</td></tr>)}</tbody></table></div>}
+              <tbody>{P.materiali.map((m, i) => <tr key={i} className="border-b"><td className="p-2"><CodiceObo codice={m.codice} vuoto="—" /></td><td className="p-2">{m.descrizione}</td><td className="p-2 text-right font-mono">{m.quantita} {m.unita}</td></tr>)}</tbody></table></div>}
           </div>
         </div>
         {P.asta && <section className="mt-4 rounded-lg border bg-card p-3" aria-label="Particolare dell'asta">
@@ -222,7 +223,7 @@ export function AntennePage() {
           <thead><tr className="border-b text-left"><th className="p-2">Conduttore isolato</th><th className="p-2">Codici</th><th className="p-2 text-right">s equivalente in aria</th><th className="p-2">Esito con s = {f(r.s, 3)} m</th></tr></thead>
           <tbody>{VERSIONI_PROPOSTE.map((v) => { const e = verificaIscon(v, r.s); return <tr key={v} className={`border-b ${r.isconConsigliato === v ? "bg-primary/10 font-medium" : ""}`}>
             <td className="p-2">{ISCON[v].nome} ({ISCON[v].sigla}){r.isconConsigliato === v ? " · consigliato" : ""}</td>
-            <td className="p-2 font-mono text-xs">{ISCON[v].codici.map((c) => `${c.codice} ${c.colore}`).join(", ")}</td>
+            <td className="p-2 text-xs"><span className="flex flex-wrap items-center gap-x-3 gap-y-1">{ISCON[v].codici.map((c) => <span key={c.codice} className="inline-flex items-center gap-1"><CodiceObo codice={c.codice} piccolo />{c.colore}</span>)}</span></td>
             <td className="p-2 text-right font-mono">{f(e.sEq)} m</td>
             <td className="p-2"><span className={`rounded-full px-3 py-0.5 text-xs font-semibold ${e.conforme ? "bg-[#e3f4ea] text-[#1d7a45] dark:bg-[#15291d] dark:text-[#a7e3bd]" : "bg-[#fdecea] text-[#b3261e] dark:bg-[#3a1715] dark:text-[#f5b4ad]"}`}>{e.conforme ? "sufficiente" : "non sufficiente"}</span></td>
           </tr>; })}</tbody>

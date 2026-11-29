@@ -1,28 +1,41 @@
 import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { ExternalLink, FileText } from "lucide-react";
+import { Check, Copy, ExternalLink, FileText } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { caricaCatalogoObo, trovaArticolo, type ProdottoObo, type VarianteObo } from "@/lib/catalogoObo";
 
 /**
- * Codice articolo OBO cliccabile: apre sul codice stesso l'anteprima del prodotto dal catalogo
- * (foto, disegno 2D quotato, dati principali, scheda tecnica).
+ * Codice articolo OBO, uguale in tutte le app di OBO Hub: etichetta chiara «ART. 5403352» (un tocco copia il codice)
+ * e, accanto, l'icona che apre l'anteprima del prodotto dal catalogo (foto, disegno 2D quotato, dati principali, scheda).
+ * Stesso disegno di comune/codice.js di OBO Hub e del Configuratore torrette: stili `.cod*` in styles.css.
+ * `vuoto` = testo quando il codice manca; `piccolo` per le righe fitte; `anteprima={false}` toglie l'icona.
  */
-export function CodiceObo({ codice, className = "" }: { codice: string | null | undefined; className?: string }) {
+export function CodiceObo({ codice, className = "", vuoto = "Da definire", piccolo = false, anteprima = true }: { codice: string | null | undefined; className?: string; vuoto?: string; piccolo?: boolean; anteprima?: boolean }) {
   const [aperto, setAperto] = useState(false);
+  const [copiato, setCopiato] = useState(false);
   const [trovato, setTrovato] = useState<{ prodotto: ProdottoObo; variante: VarianteObo | null } | null | undefined>(undefined);
   useEffect(() => {
     if (!aperto || trovato !== undefined || !codice) return;
     void caricaCatalogoObo().then((c) => setTrovato(c ? trovaArticolo(c, codice) : null));
   }, [aperto, trovato, codice]);
-  if (!codice) return <span className={`font-mono text-muted-foreground ${className}`}>Da definire</span>;
-  if (!/^\d{7}$/.test(codice)) return <span className={`font-mono ${className}`}>{codice}</span>;
+  if (!codice) return <span className={`cod-vuoto ${className}`}>{vuoto}</span>;
+  // il tocco copia il codice e non attiva la scheda, il pulsante o il collegamento che lo contiene
+  const copia = (e: { stopPropagation: () => void; preventDefault: () => void }) => {
+    e.stopPropagation(); e.preventDefault();
+    const fatto = () => { setCopiato(true); setTimeout(() => setCopiato(false), 1400); };
+    try { if (navigator.clipboard && window.isSecureContext) void navigator.clipboard.writeText(codice).then(fatto, () => {}); } catch { /* senza appunti il codice resta leggibile */ }
+  };
+  // span con ruolo di pulsante (non <button>): così può stare anche dentro schede e righe che sono già pulsanti o collegamenti
+  const chip = <span role="button" tabIndex={0} className="cod-chip" onClick={copia} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") copia(e); }} title="Tocca per copiare il codice" aria-label={`Copia il codice ${codice}`}>
+    <small>Art.</small><b>{copiato ? "Copiato" : codice}</b>{copiato ? <Check size={12} aria-hidden /> : <Copy size={12} aria-hidden />}
+  </span>;
+  if (!anteprima || !/^\d{7}$/.test(codice)) return <span className={`cod${piccolo ? " piccolo" : ""} ${className}`}>{chip}</span>;
   const p = trovato?.prodotto, v = trovato?.variante;
   const scheda = v?.scheda ?? p?.scheda ?? null;
   const dati = p ? Object.entries(p.datiTecnici).slice(0, 6) : [];
-  return <Popover open={aperto} onOpenChange={setAperto}>
+  return <span className={`cod${piccolo ? " piccolo" : ""} ${className}`}>{chip}<Popover open={aperto} onOpenChange={setAperto}>
     <PopoverTrigger asChild>
-      <button type="button" className={`font-mono text-primary underline decoration-dotted underline-offset-2 hover:decoration-solid ${className}`} aria-label={`Anteprima articolo ${codice}`}>{codice}</button>
+      <button type="button" className="cod-ds" aria-label={`Anteprima articolo ${codice}`} title="Anteprima del prodotto: foto, disegno, dati e scheda"><FileText size={14} aria-hidden /></button>
     </PopoverTrigger>
     <PopoverContent align="start" className="w-[min(92vw,420px)] p-3">
       {trovato === undefined && <p className="text-sm text-muted-foreground">Caricamento…</p>}
@@ -42,5 +55,5 @@ export function CodiceObo({ codice, className = "" }: { codice: string | null | 
         </div>
       </div>}
     </PopoverContent>
-  </Popover>;
+  </Popover></span>;
 }

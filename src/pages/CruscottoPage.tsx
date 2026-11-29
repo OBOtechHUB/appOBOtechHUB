@@ -11,6 +11,7 @@ import { TIPI_RICHIESTA, STATI_RICHIESTA } from "@/lib/richieste";
 import { scaricaCsv } from "@/lib/csv";
 import { GraficoBarre } from "@/components/GraficoBarre";
 import { formattaNome } from "@/lib/nomi";
+import { CodiceObo } from "@/components/prodotti/CodiceObo";
 
 type Mese = { mese: string; n: number };
 interface Dati {
@@ -81,7 +82,7 @@ export function CruscottoPage() {
         <Pannello titolo="Revisioni emesse per mese">{v ? <Barre voci={v.per_mese.map((x) => ({ etichetta: x.mese, valore: x.n }))} periodo /> : <p className="text-sm text-muted-foreground">Eseguire supabase/revisioni.sql.</p>}</Pannello>
         <Pannello titolo="Progetti per persona (modificati nel periodo)"><Barre voci={(p?.per_persona ?? []).slice(0, 15).map((x) => ({ etichetta: formattaNome(x.nome), valore: x.n }))} /></Pannello>
         <Pannello titolo="Livello di protezione dei progetti"><Barre voci={Object.entries(p?.per_lpl ?? {}).sort().map(([k, val]) => ({ etichetta: `LPL ${k}`, valore: val }))} /></Pannello>
-        <Pannello titolo="Aste OBO più prescritte"><table className="w-full text-sm"><thead><tr className="border-b text-left"><th className="p-1">Codice</th><th className="p-1 text-right">Aste</th><th className="p-1 text-right">Progetti</th></tr></thead><tbody>{dati.materiale.aste.map((x) => <tr key={x.codice} className="border-b"><td className="p-1 font-mono">{x.codice}</td><td className="p-1 text-right">{n(x.n)}</td><td className="p-1 text-right">{n(x.progetti)}</td></tr>)}</tbody></table></Pannello>
+        <Pannello titolo="Aste OBO più prescritte"><table className="w-full text-sm"><thead><tr className="border-b text-left"><th className="p-1">Codice</th><th className="p-1 text-right">Aste</th><th className="p-1 text-right">Progetti</th></tr></thead><tbody>{dati.materiale.aste.map((x) => <tr key={x.codice} className="border-b"><td className="p-1"><CodiceObo codice={x.codice} piccolo /></td><td className="p-1 text-right">{n(x.n)}</td><td className="p-1 text-right">{n(x.progetti)}</td></tr>)}</tbody></table></Pannello>
         <Pannello titolo="Ore pianificate in Mappa carichi (progetti che iniziano nel periodo)">{dati.mappa ? <Barre voci={dati.mappa.slice(0, 15).map((x) => ({ etichetta: x.persona, valore: x.ore }))} unita=" h" /> : <p className="text-sm text-muted-foreground">Mappa carichi non collegata.</p>}</Pannello>
         {r && <Pannello titolo="Richieste per tipo (aperte nel periodo)"><Barre voci={Object.entries(r.per_tipo).map(([k, val]) => ({ etichetta: TIPI_RICHIESTA[k as keyof typeof TIPI_RICHIESTA] ?? k, valore: val }))} /></Pannello>}
         {r && <Pannello titolo="Richieste per stato (tutte)"><Barre voci={Object.entries(r.per_stato).map(([k, val]) => ({ etichetta: STATI_RICHIESTA[k as keyof typeof STATI_RICHIESTA] ?? k, valore: val }))} /></Pannello>}

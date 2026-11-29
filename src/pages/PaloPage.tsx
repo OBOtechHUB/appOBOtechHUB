@@ -18,6 +18,7 @@ import { creaDocx } from "@/lib/docx";
 import { scarica } from "@/lib/esportazioni";
 import { bloccoImmagine } from "@/calcoli/relazione/relazioneTecnica";
 import { logoObo } from "@/components/progetto/RelazioneTecnica";
+import { CodiceObo } from "@/components/prodotti/CodiceObo";
 
 const f = (v: number, c = 2) => (Number.isFinite(v) ? v.toLocaleString("it-IT", { minimumFractionDigits: c, maximumFractionDigits: c }) : "—");
 const ok = "border-[#1d7a45] bg-[#e3f4ea] text-[#14532d]", ko = "border-[#b3261e] bg-[#fdecea] text-[#7a1f16]";
@@ -110,7 +111,7 @@ export function PaloPage() {
       <section className="mt-10" aria-label="Materiali">
         <h2 className="text-[1.7rem] font-medium">4 · Materiali OBO</h2>
         {r.materiali.length ? <div className="mt-3 overflow-x-auto"><table className="w-full min-w-[520px] text-sm"><thead><tr className="border-b text-left"><th className="p-2">Codice</th><th className="p-2">Descrizione</th><th className="p-2 text-right">Quantità</th></tr></thead>
-          <tbody>{r.materiali.map((m) => <tr key={m.codice} className="border-b"><td className="p-2 font-mono">{m.codice}</td><td className="p-2">{m.descrizione}</td><td className="p-2 text-right font-mono">{m.quantita} {m.unita}</td></tr>)}</tbody></table></div>
+          <tbody>{r.materiali.map((m) => <tr key={m.codice} className="border-b"><td className="p-2"><CodiceObo codice={m.codice} vuoto="—" /></td><td className="p-2">{m.descrizione}</td><td className="p-2 text-right font-mono">{m.quantita} {m.unita}</td></tr>)}</tbody></table></div>
           : <p className="mt-2 text-sm text-muted-foreground">Nessuna soluzione valida: rivedi i dati.</p>}
         <div className="mt-6 flex flex-wrap items-center gap-3"><Button size="lg" onClick={() => void relazioneWord()}><FileText strokeWidth={1.5} />Relazione tecnica (Word)</Button><span role="status" className="text-sm">{msgRel}</span></div>
         <p className="mt-1 text-sm text-muted-foreground">Dati dimensionali, tenuta dell'isolamento, corrente per conduttore, numero di conduttori in parallelo, verifica degli apparati, posa e materiali. Committente e tecnico dai «Dati della relazione» del progetto.</p>

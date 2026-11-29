@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Campo, inputCls } from "@/components/Campo";
 import { scarica } from "@/lib/esportazioni";
 import { esportaDxf3D, limiti, numeroTriangoli, type Mesh3D } from "@/calcoli/modelli3d/dxf3d";
+import { CodiceObo } from "@/components/prodotti/CodiceObo";
 
 const Anteprima = lazy(() => import("@/components/modelli3d/AnteprimaModello"));
 
@@ -72,7 +73,7 @@ export function Modelli3DPage() {
         <ClientOnly fallback={<div className="h-[420px] rounded-lg bg-muted" />}><Suspense fallback={<div className="h-[420px] rounded-lg bg-muted" />}><Anteprima meshes={m.meshes} /></Suspense></ClientOnly>
         <div className="space-y-3 text-sm">
           <h2 className="break-words text-[1.3rem] font-medium">{m.file}</h2>
-          {m.codice && <p>Codice articolo OBO: <span className="font-mono">{m.codice}</span></p>}
+          {m.codice && <p className="flex flex-wrap items-center gap-2">Codice articolo OBO: <CodiceObo codice={m.codice} /></p>}
           <p>{m.meshes.length} parti · {m.meshes.reduce((t, x) => t + numeroTriangoli(x), 0).toLocaleString("it-IT")} triangoli</p>
           {dim && <p>Ingombro: {dim.map((v) => Math.round(v).toLocaleString("it-IT")).join(" × ")} mm</p>}
           <Button onClick={() => dxf(m)}><Download strokeWidth={1.5} />Scarica DXF 3D</Button>

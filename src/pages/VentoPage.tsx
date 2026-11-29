@@ -15,6 +15,7 @@ import { scarica } from "@/lib/esportazioni";
 import { NOME_METODO, verificaVentoProgetto } from "@/calcoli/vento/progetto";
 import { tipoAsta } from "@/calcoli/relazione/testiProgetto";
 import { infoArticoli, useCatalogoObo } from "@/lib/catalogoObo";
+import { CodiceObo } from "@/components/prodotti/CodiceObo";
 
 const f = (v: number | null | undefined, d = 2) => (v == null || !Number.isFinite(v) ? "–" : v.toLocaleString("it-IT", { minimumFractionDigits: d, maximumFractionDigits: d }));
 const Esito = ({ ok }: { ok: boolean }) => (ok ? <CheckCircle2 className="inline size-4 text-green-600" aria-label="verificato" /> : <XCircle className="inline size-4 text-red-600" aria-label="non verificato" />);
@@ -152,7 +153,7 @@ export function VentoPage() {
             <thead><tr className="border-b text-left text-xs text-muted-foreground"><th className="p-1">Sistema</th><th className="p-1 text-right">Forza vento</th><th className="p-1 text-right">Momento base</th><th className="p-1 text-right">Basi</th><th className="p-1 text-right">Blocchi per base</th><th className="p-1 text-right">Blocchi totali</th><th className="p-1 text-right">Zavorra</th><th className="p-1">Barra per base</th><th className="p-1">Esito</th></tr></thead>
             <tbody>{sostegni.map((s) => (
               <tr key={s.id} className="border-b align-top">
-                <td className="p-1"><b>{s.nome}</b> <span className="text-xs text-muted-foreground">art. {s.codice}</span>{s.note.map((n) => <span key={n} className="block text-xs text-amber-700">{n}</span>)}</td>
+                <td className="p-1"><b>{s.nome}</b> <CodiceObo codice={s.codice} piccolo vuoto="" />{s.note.map((n) => <span key={n} className="block text-xs text-amber-700">{n}</span>)}</td>
                 <td className="p-1 text-right">{f(s.azione.F)} kN</td><td className="p-1 text-right">{f(s.azione.M)} kN·m</td>
                 <td className="p-1 text-right">{s.basi}</td><td className="p-1 text-right font-semibold">{s.perBase ?? `> ${MAX_BLOCCHI_BASE}`}</td><td className="p-1 text-right font-semibold">{s.totali ?? "–"}</td><td className="p-1 text-right">{s.zavorra != null ? `${s.zavorra} kg` : "–"}</td><td className="p-1 text-xs">{s.perBase != null ? `${s.basi} × ${barraTxt(s.perBase)}` : "–"}</td>
                 <td className="p-1"><Esito ok={s.esito === "ok"} /> {s.governa ?? "serve strutturista"}</td>
@@ -194,7 +195,7 @@ export function VentoPage() {
           <div className="mt-2 overflow-x-auto">
             <table className="w-full min-w-[600px] text-xs">
               <thead><tr className="border-b text-left text-muted-foreground"><th className="p-1">Tipo</th><th className="p-1">Art.</th><th className="p-1 text-right">B</th><th className="p-1 text-right">Ø asta</th><th className="p-1 text-right">L gamba</th><th className="p-1 text-right">H</th><th className="p-1">Materiale</th><th className="p-1">Basi interne</th></tr></thead>
-              <tbody>{TREPPIEDI.map((t) => <tr key={t.codice} className="border-b"><td className="p-1">{t.tipo}</td><td className="p-1 font-mono">{t.codice}</td><td className="p-1 text-right">{t.B} mm</td><td className="p-1 text-right">{t.D} mm</td><td className="p-1 text-right">{t.L} mm</td><td className="p-1 text-right">{t.H} mm</td><td className="p-1">{t.materiale}</td><td className="p-1">{t.basiInterne ? "sì, 3 in più" : "no"}</td></tr>)}</tbody>
+              <tbody>{TREPPIEDI.map((t) => <tr key={t.codice} className="border-b"><td className="p-1">{t.tipo}</td><td className="p-1"><CodiceObo codice={t.codice} piccolo /></td><td className="p-1 text-right">{t.B} mm</td><td className="p-1 text-right">{t.D} mm</td><td className="p-1 text-right">{t.L} mm</td><td className="p-1 text-right">{t.H} mm</td><td className="p-1">{t.materiale}</td><td className="p-1">{t.basiInterne ? "sì, 3 in più" : "no"}</td></tr>)}</tbody>
             </table>
           </div>
         </details>

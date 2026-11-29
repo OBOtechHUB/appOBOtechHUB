@@ -20,6 +20,7 @@ import { bloccoImmagine } from "@/calcoli/relazione/relazioneTecnica";
 import { scarica } from "@/lib/esportazioni";
 import { archiviaDocumento } from "@/lib/archivioDocumenti";
 import { logoObo } from "./RelazioneTecnica";
+import { CodiceObo } from "@/components/prodotti/CodiceObo";
 
 const euro = (v: number | null) => (v == null ? "—" : v.toLocaleString("it-IT", { style: "currency", currency: "EUR" }));
 
@@ -90,7 +91,7 @@ export function OffertaMateriali({ righe }: { righe: RigaComputo[] }) {
       <div className="overflow-x-auto"><table className="w-full min-w-[820px] text-sm">
         <thead><tr className="border-b text-left"><th className="p-2">Codice</th><th className="p-2">Descrizione</th><th className="p-2 text-right">Q.tà</th><th className="p-2 text-right">Listino</th><th className="p-2 text-right">Sconto</th><th className="p-2 text-right">Netto unit. (modificabile)</th><th className="p-2 text-right">Totale</th></tr></thead>
         <tbody>{rOff.map((r) => <tr key={r.codice || r.descrizione} className="border-b">
-          <td className="p-2 font-mono">{r.codice || "—"}</td><td className="p-2">{r.descrizione}{r.fonte === "mancante" && <span className="ml-1 text-xs text-destructive">(non a listino)</span>}</td>
+          <td className="p-2"><CodiceObo codice={r.codice} vuoto="—" /></td><td className="p-2">{r.descrizione}{r.fonte === "mancante" && <span className="ml-1 text-xs text-destructive">(non a listino)</span>}</td>
           <td className="p-2 text-right" title={`Progetto: ${r.quantitaProgetto.toLocaleString("it-IT")} · confezione ${r.confezione}`}>{r.quantita.toLocaleString("it-IT")} {r.unita}</td>
           <td className="p-2 text-right">{euro(r.listino)}</td><td className="p-2 text-right">{r.fonte === "manuale" ? "netto" : `${r.sconto.toLocaleString("it-IT")} %`}</td>
           <td className="p-2 text-right">{r.codice ? <CampoNumero className={`${inputCls} w-28 py-1 text-right`} aria-label={`Prezzo netto ${r.codice}`} placeholder={r.netto == null ? "" : r.netto.toFixed(4).replace(".", ",")} valore={o.prezziManuali[r.codice]} min={0} onValore={(v) => { const pm = { ...o.prezziManuali }; if (v == null) delete pm[r.codice]; else pm[r.codice] = v; aggiorna({ prezziManuali: pm }); }} /> : euro(r.netto)}</td>

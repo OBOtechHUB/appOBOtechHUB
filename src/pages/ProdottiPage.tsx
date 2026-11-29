@@ -8,6 +8,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { NOMI_CATEGORIE, cercaProdotti, codiciDismessi, trovaArticolo, nomeSottocategoria, useCatalogoObo, useNovitaObo, type CatalogoObo, type NovitaObo, type ProdottoObo } from "@/lib/catalogoObo";
 import { useEsteso } from "@/lib/statoProgetto";
 import { useComputo } from "@/lib/progettoStore";
+import { CodiceObo } from "@/components/prodotti/CodiceObo";
 
 const PAGINA = 48;
 
@@ -22,7 +23,7 @@ function Dettaglio({ p, onClose }: { p: ProdottoObo; onClose: () => void }) {
   return <Dialog open onOpenChange={(o) => { if (!o) onClose(); }}>
     <DialogContent aria-describedby={undefined} className="max-h-[95dvh] w-[calc(100vw-2rem)] max-w-5xl overflow-y-auto p-4 sm:p-6">
       <DialogHeader><DialogTitle className="pr-8 leading-snug">{p.nome}</DialogTitle></DialogHeader>
-      <p className="text-sm text-muted-foreground">{NOMI_CATEGORIE[p.categorie[0] ?? ""] ?? ""}{p.categorie.slice(1).map((c) => ` › ${nomeSottocategoria(c)}`).join("")} · art. <span className="font-mono">{p.codice}</span></p>
+      <p className="text-sm text-muted-foreground">{NOMI_CATEGORIE[p.categorie[0] ?? ""] ?? ""}{p.categorie.slice(1).map((c) => ` › ${nomeSottocategoria(c)}`).join("")} · <CodiceObo codice={p.codice} anteprima={false} piccolo /></p>
       <div className="grid gap-4 sm:grid-cols-2">
         <figure className="rounded-lg border-[0.8px] border-bordo-scheda p-2"><Immagine src={p.foto} alt={p.nome} className="h-64 w-full" /><figcaption className="mt-1 text-center text-xs text-muted-foreground">Foto prodotto</figcaption></figure>
         <figure className="rounded-lg border-[0.8px] border-bordo-scheda p-2"><Immagine src={p.disegno2d} alt={`Disegno quotato ${p.nome}`} className="h-64 w-full" /><figcaption className="mt-1 text-center text-xs text-muted-foreground">Disegno 2D quotato</figcaption></figure>
@@ -41,7 +42,7 @@ function Dettaglio({ p, onClose }: { p: ProdottoObo; onClose: () => void }) {
       {p.varianti.length > 0 && <section><h3 className="font-semibold">Varianti ({p.varianti.length})</h3>
         <div className="mt-2 overflow-x-auto"><table className="w-full min-w-[520px] text-sm">
           {colonne && <thead><tr className="border-b text-left">{colonne.map((c, i) => <th key={i} className="p-2">{c}</th>)}<th className="p-2" /></tr></thead>}
-          <tbody>{p.varianti.map((v) => <tr key={v.codice} className="border-b"><td className="p-2 font-mono">{v.codice}</td>{v.valori.map((x, i) => <td key={i} className="p-2">{x}</td>)}<td className="p-2 text-right">{v.scheda && <a href={v.scheda} target="_blank" rel="noopener noreferrer" className="text-primary underline">PDF</a>}</td></tr>)}</tbody>
+          <tbody>{p.varianti.map((v) => <tr key={v.codice} className="border-b"><td className="p-2"><CodiceObo codice={v.codice} anteprima={false} /></td>{v.valori.map((x, i) => <td key={i} className="p-2">{x}</td>)}<td className="p-2 text-right">{v.scheda && <a href={v.scheda} target="_blank" rel="noopener noreferrer" className="text-primary underline">PDF</a>}</td></tr>)}</tbody>
         </table></div>
       </section>}
       <p className="text-xs text-muted-foreground">Dati, immagini e documenti da obo-bettermann.com: fa fede sempre la pagina ufficiale del prodotto.</p>
@@ -63,7 +64,7 @@ function Novita({ catalogo, novita }: { catalogo: CatalogoObo; novita: NovitaObo
       <h2 className="font-semibold">Verifica del progetto aperto</h2>
       {problemi.length
         ? <><p className="mt-1 text-sm">Il progetto usa {problemi.length} articoli non più presenti nel catalogo OBO: vanno sostituiti.</p>
-          <ul className="mt-2 text-sm">{problemi.map((p) => <li key={p.codice}><span className="font-mono">{p.codice}</span> · {p.nome} <span className="text-muted-foreground">(sparito il {p.data ? data(p.data) : "—"})</span></li>)}</ul></>
+          <ul className="mt-2 text-sm">{problemi.map((p) => <li key={p.codice}><CodiceObo codice={p.codice} anteprima={false} piccolo /> {p.nome} <span className="text-muted-foreground">(sparito il {p.data ? data(p.data) : "—"})</span></li>)}</ul></>
         : <p className="mt-1 text-sm">Tutti gli articoli del progetto sono ancora a catalogo.</p>}
     </section>
     {!elenco.length && <p className="text-sm text-muted-foreground">Nessun confronto ancora disponibile: le differenze compaiono dal prossimo aggiornamento mensile del catalogo.</p>}
@@ -73,9 +74,9 @@ function Novita({ catalogo, novita }: { catalogo: CatalogoObo; novita: NovitaObo
         <span className="text-sm text-muted-foreground">{a.primaLettura ? `Prima lettura: ${a.articoliDopo} articoli` : `${a.articoliPrima} → ${a.articoliDopo} articoli`}</span>
       </div>
       {!a.primaLettura && <div className="mt-3 grid gap-4 md:grid-cols-3">
-        <div><h3 className="font-semibold text-[#1d7a45]">Nuovi ({a.nuovi.length})</h3><ul className="mt-1 max-h-64 space-y-1 overflow-y-auto text-sm">{a.nuovi.map((x) => <li key={x.codice}><a href={x.url} target="_blank" rel="noopener noreferrer" className="hover:text-primary"><span className="font-mono">{x.codice}</span> · {x.nome}{x.tipo ? ` ${x.tipo}` : ""}</a></li>)}</ul></div>
-        <div><h3 className="font-semibold text-[#b3261e]">Non più presenti ({a.rimossi.length})</h3><ul className="mt-1 max-h-64 space-y-1 overflow-y-auto text-sm">{a.rimossi.map((x) => <li key={x.codice}><span className="font-mono">{x.codice}</span> · {x.nome}{x.tipo ? ` ${x.tipo}` : ""}</li>)}</ul></div>
-        <div><h3 className="font-semibold text-[#9a6200]">Dati tecnici cambiati ({a.modificati.length})</h3><ul className="mt-1 max-h-64 space-y-2 overflow-y-auto text-sm">{a.modificati.map((x) => <li key={x.codice}><a href={x.url} target="_blank" rel="noopener noreferrer" className="hover:text-primary"><span className="font-mono">{x.codice}</span> · {x.nome}</a><ul className="text-xs text-muted-foreground">{x.campi.map((f) => <li key={f.campo}>{f.campo}: {f.prima ?? "—"} → {f.dopo ?? "—"}</li>)}</ul></li>)}</ul></div>
+        <div><h3 className="font-semibold text-[#1d7a45]">Nuovi ({a.nuovi.length})</h3><ul className="mt-1 max-h-64 space-y-1 overflow-y-auto text-sm">{a.nuovi.map((x) => <li key={x.codice}><a href={x.url} target="_blank" rel="noopener noreferrer" className="hover:text-primary"><CodiceObo codice={x.codice} anteprima={false} piccolo /> {x.nome}{x.tipo ? ` ${x.tipo}` : ""}</a></li>)}</ul></div>
+        <div><h3 className="font-semibold text-[#b3261e]">Non più presenti ({a.rimossi.length})</h3><ul className="mt-1 max-h-64 space-y-1 overflow-y-auto text-sm">{a.rimossi.map((x) => <li key={x.codice}><CodiceObo codice={x.codice} anteprima={false} piccolo /> {x.nome}{x.tipo ? ` ${x.tipo}` : ""}</li>)}</ul></div>
+        <div><h3 className="font-semibold text-[#9a6200]">Dati tecnici cambiati ({a.modificati.length})</h3><ul className="mt-1 max-h-64 space-y-2 overflow-y-auto text-sm">{a.modificati.map((x) => <li key={x.codice}><a href={x.url} target="_blank" rel="noopener noreferrer" className="hover:text-primary"><CodiceObo codice={x.codice} anteprima={false} piccolo /> {x.nome}</a><ul className="text-xs text-muted-foreground">{x.campi.map((f) => <li key={f.campo}>{f.campo}: {f.prima ?? "—"} → {f.dopo ?? "—"}</li>)}</ul></li>)}</ul></div>
       </div>}
     </section>)}
     {novita?.ultimoControllo && <p className="text-xs text-muted-foreground">Ultimo controllo del sito OBO: {data(novita.ultimoControllo)}. Il controllo si ripete ogni mese.</p>}
@@ -122,7 +123,7 @@ export function ProdottiPage() {
         <div className="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{risultati.slice(0, limite).map((p) => <button key={p.url} type="button" onClick={() => setAperto(p)} className="flex flex-col rounded-lg border-[0.8px] border-bordo-scheda bg-card p-3 text-left transition-colors hover:border-primary">
           <Immagine src={p.foto} alt={p.nome} className="h-40 w-full" />
           <span className="mt-3 font-medium leading-snug">{p.nome}{(ultimi.has(p.codice ?? "") || p.varianti.some((v) => ultimi.has(v.codice))) && <span className="ml-2 rounded-full bg-[#e3f4ea] px-2 py-0.5 align-middle text-[11px] font-semibold text-[#1d7a45]">Nuovo</span>}</span>
-          <span className="mt-1 text-xs text-muted-foreground">art. {p.codice}{p.varianti.length > 1 ? ` · ${p.varianti.length} varianti` : ""}</span>
+          <span className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground"><CodiceObo codice={p.codice} anteprima={false} piccolo />{p.varianti.length > 1 ? `${p.varianti.length} varianti` : ""}</span>
           <span className="mt-2 flex gap-2 text-[11px] text-muted-foreground">{p.scheda && <span className="rounded-full bg-muted px-2 py-0.5">PDF</span>}{p.disegno2d && <span className="rounded-full bg-muted px-2 py-0.5">2D</span>}{p.file3d.stp && <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5"><Box className="size-3" />3D</span>}</span>
         </button>)}</div>
         {risultati.length > limite && <div className="mt-6 flex justify-center"><Button variant="outline" onClick={() => setLimite((l) => l + PAGINA)}>Mostra altri</Button></div>}

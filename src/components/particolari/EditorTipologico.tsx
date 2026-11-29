@@ -3,6 +3,7 @@
  * codici e quantità e si salva come nuovo particolare (con distinta e disegno usati da computo e relazione).
  */
 import { useEffect, useMemo, useRef, useState, type PointerEvent as PE } from "react";
+import { CodiceObo } from "@/components/prodotti/CodiceObo";
 import { MousePointer2, Spline, Ruler, Type, Undo2, Redo2, Trash2, Copy, RotateCw, Download, Save, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Campo, inputCls } from "@/components/Campo";
@@ -234,7 +235,7 @@ export function EditorTipologico({ iniziale, datiIniziali, onSalva, onChiudi }: 
     </div>
     <div className="mt-4 overflow-x-auto"><table className="w-full min-w-[560px] text-sm"><caption className="mb-1 text-left font-semibold">Distinta del tipologico (quantità per applicazione)</caption>
       <thead><tr className="border-b text-left"><th className="p-2">Pos.</th><th className="p-2">Codice</th><th className="p-2">Descrizione</th><th className="p-2">Quantità</th></tr></thead>
-      <tbody>{componenti.map((c) => <tr key={c.posizione} className="border-b"><td className="p-2"><span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-[#F39B00] text-xs font-bold text-white">{c.posizione}</span></td><td className="p-2 font-mono">{c.codiceOBO ?? "—"}</td><td className="p-2">{c.descrizione}</td><td className="p-2">{c.quantita.toLocaleString("it-IT")} {NOMI_UNITA[c.unitaQuantita]}</td></tr>)}
+      <tbody>{componenti.map((c) => <tr key={c.posizione} className="border-b"><td className="p-2"><span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-[#F39B00] text-xs font-bold text-white">{c.posizione}</span></td><td className="p-2"><CodiceObo codice={c.codiceOBO} vuoto="—" /></td><td className="p-2">{c.descrizione}</td><td className="p-2">{c.quantita.toLocaleString("it-IT")} {NOMI_UNITA[c.unitaQuantita]}</td></tr>)}
         {!componenti.length && <tr><td colSpan={4} className="p-2 text-muted-foreground">Nessun componente: aggiungi blocchi OBO o conduttori con codice.</td></tr>}</tbody></table></div>
     <div className="mt-4 grid gap-3 sm:grid-cols-2">
       <Campo etichetta="Nome del tipologico"><input className={inputCls} value={dati.nome} maxLength={200} placeholder="es. Asta su treppiede e tondo su tetto piano" onChange={(e) => setDati({ ...dati, nome: e.target.value })} /></Campo>
