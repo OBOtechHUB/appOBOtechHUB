@@ -16,7 +16,7 @@ App di progettazione della protezione contro i fulmini (CEI EN IEC 62305:2026-10
 - Percorsi dei file di `public/` sempre con `risorsa()` di `src/lib/base.ts`.
 
 ## Database (Supabase, progetto `qzfosidvjsyivaibnadf`)
-- Le modifiche sono file `supabase/<nome>.sql` che **Marco esegue a mano** nel SQL Editor: mandargli sempre il file, idempotente, con controllo finale. Numerarli nel recap (oggi fino a SQL 20).
+- Le modifiche sono file `supabase/<nome>.sql` che **Marco esegue a mano** nel SQL Editor: mandargli sempre il file, idempotente, con controllo finale. Numerarli nel recap (oggi fino a SQL 22: 21 `richieste-app.sql`, 22 `ordine-app.sql`).
 - Provare ogni SQL su Postgres locale **con `set role authenticated`** e l'utente simulato, non da superutente (guasto del 25/11: policy con subquery su una tabella revocata agli utenti; risolto con funzione security definer).
 
 ## Versioni CAD e istruzioni

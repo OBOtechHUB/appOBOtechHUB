@@ -8,6 +8,7 @@ import { ProgettiAdmin } from "@/components/accesso/ProgettiAdmin";
 import { MappaUtente, type PersonaMappa } from "@/components/accesso/MappaUtente";
 import { InvitaUtenti } from "@/components/accesso/InvitaUtenti";
 import { VisitatoriMappa } from "@/components/accesso/VisitatoriMappa";
+import { OrdineApp } from "@/components/accesso/OrdineApp";
 import { ErroriAdmin } from "@/components/accesso/ErroriAdmin";
 import { UsoAdmin } from "@/components/accesso/UsoAdmin";
 import { ListinoAdmin } from "@/components/accesso/ListinoAdmin";
@@ -441,6 +442,7 @@ export function AdminPage() {
               <span><span className="font-semibold">{nome}</span><span className="block text-xs text-muted-foreground">{nota}</span></span></label>; })}</div>
           </fieldset>
           <Button size="lg" disabled={busy} onClick={() => void salvaImpostazioni()}><Save strokeWidth={1.5} />Salva impostazioni</Button>
+          <OrdineApp />
           <VisitatoriMappa />
           <p className="text-xs text-muted-foreground">La password iniziale è visibile solo agli amministratori. Ogni utente la cambia al primo accesso e collega Microsoft Authenticator: senza codice dell'app non si accede ai dati.</p>
         </TabsContent>
