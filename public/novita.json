@@ -2,6 +2,18 @@
   "nota": "Registro degli aggiornamenti di Progettazione LPS. Una voce per aggiornamento, la più recente per prima (app: lps). Viene mostrato nella barra \"Aggiorna app\", nel riquadro Novità e nella pagina Novità di OBO Hub. Le novità solo grafiche (animazioni, sigle, aspetto) non si mostrano: restano conservate in 'grafica_non_mostrata'.",
   "aggiornamenti": [
     {
+      "id": "2026-11-29-lps-86",
+      "data": "2026-11-29",
+      "app": "lps",
+      "titolo": "Nuovo menu laterale",
+      "voci": [
+        "Da computer: a sinistra c'è sempre una colonna di icone; passandoci sopra si allarga e mostra i nomi. Con la puntina in alto resta aperta.",
+        "Da telefono e tablet: «Menu» apre il menu da sinistra; si chiude toccando fuori o con Esc.",
+        "Le pagine sono raccolte in gruppi che si aprono e chiudono: Il mio progetto, Edificio, Antenne e pali, Documenti e materiali, Catalogo e norma, Aiuto. In fondo Testo, Cerca, Lingua, Tema ed Esci.",
+        "Amministrazione: le schede (Richieste, Utenti, Registro accessi, Impostazioni…) sono nello stesso menu."
+      ]
+    },
+    {
       "id": "2026-11-29-lps-85",
       "data": "2026-11-29",
       "app": "lps",

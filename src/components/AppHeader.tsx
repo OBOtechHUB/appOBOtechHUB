@@ -101,7 +101,7 @@ export function AppHeader() {
         { chiave: "normativi", etichetta: "Dati normativi", to: "/dati-normativi", icona: SlidersHorizontal },
         { chiave: "rischio", etichetta: "Analisi del rischio", to: "/rischio", icona: ShieldAlert },
         { chiave: "3d", etichetta: "Edificio 3D", to: "/edificio-3d", icona: Box },
-        { chiave: "calate", etichetta: "Calate e distanza di separazione", to: "/calate", icona: ArrowDownToLine },
+        { chiave: "calate", etichetta: "Calate e separazione", titolo: "Calate e distanza di separazione", to: "/calate", icona: ArrowDownToLine },
         { chiave: "spd", etichetta: "Scelta SPD", to: "/spd", icona: Cpu },
         { chiave: "terra", etichetta: "Resistenza di terra", to: "/resistenza-terra", icona: Gauge },
         { chiave: "vento", etichetta: "Vento e zavorre delle aste", to: "/vento", icona: Wind },
