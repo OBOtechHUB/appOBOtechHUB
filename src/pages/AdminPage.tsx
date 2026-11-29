@@ -1,4 +1,6 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useRouterState } from "@tanstack/react-router";
+import { impostaRichiesteInAttesa } from "@/lib/contatoriAdmin";
 import { Check, Download, Eye, EyeOff, KeyRound, RefreshCw, Save, ShieldCheck, ShieldX, Trash2, UserCheck, UserX, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Campo, inputCls } from "@/components/Campo";
@@ -136,6 +138,10 @@ export function tipiRicerca(v: string | undefined): string[] {
   return v.split(",").map((x) => x.trim()).filter((x) => TIPI_RICERCA.some(([id]) => id === x));
 }
 
+/** Schede di Amministrazione (anche voci del menu laterale in AppHeader). */
+export const SCHEDE_ADMIN = ["richieste", "utenti", "invita", "progetti", "registro", "uso", "errori", "listino", "copia", "impostazioni"];
+const NOMI_SCHEDE: Record<string, string> = { richieste: "Richieste", utenti: "Utenti", invita: "Invita", progetti: "Progetti salvati", registro: "Registro accessi", uso: "Uso delle app", errori: "Errori", listino: "Listino prezzi", copia: "Copia di sicurezza", impostazioni: "Impostazioni" };
+
 export function AdminPage() {
   const io = useAccesso();
   const [profili, setProfili] = useState<Profilo[]>([]);
@@ -205,6 +211,14 @@ export function AdminPage() {
   const inAttesa = richieste.filter((r) => r.stato === "in_attesa");
   const appInAttesa = (richiesteApp ?? []).filter((r) => r.stato === "in_attesa");
   const totaleAttesa = inAttesa.length + appInAttesa.length;
+  useEffect(() => { impostaRichiesteInAttesa(totaleAttesa); }, [totaleAttesa]);
+  useEffect(() => () => impostaRichiesteInAttesa(0), []);
+  // scheda aperta = ancora dell'indirizzo (#utenti…), così la sceglie anche il menu laterale
+  const ancora = useRouterState({ select: (s) => s.location.hash });
+  const scheda = SCHEDE_ADMIN.includes(ancora) ? ancora : totaleAttesa ? "richieste" : "utenti";
+  const zonaSchede = useRef<HTMLDivElement>(null);
+  const primaAncora = useRef(ancora);
+  useEffect(() => { if (ancora && ancora !== primaAncora.current) zonaSchede.current?.scrollIntoView({ behavior: "smooth", block: "start" }); primaAncora.current = ancora; }, [ancora]);
   const [periodo, setPeriodo] = useState<Periodo>("mese");
   const settimanaOra = numeroSettimana(new Date());
   const nomePeriodo = periodo === "settimana" ? (() => { const { barre } = barrePeriodo("settimana"); const f = (d: Date) => `${d.getDate()} ${MESI[d.getMonth()]}`; return `settimana lavorativa ${settimanaOra} (${f(barre[0]!.da)} – ${f(barre[barre.length - 1]!.da)})`; })() : PERIODI.find((x) => x.id === periodo)!.nome.toLowerCase();
@@ -329,8 +343,10 @@ export function AdminPage() {
         </div>
       </section>
 
-      <Tabs defaultValue={totaleAttesa ? "richieste" : "utenti"} className="mt-8">
-        <TabsList className="h-auto flex-wrap"><TabsTrigger value="richieste">Richieste{totaleAttesa ? ` (${totaleAttesa})` : ""}</TabsTrigger><TabsTrigger value="utenti">Utenti ({profili.length})</TabsTrigger><TabsTrigger value="invita">Invita</TabsTrigger><TabsTrigger value="progetti">Progetti salvati</TabsTrigger><TabsTrigger value="registro">Registro accessi</TabsTrigger><TabsTrigger value="uso">Uso delle app</TabsTrigger><TabsTrigger value="errori">Errori</TabsTrigger><TabsTrigger value="listino">Listino prezzi</TabsTrigger><TabsTrigger value="copia">Copia di sicurezza</TabsTrigger><TabsTrigger value="impostazioni">Impostazioni</TabsTrigger></TabsList>
+      <div ref={zonaSchede} className="scroll-mt-20" />
+      <Tabs value={scheda} onValueChange={(v) => { window.location.hash = v; }} className="mt-8">
+        <h2 className="hidden text-2xl font-bold lg:block">{NOMI_SCHEDE[scheda]}</h2>
+        <TabsList className="h-auto flex-wrap lg:hidden"><TabsTrigger value="richieste">Richieste{totaleAttesa ? ` (${totaleAttesa})` : ""}</TabsTrigger><TabsTrigger value="utenti">Utenti ({profili.length})</TabsTrigger><TabsTrigger value="invita">Invita</TabsTrigger><TabsTrigger value="progetti">Progetti salvati</TabsTrigger><TabsTrigger value="registro">Registro accessi</TabsTrigger><TabsTrigger value="uso">Uso delle app</TabsTrigger><TabsTrigger value="errori">Errori</TabsTrigger><TabsTrigger value="listino">Listino prezzi</TabsTrigger><TabsTrigger value="copia">Copia di sicurezza</TabsTrigger><TabsTrigger value="impostazioni">Impostazioni</TabsTrigger></TabsList>
 
         <TabsContent value="richieste" className="mt-4 space-y-4">
           <h2 className="text-lg font-semibold">Accesso alle app (personale con account)</h2>

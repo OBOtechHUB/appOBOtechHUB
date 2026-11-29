@@ -401,7 +401,7 @@ section.bg-ardesia::after {
 .ns-titolo { margin: 2px 0 0; font-size: 1.75rem; line-height: 1.15; font-weight: 700; text-wrap: balance; }
 .ns-aiuto { margin: 6px 0 0; max-width: 64ch; color: var(--muted-foreground); }
 .ns-carta .bg-card { background: color-mix(in srgb, var(--card) 78%, transparent); }
-.ns-piede { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; background: var(--background); border-top: 1px solid var(--border); box-shadow: 0 -6px 18px rgba(0, 0, 0, .08);
+.ns-piede { position: fixed; left: var(--ml-spazio, 0px); right: 0; bottom: 0; z-index: 30; background: var(--background); border-top: 1px solid var(--border); box-shadow: 0 -6px 18px rgba(0, 0, 0, .08);
   padding: 10px max(16px, env(safe-area-inset-left, 0px)) calc(10px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-right, 0px)); }
 .ns-piede-riga { max-width: 64rem; margin: 0 auto; display: flex; align-items: center; gap: 12px; }
 .ns-esito { flex: 1; min-width: 0; text-align: center; font-size: .9rem; color: var(--muted-foreground); }

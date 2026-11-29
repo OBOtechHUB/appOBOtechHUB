@@ -4,7 +4,9 @@ import { useQueryClient } from "@tanstack/react-query";
 import {
   ArrowDownToLine, ShieldCheck, Box, Boxes, Cpu, ShieldAlert, Building2, Package, ClipboardCheck, Compass, Gauge, ChevronLeft, ClipboardList, Download, FileText, FolderOpen, Info, LogIn, LogOut,
   Languages, LayoutGrid, Sparkles, ZoomIn, ZoomOut, Mail, Moon, Sun, SunMoon, Menu, Ruler, Search, Shield, SlidersHorizontal, User, UserPlus, Wrench, X,
-  BookOpen, Inbox, BarChart3, Camera, Wind, RadioTower } from "lucide-react";
+  BookOpen, Inbox, BarChart3, Camera, Wind, RadioTower, Users, Mail as Busta, History, Activity, AlertTriangle, Euro, DatabaseBackup, Settings, Library, Briefcase } from "lucide-react";
+import { MenuLaterale, type GruppoMenu, type VoceMenu } from "@/components/menu/MenuLaterale";
+import { useRichiesteInAttesa } from "@/lib/contatoriAdmin";
 import { useAuth } from "@/lib/auth";
 import { NOMI_TEMA, cambiaZoom, impostaTema, useTema, useZoom, type Tema } from "@/lib/tema";
 import { impostaLingua, useLingua } from "@/lib/lingua";
@@ -17,7 +19,6 @@ import { SEZIONE_PAGINA, URL_HUB, esciVisitatore, puoVedere, useAccesso } from "
 import { impostaAttivo, useAttivo } from "@/lib/statoProgetto";
 
 type Icona = ComponentType<{ className?: string; strokeWidth?: number }>;
-type Voce = { etichetta: string; to: string; icona: Icona } | { etichetta: string; azione: () => void; icona: Icona };
 
 /** Icona con etichetta della barra in alto (come sul sito OBO). */
 function IconaBarra({ etichetta, icona: I, to, onClick, badge, titolo, nascondiMobile, espanso }: { etichetta: string; icona: Icona; to?: string; onClick?: () => void; badge?: number | undefined; titolo?: string; nascondiMobile?: boolean; espanso?: boolean }) {
@@ -37,6 +38,8 @@ export function AppHeader() {
   const navigate = useNavigate();
   const router = useRouter();
   const percorso = useRouterState({ select: (s) => s.location.pathname });
+  const ancora = useRouterState({ select: (s) => s.location.hash });
+  const richiesteAttesa = useRichiesteInAttesa();
   const [aperto, setAperto] = useState(false);
   const tema = useTema();
   const lingua = useLingua();
@@ -72,78 +75,119 @@ export function AppHeader() {
     window.location.assign(URL_HUB); // si torna alla pagina iniziale di OBO Hub
   }
 
-  const sezioni: { titolo: string; voci: Voce[] }[] = [
+  // menu laterale comune (MenuLaterale): gruppi di Progettazione LPS
+  const gruppi: GruppoMenu[] = [
     {
-      titolo: "Il mio progetto",
+      id: "progetto", titolo: "Il mio progetto", icona: FolderOpen,
       voci: visitatore
-        ? [{ etichetta: "Esci (visitatore)", azione: () => void esci(), icona: LogOut }]
+        ? [{ chiave: "assistente", etichetta: "Assistente di progetto", to: "/assistente", icona: Compass, badge: mancanti.length || undefined }]
         : user
         ? [
-            { etichetta: "I miei progetti", to: "/progetti", icona: FolderOpen },
-            { etichetta: "Profilo", to: "/profilo", icona: User },
-            { etichetta: "Esci", azione: () => void esci(), icona: LogOut },
+            { chiave: "progetti", etichetta: "I miei progetti", to: "/progetti", icona: FolderOpen },
+            { chiave: "assistente", etichetta: "Assistente di progetto", to: "/assistente", icona: Compass, badge: mancanti.length || undefined, titolo: prossimo ? `Prossimo passo: ${prossimo.titolo}` : "Progetto completo" },
+            { chiave: "sopralluogo", etichetta: "Sopralluogo (foto)", to: "/sopralluogo", icona: Camera },
+            { chiave: "richieste", etichetta: "Richieste all'ufficio tecnico", to: "/richieste", icona: Inbox },
+            { chiave: "profilo", etichetta: "Profilo", to: "/profilo", icona: User },
           ]
         : [
-            { etichetta: "Accedi", to: "/auth", icona: LogIn },
-            { etichetta: "Richiedi l'accesso", to: "/richiesta-accesso", icona: UserPlus },
+            { chiave: "accedi", etichetta: "Accedi", to: "/auth", icona: LogIn },
+            { chiave: "richiesta", etichetta: "Richiedi l'accesso", to: "/richiesta-accesso", icona: UserPlus },
           ],
     },
-    ...(admin ? [{ titolo: "Amministrazione", voci: [{ etichetta: "Amministrazione OBO Hub", to: "/admin", icona: ShieldCheck } as Voce, { etichetta: "Cruscotto di direzione", to: "/cruscotto", icona: BarChart3 } as Voce] }] : []),
     {
-      titolo: "Strumenti",
+      id: "edificio", titolo: "Edificio", icona: Building2,
       voci: [
-        { etichetta: "Istruzioni e download", to: "/download-cad", icona: Download },
-        { etichetta: "Assistente di progetto", to: "/assistente", icona: Compass },
-        { etichetta: "Panoramica strumenti", to: "/strumenti", icona: Wrench },
-        { etichetta: "Richieste all'ufficio tecnico", to: "/richieste", icona: Inbox },
-        { etichetta: "Sopralluogo (foto)", to: "/sopralluogo", icona: Camera },
-        { etichetta: "Dati edificio", to: "/dati-edificio", icona: Building2 },
-        { etichetta: "Dati normativi", to: "/dati-normativi", icona: SlidersHorizontal },
-        { etichetta: "Analisi del rischio", to: "/rischio", icona: ShieldAlert },
-        { etichetta: "Norma 62305: calcoli e tabelle", to: "/norma", icona: BookOpen },
-        { etichetta: "Edificio 3D", to: "/edificio-3d", icona: Box },
-        { etichetta: "Antenne radiomobili (5G)", to: "/antenne", icona: RadioTower },
-        { etichetta: "Impianti su palo (isCon)", to: "/palo", icona: RadioTower },
-        { etichetta: "Vento e zavorre delle aste", to: "/vento", icona: Wind },
-        { etichetta: "Calate e distanza di separazione", to: "/calate", icona: ArrowDownToLine },
-        { etichetta: "Scelta SPD", to: "/spd", icona: Cpu },
-        { etichetta: "Resistenza di terra", to: "/resistenza-terra", icona: Gauge },
-        { etichetta: "Computo materiali", to: "/computo-materiali", icona: ClipboardList },
-        { etichetta: "Particolari costruttivi", to: "/particolari", icona: Ruler },
-        { etichetta: "Verifiche e dossier", to: "/verifiche", icona: ClipboardCheck },
-        { etichetta: "Prodotti OBO", to: "/prodotti", icona: Package },
-        { etichetta: "Modelli 3D prodotti", to: "/modelli-3d", icona: Boxes },
+        { chiave: "dati", etichetta: "Dati edificio", to: "/dati-edificio", icona: Building2 },
+        { chiave: "normativi", etichetta: "Dati normativi", to: "/dati-normativi", icona: SlidersHorizontal },
+        { chiave: "rischio", etichetta: "Analisi del rischio", to: "/rischio", icona: ShieldAlert },
+        { chiave: "3d", etichetta: "Edificio 3D", to: "/edificio-3d", icona: Box },
+        { chiave: "calate", etichetta: "Calate e distanza di separazione", to: "/calate", icona: ArrowDownToLine },
+        { chiave: "spd", etichetta: "Scelta SPD", to: "/spd", icona: Cpu },
+        { chiave: "terra", etichetta: "Resistenza di terra", to: "/resistenza-terra", icona: Gauge },
+        { chiave: "vento", etichetta: "Vento e zavorre delle aste", to: "/vento", icona: Wind },
       ],
     },
     {
-      titolo: "Aiuto",
+      id: "antenne", titolo: "Antenne e pali", icona: RadioTower,
       voci: [
-        { etichetta: "Guida", to: "/guida", icona: Info },
-        { etichetta: "Novità delle app", azione: () => { setAperto(false); window.location.assign(`${URL_HUB}novita.html?app=lps`); }, icona: Sparkles },
-        { etichetta: "Contatti", to: "/contatti", icona: Mail },
+        { chiave: "antenne", etichetta: "Antenne radiomobili (5G)", to: "/antenne", icona: RadioTower },
+        { chiave: "palo", etichetta: "Impianti su palo (isCon)", to: "/palo", icona: RadioTower },
       ],
     },
     {
-      titolo: "Informazioni",
+      id: "documenti", titolo: "Documenti e materiali", icona: ClipboardList,
       voci: [
-        { etichetta: "Termini d'uso", to: "/termini", icona: FileText },
-        { etichetta: "Privacy", to: "/privacy", icona: Shield },
+        { chiave: "computo", etichetta: "Computo materiali", to: "/computo-materiali", icona: ClipboardList },
+        { chiave: "particolari", etichetta: "Particolari costruttivi", to: "/particolari", icona: Ruler },
+        { chiave: "verifiche", etichetta: "Verifiche e dossier", to: "/verifiche", icona: ClipboardCheck },
+        { chiave: "download", etichetta: "Istruzioni e download", to: "/download-cad", icona: Download },
+      ],
+    },
+    {
+      id: "catalogo", titolo: "Catalogo e norma", icona: Library,
+      voci: [
+        { chiave: "prodotti", etichetta: "Prodotti OBO", to: "/prodotti", icona: Package },
+        { chiave: "modelli", etichetta: "Modelli 3D prodotti", to: "/modelli-3d", icona: Boxes },
+        { chiave: "norma", etichetta: "Norma 62305: calcoli e tabelle", to: "/norma", icona: BookOpen },
+        { chiave: "strumenti", etichetta: "Panoramica strumenti", to: "/strumenti", icona: Wrench },
+      ],
+    },
+    ...(admin ? [{ id: "admin", titolo: "Amministrazione", icona: ShieldCheck, voci: [
+      { chiave: "admin", etichetta: "Amministrazione OBO Hub", to: "/admin", icona: ShieldCheck, badge: richiesteAttesa || undefined },
+      { chiave: "cruscotto", etichetta: "Cruscotto di direzione", to: "/cruscotto", icona: BarChart3 },
+    ] as VoceMenu[] }] : []),
+    {
+      id: "aiuto", titolo: "Aiuto", icona: Info,
+      voci: [
+        { chiave: "guida", etichetta: "Guida", to: "/guida", icona: Info },
+        { chiave: "novita", etichetta: "Novità delle app", href: `${URL_HUB}novita.html?app=lps`, icona: Sparkles },
+        { chiave: "contatti", etichetta: "Contatti", to: "/contatti", icona: Mail },
+        { chiave: "termini", etichetta: "Termini d'uso", to: "/termini", icona: FileText },
+        { chiave: "privacy", etichetta: "Privacy", to: "/privacy", icona: Shield },
       ],
     },
   ];
-
+  const gruppiVisibili = gruppi.map((g) => ({ ...g, voci: g.voci.filter((v) => !v.to || visibile(v.to)) }));
+  const IT = iconaTema;
+  const piedeComune: VoceMenu[] = [
+    { chiave: "tema", etichetta: "Tema", dettaglio: NOMI_TEMA[tema], icona: IT, azione: cambiaTema, resta: true, titolo: "Aspetto: automatico, chiaro o scuro" },
+    ...(abilitato ? [{ chiave: "esci", etichetta: visitatore ? "Esci (visitatore)" : "Esci", icona: LogOut, azione: () => void esci(), titolo: "Esci da tutte le app di OBO Hub" } as VoceMenu] : []),
+  ];
+  const piede: VoceMenu[] = [
+    { chiave: "cerca", etichetta: "Cerca", icona: Search, azione: () => setRicerca(true) },
+    { chiave: "lingua", etichetta: lingua === "en" ? "Italiano" : "English", icona: Languages, azione: () => impostaLingua(lingua === "en" ? "it" : "en"), resta: true, titolo: lingua === "en" ? "Passa all'italiano" : "Switch to English" },
+    ...piedeComune,
+  ];
+  const rigaTesto = (
+    <div className="ml-voce ml-riga" role="group" aria-label="Dimensione del testo">
+      <ZoomIn aria-hidden strokeWidth={1.5} /><span className="ml-nome">Testo</span>
+      <span className="ml-mini">
+        <button type="button" aria-label="Testo più piccolo" disabled={zoom <= 0.85} onClick={() => cambiaZoom(-1)}><ZoomOut aria-hidden /></button>
+        <span aria-live="polite">{Math.round(zoom * 100)}%</span>
+        <button type="button" aria-label="Testo più grande" disabled={zoom >= 1.45} onClick={() => cambiaZoom(1)}><ZoomIn aria-hidden /></button>
+      </span>
+    </div>
+  );
+  const chiudiMenu = () => setAperto(false);
   const home = percorso.replace(/\/+$/, "").endsWith("/Lighting") || percorso === "/" || percorso === "";
-  const sezioniVisibili = sezioni.map((sez) => ({ ...sez, voci: sez.voci.filter((v) => !("to" in v) || visibile(v.to)) })).filter((sez) => sez.voci.length);
-  const ritardo = (i: number) => ({ transitionDelay: aperto ? `${60 + Math.min(i, 24) * 18}ms` : "0ms" });
-  const entrata = `transition-[opacity,transform] duration-300 ease-out ${aperto ? "translate-y-0 opacity-100" : "-translate-y-1.5 opacity-0"}`;
-  const classeVoce = "group flex w-full items-center gap-3 rounded-lg px-2.5 py-2 text-[15px] text-foreground transition-colors hover:bg-primary/10 hover:text-primary";
-  const pastiglia = "flex flex-col items-center justify-center gap-1 rounded-xl border-[0.8px] border-bordo-scheda bg-card px-1 py-2.5 text-[11px] font-semibold text-foreground transition-[transform,background-color,color] sm:text-xs hover:-translate-y-0.5 hover:bg-primary/10 hover:text-primary";
-  let n = 0;
 
   // Amministrazione: è di tutto OBO Hub (accessi di tutte le app), quindi ha la sua barra senza le voci di Progettazione LPS
   if (/\/admin(\/|$)/.test(percorso)) {
-    const IT = iconaTema;
+    const scheda = ancora || "";
+    const sv = (chiave: string, etichetta: string, icona: VoceMenu["icona"], extra: Partial<VoceMenu> = {}): VoceMenu => ({ chiave, etichetta, icona, href: `#${chiave}`, attiva: scheda === chiave || (!scheda && chiave === (richiesteAttesa ? "richieste" : "utenti")), ...extra });
+    const gruppiAdmin: GruppoMenu[] = [
+      { id: "persone", titolo: "Persone e accessi", icona: Users, voci: [
+        sv("richieste", "Richieste", Inbox, { badge: richiesteAttesa || undefined }), sv("utenti", "Utenti", Users), sv("invita", "Invita", Busta) ] },
+      { id: "registri", titolo: "Progetti e registri", icona: History, voci: [
+        sv("progetti", "Progetti salvati", FolderOpen), sv("registro", "Registro accessi", History), sv("uso", "Uso delle app", Activity), sv("errori", "Errori", AlertTriangle) ] },
+      { id: "impostazioni", titolo: "Dati e impostazioni", icona: Settings, voci: [
+        sv("listino", "Listino prezzi", Euro), sv("copia", "Copia di sicurezza", DatabaseBackup), sv("impostazioni", "Impostazioni", Settings) ] },
+      { id: "altro", titolo: "Altre pagine", icona: Briefcase, voci: [
+        { chiave: "cruscotto", etichetta: "Cruscotto di direzione", to: "/cruscotto", icona: BarChart3 },
+        { chiave: "lps", etichetta: "Progettazione LPS", to: "/", icona: Compass, attiva: false } ] },
+    ];
     return (
+      <>
       <header className="sticky top-0 z-40 bg-background shadow-[0_2px_14px_rgba(0,0,0,0.07)]">
         <div className="mx-auto flex h-[52px] max-w-6xl items-center gap-3 px-3 sm:h-14 sm:px-6">
           <a href={URL_HUB} aria-label="OBO Hub – pagina iniziale" className="flex min-w-0 items-center gap-2.5">
@@ -157,9 +201,12 @@ export function AppHeader() {
             <a href={URL_HUB} title="Torna a OBO Hub (tutte le app)" className="flex min-w-[46px] flex-col items-center justify-center gap-0.5 px-1 text-[10px] font-bold text-primary hover:text-[#d98a00] sm:min-w-[60px] sm:text-xs"><LayoutGrid className="size-5 sm:size-[22px]" strokeWidth={2} /><span>OBO Hub</span></a>
             <IconaBarra etichetta="Tema" icona={IT} onClick={cambiaTema} titolo={`Aspetto: ${NOMI_TEMA[tema]}`} />
             {abilitato && <IconaBarra etichetta="Esci" icona={LogOut} onClick={() => void esci()} titolo="Esci da tutte le app di OBO Hub" />}
+            <span className="flex lg:hidden"><IconaBarra etichetta={aperto ? "Chiudi" : "Menu"} icona={aperto ? X : Menu} onClick={() => setAperto((v) => !v)} espanso={aperto} /></span>
           </nav>
         </div>
       </header>
+      <MenuLaterale app="admin" etichetta="Sezioni di Amministrazione" gruppi={gruppiAdmin} piede={piedeComune} percorso={percorso} aperto={aperto} onChiudi={chiudiMenu} hub={{ href: URL_HUB }} tuttiAperti />
+      </>
     );
   }
 
@@ -184,7 +231,7 @@ export function AppHeader() {
               {visibile("/progetti") && !visitatore && <IconaBarra to="/progetti" etichetta="Progetti" icona={ClipboardList} />}
               {!visitatore && <IconaBarra to="/sopralluogo" etichetta="Sopralluogo" icona={Camera} titolo="Sopralluogo: foto di particolari e impianti esistenti" />}
             </> : accesso.stato === "anonimo" && <IconaBarra to="/auth" etichetta="Accedi" icona={LogIn} />}
-            <IconaBarra etichetta={aperto ? "Chiudi" : "Menu"} icona={aperto ? X : Menu} onClick={() => setAperto((v) => !v)} espanso={aperto} />
+            <span className="flex lg:hidden"><IconaBarra etichetta={aperto ? "Chiudi" : "Menu"} icona={aperto ? X : Menu} onClick={() => setAperto((v) => !v)} espanso={aperto} /></span>
           </nav>
         </div>
         {abilitato && <div className="h-[3px] w-full bg-muted" role="progressbar" aria-label="Avanzamento del progetto" aria-valuemin={0} aria-valuemax={100} aria-valuenow={comp.percento} title={`Progetto al ${comp.percento}%`}>
@@ -192,46 +239,7 @@ export function AppHeader() {
         </div>}
       </header>
       <RicercaGlobale aperta={ricerca} onChiudi={() => setRicerca(false)} />
-
-      <div aria-hidden="true" onClick={() => setAperto(false)}
-        className={`fixed inset-0 top-[55px] z-30 bg-black/30 backdrop-blur-[3px] transition-opacity duration-300 sm:top-[59px] ${aperto ? "opacity-100" : "pointer-events-none opacity-0"}`} />
-      <nav
-        id="menu-principale"
-        aria-label="Menu principale"
-        aria-hidden={!aperto}
-        inert={!aperto}
-        className={`fixed inset-x-0 top-[55px] z-40 max-h-[calc(100dvh-55px)] origin-top overflow-y-auto overscroll-contain rounded-b-2xl border-[0.8px] border-t-0 border-bordo-scheda bg-background/95 px-4 pb-5 pt-4 shadow-[0_18px_40px_rgba(0,0,0,0.28)] backdrop-blur-md transition-[opacity,transform] duration-300 ease-[cubic-bezier(0.2,0.9,0.3,1.2)] sm:inset-x-auto sm:right-6 sm:top-[64px] sm:max-h-[calc(100dvh-80px)] sm:w-[600px] sm:origin-top-right sm:rounded-2xl sm:border-t-[0.8px] ${aperto ? "translate-y-0 scale-100 opacity-100" : "pointer-events-none -translate-y-3 scale-[0.97] opacity-0"}`}
-      >
-        <div className={`grid grid-cols-5 gap-2 ${entrata}`} style={ritardo(n++)}>
-          <button type="button" className={pastiglia} onClick={() => { setAperto(false); setRicerca(true); }}><Search className="size-5" strokeWidth={1.5} />Cerca</button>
-          <button type="button" className={pastiglia} onClick={() => window.location.assign(URL_HUB)} title="Torna a OBO Hub (tutte le app)"><LayoutGrid className="size-5" strokeWidth={1.5} />OBO Hub</button>
-          <button type="button" className={pastiglia} onClick={() => impostaLingua(lingua === "en" ? "it" : "en")} title={lingua === "en" ? "Passa all'italiano" : "Switch to English"}><Languages className="size-5" strokeWidth={1.5} />{lingua === "en" ? "Italiano" : "English"}</button>
-          <button type="button" className={pastiglia} onClick={cambiaTema} title="Aspetto: automatico, chiaro o scuro">{(() => { const I = iconaTema; return <I className="size-5" strokeWidth={1.5} />; })()}<span>Tema<span className="hidden sm:inline"> · {NOMI_TEMA[tema]}</span></span></button>
-          <div className={`${pastiglia} hover:translate-y-0`} role="group" aria-label="Dimensione del testo">
-            <span className="flex items-center gap-1">
-              <button type="button" aria-label="Testo più piccolo" disabled={zoom <= 0.85} onClick={() => cambiaZoom(-1)} className="rounded-full p-0.5 hover:text-primary disabled:opacity-40"><ZoomOut className="size-5" strokeWidth={1.5} /></button>
-              <button type="button" aria-label="Testo più grande" disabled={zoom >= 1.45} onClick={() => cambiaZoom(1)} className="rounded-full p-0.5 hover:text-primary disabled:opacity-40"><ZoomIn className="size-5" strokeWidth={1.5} /></button>
-            </span>
-            <span aria-live="polite">Testo<span className="hidden sm:inline"> {Math.round(zoom * 100)}%</span></span>
-          </div>
-        </div>
-        <div className="mt-2 grid gap-x-6 sm:grid-cols-2">
-          {sezioniVisibili.map((sez) => (
-            <section key={sez.titolo} className={`mt-3 ${sez.voci.length > 6 ? "sm:col-span-2" : ""} ${entrata}`} style={ritardo(n++)}>
-              <p className="px-2.5 text-[11px] font-bold uppercase tracking-[0.12em] text-muted-foreground">{sez.titolo}</p>
-              <ul className={`mt-1 ${sez.voci.length > 6 ? "sm:grid sm:grid-cols-2 sm:gap-x-6" : ""}`}>
-                {sez.voci.map((v) => (
-                  <li key={v.etichetta}>
-                    {"to" in v
-                      ? <Link to={v.to as "/"} className={classeVoce} activeProps={{ className: "bg-primary/10 text-primary" }}><v.icona className="size-5 shrink-0 transition-transform group-hover:scale-110" strokeWidth={1.4} />{v.etichetta}</Link>
-                      : <button type="button" onClick={v.azione} className={classeVoce}><v.icona className="size-5 shrink-0 transition-transform group-hover:scale-110" strokeWidth={1.4} />{v.etichetta}</button>}
-                  </li>
-                ))}
-              </ul>
-            </section>
-          ))}
-        </div>
-      </nav>
+      <MenuLaterale app="lps" etichetta="Sezioni di Progettazione LPS" gruppi={gruppiVisibili} piede={piede} piedeExtra={rigaTesto} percorso={percorso} aperto={aperto} onChiudi={chiudiMenu} hub={{ href: URL_HUB }} />
     </>
   );
 }
