@@ -11,7 +11,7 @@ on:
     - cron: "23 1 * * *"
   push:
     branches: [main]
-    paths: ["scripts/documenti-prova.ts", "scripts/verifica-dxf2000.py", "src/calcoli/prova/**", ".github/workflows/documenti-prova.yml"]
+    paths: ["scripts/documenti-prova.ts", "scripts/verifica-dxf2000.py", "public/istruzioni/prova/**", "src/calcoli/prova/**", ".github/workflows/documenti-prova.yml"]
 
 jobs:
   documenti:
@@ -41,13 +41,9 @@ jobs:
           grep -q "EOF" documenti-prova/08-Tavola-LPS.dxf
           python3 -m pip install --quiet ezdxf
           python3 scripts/verifica-dxf2000.py documenti-prova/08c-Tavola-LPS-2000.dxf
-          python3 scripts/verifica-dxf2000.py documenti-prova/pacchetto-prova/CRM-123_LPS_2000.dxf documenti-prova/pacchetto-prova/CRM-123_LPS.dxf
-          # le tavole del pacchetto di prova pubblicato devono essere quelle generate adesso
-          cmp documenti-prova/pacchetto-prova/CRM-123_LPS.dxf public/istruzioni/prova/CRM-123_LPS.dxf && echo "DXF di prova: uguale a quello pubblicato" || echo "::warning::Il DXF di prova pubblicato e' diverso da quello generato adesso"
+          # il progetto di prova delle istruzioni: il DXF 2000 pubblicato ha le stesse entità del DXF normale
+          python3 scripts/verifica-dxf2000.py public/istruzioni/prova/CRM-123_LPS_2000.dxf public/istruzioni/prova/CRM-123_LPS.dxf
           echo "File controllati: $n"; cat documenti-prova/LEGGIMI.txt
-      - name: TEMP pacchetto nel registro
-        run: |
-          cd documenti-prova/pacchetto-prova && tar -cJf - . | base64 -w 200 | sed 's/^/PACB64:/'
       - uses: actions/upload-artifact@v4
         with:
           name: documenti-prova

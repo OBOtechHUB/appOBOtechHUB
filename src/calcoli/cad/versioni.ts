@@ -23,6 +23,7 @@ export const FILE_ISTRUZIONI: { file: string; zip: string; titolo: string }[] = 
   { file: "istruzioni/Progettazione LPS - Istruzioni AutoCAD e ZWCAD.pdf", zip: "2 - Istruzioni AutoCAD e ZWCAD/Progettazione LPS - Istruzioni AutoCAD e ZWCAD.pdf", titolo: "Istruzioni AutoCAD e ZWCAD (PDF)" },
   { file: "istruzioni/Progettazione LPS - Istruzioni AutoCAD e ZWCAD.docx", zip: "2 - Istruzioni AutoCAD e ZWCAD/Progettazione LPS - Istruzioni AutoCAD e ZWCAD.docx", titolo: "Istruzioni AutoCAD e ZWCAD (Word)" },
   { file: "istruzioni/prova/CRM-123_LPS.dxf", zip: "3 - File per AutoCAD e ZWCAD/Progetto di prova CRM-123_LPS/CRM-123_LPS.dxf", titolo: "" },
+  { file: "istruzioni/prova/CRM-123_LPS_2000.dxf", zip: "3 - File per AutoCAD e ZWCAD/Progetto di prova CRM-123_LPS/CRM-123_LPS_2000.dxf", titolo: "" },
   { file: "istruzioni/prova/CRM-123_LPS.lpsdati", zip: "3 - File per AutoCAD e ZWCAD/Progetto di prova CRM-123_LPS/CRM-123_LPS.lpsdati", titolo: "" },
   { file: "istruzioni/prova/CRM-123_LPS_tavole.pdf", zip: "3 - File per AutoCAD e ZWCAD/Progetto di prova CRM-123_LPS/CRM-123_LPS_tavole.pdf", titolo: "" },
 ];
@@ -36,6 +37,8 @@ export function leggimiPacchetto(): string {
     "1 - Istruzioni d'uso LPS          guida all'app (PDF e Word)",
     "2 - Istruzioni AutoCAD e ZWCAD    guida al pacchetto CAD e ai comandi di LPS.lsp (PDF e Word)",
     "3 - File per AutoCAD e ZWCAD      LPS.lsp aggiornato e un progetto di prova da provare subito",
+    "                                  (tavole in DXF normale e in DXF 2000: per provare il DXF 2000 apri CRM-123_LPS_2000.dxf",
+    "                                  e trascina LPS.lsp, oppure usa LPS-IMPORTA e rispondi 2000; comando LPS-TAVOLE per fissare la scelta)",
     "",
     "AGGIORNAMENTO",
     "  Sostituisci il vecchio LPS.lsp con questo, anche nel \"Gruppo di avvio\" (Startup Suite) di APPLOAD.",
