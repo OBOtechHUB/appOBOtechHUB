@@ -16,18 +16,18 @@ export interface VoceMenu {
   etichetta: string;
   icona: IconaMenu;
   /** pagina dell'app (TanStack Router) */
-  to?: string;
+  to?: string | undefined;
   /** indirizzo esterno o ancora (#scheda) */
-  href?: string;
-  azione?: () => void;
-  titolo?: string;
-  badge?: number | string;
-  dettaglio?: string;
+  href?: string | undefined;
+  azione?: (() => void) | undefined;
+  titolo?: string | undefined;
+  badge?: number | string | undefined;
+  dettaglio?: string | undefined;
   /** voce attiva decisa dall'app (altrimenti: pagina uguale a «to») */
-  attiva?: boolean;
-  disabilitata?: boolean;
+  attiva?: boolean | undefined;
+  disabilitata?: boolean | undefined;
   /** non chiudere il menu da telefono dopo il clic (es. Tema, Testo) */
-  resta?: boolean;
+  resta?: boolean | undefined;
 }
 export interface GruppoMenu { id: string; titolo: string; icona: IconaMenu; voci: VoceMenu[] }
 
