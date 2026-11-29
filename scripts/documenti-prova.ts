@@ -78,6 +78,12 @@ if (modCad) {
   writeFileSync(`${out}/08-Tavola-LPS.dxf`, new Uint8Array(await cad.dxf.arrayBuffer()));
   writeFileSync(`${out}/08b-Tavole-LPS.pdf`, new Uint8Array(await cad.pdf.arrayBuffer()));
   writeFileSync(`${out}/08c-Tavola-LPS-2000.dxf`, new Uint8Array(await cad.dxf2000.arrayBuffer()));
+  // tavole del pacchetto di prova delle istruzioni (senza modello 3D: lo disegna LPS.lsp), nei due formati
+  const pac = modCad.generaCAD(s, { codice: e.codice ?? "", nome: e.edificio.nomeProgetto, comune: e.edificio.comune }, {}, { senzaModello3D: true });
+  mkdirSync(`${out}/pacchetto-prova`, { recursive: true });
+  writeFileSync(`${out}/pacchetto-prova/CRM-123_LPS.dxf`, new Uint8Array(await pac.dxf.arrayBuffer()));
+  writeFileSync(`${out}/pacchetto-prova/CRM-123_LPS_2000.dxf`, new Uint8Array(await pac.dxf2000.arrayBuffer()));
+  writeFileSync(`${out}/pacchetto-prova/origine.txt`, pac.origine3D.join(" "));
   report.push(`Tavole CAD: DXF con ${cad.fogli.length} tavole (${cad.fogli.map((f) => f.tav).join(", ")}) e modello 3D; PDF vettoriale delle stesse tavole`);
 }
 

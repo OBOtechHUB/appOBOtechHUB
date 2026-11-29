@@ -26,12 +26,14 @@
 ;;;   LPS-ESTRAI     CSV per Excel con tutti i componenti (codice, tipo, quantita', layer, posizione in metri)
 ;;;   LPS-CONTROLLA  controllo del disegno: senza codice, fuori dai layer LPS, doppioni, blocchi OBO mancanti
 ;;;   LPS-CERCA      trova, seleziona e inquadra i componenti con un codice o un tipo
+;;;   LPS-TAVOLE     sceglie quali tavole 2D inserire con LPS-IMPORTA e LPS-AUTO: DXF normale (R12) o DXF 2000
+;;;                  (spessori di linea, lettere accentate); la scelta resta salvata. Fisso: (setq *LPS-TAVOLE* "2000")
 ;;;
 ;;; Il file .lpsdati ha un record LISP per riga, con coordinate in metri:
 ;;; il comando converte nelle unita' del disegno (INSUNITS).
 ;;; ==========================================================================
 
-(setq *LPS-VERSIONE* "3.7")
+(setq *LPS-VERSIONE* "3.8")
 ;; pagina dell'app con l'ultima versione di LPS.lsp, le istruzioni e il pacchetto da scaricare
 (setq *LPS-SITO* "https://obotechhub.github.io/appOBOtechHUB/download-cad")
 
@@ -693,6 +695,7 @@
     ("LPS-ESTRAI" "CSV per Excel di tutti i componenti con posizione" "estrai excel csv dati componenti posizioni esporta")
     ("LPS-CONTROLLA" "controllo del disegno (senza codice, doppioni, layer, blocchi)" "controlla controllo verifica errori doppioni audit")
     ("LPS-CERCA" "trova e inquadra i componenti con un codice o un tipo" "cerca trova seleziona zoom codice")
+    ("LPS-TAVOLE" "tavole 2D da inserire: DXF normale o DXF 2000" "tavole dxf 2000 normale r12 spessori accenti formato")
     ("LPS-TABELLA" "inserisce la distinta come tabella nel disegno" "tabella distinta disegno")
     ("LPS-SEPARAZIONE" "distanza di separazione tra due punti (s = ki kc / km l)" "separazione distanza sicurezza ki kc km")
     ("LPS-PENETRAZIONE" "penetrazione della sfera tra due punti (prospetti e sezioni)" "penetrazione sfera freccia aste")
@@ -819,7 +822,7 @@
 ;; disegno completo come LPS-AUTO: modello, legenda e particolari, distinta (tabella e CSV), squadratura e testalino
 (defun lps:costruisci (file auto / e0 tab tav)
   ;; prima volta in un disegno vuoto: si portano dentro anche le tavole 2D del pacchetto (testalino, cartiglio, legenda)
-  (setq tav (lps:inserisci-tavole file))
+  (setq tav (lps:inserisci-tavole file (not auto)))
   (setq e0 (entlast))
   (if (lps:importa file (or auto tav))
     (progn
@@ -833,23 +836,66 @@
 ;; T se nel disegno ci sono gia' le tavole 2D (testalino sul layer LPS-CART)
 (defun lps:ha-tavole () (if (and (tblsearch "LAYER" "LPS-CART") (ssget "_X" '((8 . "LPS-CART")))) T nil))
 
-;; tavole 2D del pacchetto CAD: <nome>.dxf accanto al .lpsdati, inserito a 0,0,0 ed esploso (stesse coordinate del sito).
 ;; Restituisce T se inserite. Se il CAD non accetta il DXF come blocco, avvisa di aprire il DXF.
-(defun lps:inserisci-tavole (file / dxf doc ms ref)
-  (setq dxf (strcat (vl-filename-directory file) "\\" (vl-filename-base file) ".dxf"))
+;; quali tavole 2D inserire: "NORMALE" (DXF R12), "2000" (DXF 2000) oppure nil = si chiede quando ci sono tutti e due.
+;; La scelta fatta con LPS-TAVOLE resta salvata nel CAD (LPS_TAVOLE).
+(if (not (boundp '*LPS-TAVOLE*)) (setq *LPS-TAVOLE* nil))
+(defun lps:tavole-scelta (/ o)
+  (cond
+    ((and *LPS-TAVOLE* (= (type *LPS-TAVOLE*) 'STR) (member (strcase *LPS-TAVOLE*) '("2000" "NORMALE"))) (strcase *LPS-TAVOLE*))
+    ((and (setq o (vl-catch-all-apply 'getenv (list "LPS_TAVOLE"))) (not (vl-catch-all-error-p o)) (= (type o) 'STR)
+          (member (strcase o) '("2000" "NORMALE")))
+     (strcase o))
+    (T nil)))
+
+;; comando LPS-TAVOLE: DXF normale, DXF 2000 oppure chiedere ogni volta
+(defun c:LPS-TAVOLE (/ ora r)
+  (setq ora (lps:tavole-scelta))
+  (lps:msg (strcat "Tavole 2D inserite da LPS-IMPORTA e LPS-AUTO: adesso "
+                   (cond ((= ora "2000") "DXF 2000 (<nome>_2000.dxf)") ((= ora "NORMALE") "DXF normale (<nome>.dxf)") (T "si chiede ogni volta")) "."))
+  (lps:msg "  Normale = DXF R12, si apre ovunque.  2000 = spessori di linea e lettere accentate.")
+  (initget "Normale 2000 Chiedi")
+  (setq r (getkword "\nTavole da usare [Normale/2000/Chiedi] <non cambiare>: "))
+  (cond
+    ((= r "Normale") (setq *LPS-TAVOLE* "NORMALE") (vl-catch-all-apply 'setenv (list "LPS_TAVOLE" "NORMALE")) (lps:msg "Da ora: DXF normale."))
+    ((= r "2000") (setq *LPS-TAVOLE* "2000") (vl-catch-all-apply 'setenv (list "LPS_TAVOLE" "2000")) (lps:msg "Da ora: DXF 2000. Se manca nella cartella si usa il DXF normale."))
+    ((= r "Chiedi") (setq *LPS-TAVOLE* nil) (vl-catch-all-apply 'setenv (list "LPS_TAVOLE" "CHIEDI")) (lps:msg "Da ora LPS-IMPORTA chiede ogni volta (LPS-AUTO usa il DXF normale).")))
+  (princ))
+
+;; tavole 2D del pacchetto CAD accanto al .lpsdati: <nome>.dxf (R12) oppure <nome>_2000.dxf (DXF 2000),
+;; inserite a 0,0,0 ed esplose (stesse coordinate del sito). chiedi = T: se ci sono tutti e due e non c'e' una scelta, si chiede.
+(defun lps:inserisci-tavole (file chiedi / base dxf12 dxf20 dxf scelta r doc ms ref nome)
+  (setq base (strcat (vl-filename-directory file) "\\" (vl-filename-base file))
+        dxf12 (findfile (strcat base ".dxf")) dxf20 (findfile (strcat base "_2000.dxf")))
   (cond
     ((lps:ha-tavole) nil)
-    ((not (findfile dxf))
+    ((and (not dxf12) (not dxf20))
      (lps:msg "Tavole 2D non trovate accanto al .lpsdati: disegno solo il modello 3D (per le tavole apri il DXF del pacchetto CAD).") nil)
     (T
+     (setq scelta (lps:tavole-scelta))
+     (if (and (not scelta) chiedi dxf12 dxf20)
+       (progn
+         (initget "Normale 2000")
+         (setq r (getkword "\nTavole 2D da inserire [Normale/2000] <Normale>: "))
+         (setq scelta (if (= r "2000") "2000" "NORMALE"))
+         (lps:msg "(Per non sentirselo chiedere ogni volta: comando LPS-TAVOLE.)")))
+     (setq dxf (cond ((and (= scelta "2000") dxf20) dxf20) (dxf12 dxf12) (T dxf20)))
+     (if (and (= scelta "2000") (not dxf20)) (lps:msg "DXF 2000 non trovato nella cartella: uso il DXF normale."))
+     (setq nome (strcat (vl-filename-base dxf) ".dxf"))
      (setq doc (vla-get-ActiveDocument (vlax-get-acad-object)) ms (vla-get-ModelSpace doc)
            ref (vl-catch-all-apply 'vla-InsertBlock (list ms (vlax-3d-point '(0.0 0.0 0.0)) dxf 1.0 1.0 1.0 0.0)))
+     ;; il DXF 2000 non entra come blocco: si riprova con quello normale prima di rinunciare
+     (if (and (vl-catch-all-error-p ref) dxf20 (= dxf dxf20) dxf12)
+       (progn
+         (lps:msg (strcat "Questo CAD non inserisce " nome " come blocco: provo con il DXF normale. (Il DXF 2000 si puo' sempre aprire direttamente e poi lanciare LPS-AUTO.)"))
+         (setq dxf dxf12 nome (strcat (vl-filename-base dxf) ".dxf")
+               ref (vl-catch-all-apply 'vla-InsertBlock (list ms (vlax-3d-point '(0.0 0.0 0.0)) dxf 1.0 1.0 1.0 0.0)))))
      (if (vl-catch-all-error-p ref)
-       (progn (lps:msg (strcat "Questo CAD non inserisce il DXF come blocco: apri " (vl-filename-base file) ".dxf e lancia LPS-AUTO per avere anche le tavole 2D.")) nil)
+       (progn (lps:msg (strcat "Questo CAD non inserisce il DXF come blocco: apri " nome " e lancia LPS-AUTO per avere anche le tavole 2D.")) nil)
        (progn
          (vl-catch-all-apply 'vla-Explode (list ref))
          (vl-catch-all-apply 'vla-Delete (list ref))
-         (lps:msg (strcat "Tavole 2D inserite da " (vl-filename-base file) ".dxf (testalino, cartiglio, legenda, particolari)."))
+         (lps:msg (strcat "Tavole 2D inserite da " nome " (testalino, cartiglio, legenda, particolari)."))
          T)))))
 
 ;; salva il disegno come DWG accanto al .lpsdati (stesso nome), senza sovrascrivere: poi LPS-AUTO lo ritrova

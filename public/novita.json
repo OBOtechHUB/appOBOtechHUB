@@ -2,6 +2,23 @@
   "nota": "Registro degli aggiornamenti di Progettazione LPS. Una voce per aggiornamento, la più recente per prima (app: lps). Viene mostrato nella barra \"Aggiorna app\", nel riquadro Novità e nella pagina Novità di OBO Hub. Le novità solo grafiche (animazioni, sigle, aspetto) non si mostrano: restano conservate in 'grafica_non_mostrata'.",
   "aggiornamenti": [
     {
+      "id": "2026-11-29-lps-85",
+      "data": "2026-11-29",
+      "app": "lps",
+      "titolo": "DXF 2000 in ZWCAD e AutoCAD: LPS.lsp 3.8 e istruzioni aggiornate",
+      "voci": [
+        "LPS.lsp 3.8: nuovo comando LPS-TAVOLE per scegliere quali tavole inserire, DXF normale o DXF 2000; LPS-IMPORTA lo chiede quando nella cartella ci sono tutti e due",
+        "Il DXF 2000 si può anche aprire direttamente al posto del DXF normale e poi trascinare LPS.lsp",
+        "Istruzioni Rev. F: nuovo paragrafo «Usare il DXF 2000» e le ultime funzioni dell'app. Scarica il pacchetto aggiornato da «Istruzioni e download»"
+      ],
+      "titolo_en": "DXF 2000 in ZWCAD and AutoCAD: LPS.lsp 3.8 and updated instructions",
+      "voci_en": [
+        "LPS.lsp 3.8: new LPS-TAVOLE command to choose which sheets to insert, standard DXF or DXF 2000; LPS-IMPORTA asks when both are in the folder",
+        "The DXF 2000 can also be opened directly instead of the standard DXF, then drag LPS.lsp into it",
+        "Instructions Rev. F: new paragraph «Using the DXF 2000» and the latest app features. Download the updated package from «Instructions and downloads»"
+      ]
+    },
+    {
       "id": "2026-11-29-lps-84",
       "data": "2026-11-29",
       "app": "lps",
