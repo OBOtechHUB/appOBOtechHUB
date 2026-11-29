@@ -22,6 +22,8 @@ import { ACCESSORI_ISCON, ISCON, VERSIONI_PROPOSTE, lunghezzaMassima, verificaIs
 import type { Livello } from "@/calcoli/calate/separazione";
 import { NOMI_STRUTTURA, confrontoCalate, cosaMigliora, scendiConPiuCavi, type StrutturaSostegno } from "@/calcoli/calate/isconAltezza";
 import { NastroSchede } from "@/components/NastroSchede";
+import { Numero } from "@/components/Numero";
+import { useElencoAnimato } from "@/lib/animazioni";
 import { SchemaCalateAltezza } from "@/components/antenne/SchemaCalateAltezza";
 import { svgParticolareAsta } from "@/calcoli/antenne/astaIscon";
 
@@ -38,6 +40,7 @@ export function AntennePage() {
     <Campo etichetta={etichetta}><CampoNumero className={inputCls} valore={d[k] as number} min={min} onValore={(v) => { if (v != null) set({ [k]: v } as Partial<DatiAntenne>); }} /></Campo>;
   const auto = d.calateAuto !== false;
   const apparecchi = d.apparecchi ?? [];
+  const elencoApparecchi = useElencoAnimato<HTMLDivElement>();
   const cambiaApp = (id: string, q: Partial<(typeof apparecchi)[number]>) => set({ apparecchi: apparecchi.map((a) => (a.id === id ? { ...a, ...q } : a)) });
   const P = calcolaProgettoAntenne(d), { r, ca, apparatoBasso, lAuto, lUsata } = P;
   const confronto = confrontoCalate(P.datiCalate);
@@ -56,8 +59,8 @@ export function AntennePage() {
   }
   // in basso, sempre visibile: la soluzione delle calate
   const esito = ca.fattibile && ca.versione
-    ? <><b>{ca.n} {ca.n === 1 ? "calata" : "calate"} {ISCON[ca.versione].nome.replace("isCon ", "")}</b> · cavo {f(ca.l + 0.5, 1)} m{r.protette ? "" : " · antenne esposte"}</>
-    : <><b className="text-[#b3261e]">Non isolabile</b> · servono {f(ca.l, 1)} m, massimo {f(ca.lMassimaPossibile, 1)} m</>;
+    ? <><b><Numero valore={ca.n} /> {ca.n === 1 ? "calata" : "calate"} {ISCON[ca.versione].nome.replace("isCon ", "")}</b> · cavo <Numero valore={ca.l + 0.5} decimali={1} /> m{r.protette ? "" : " · antenne esposte"}</>
+    : <><b className="text-[#b3261e]">Non isolabile</b> · servono <Numero valore={ca.l} decimali={1} /> m, massimo <Numero valore={ca.lMassimaPossibile} decimali={1} /> m</>;
   const ok = (b: boolean) => (b ? "border-[#1d7a45] bg-[#e3f4ea] text-[#14532d] dark:bg-[#15291d] dark:text-[#a7e3bd]" : "border-[#b3261e] bg-[#fdecea] text-[#7a1f16] dark:bg-[#3a1715] dark:text-[#f5b4ad]");
 
   return <>
@@ -80,7 +83,7 @@ export function AntennePage() {
         <div className="mt-4 rounded-lg border bg-card p-3" aria-label="Apparecchiature da proteggere">
           <h3 className="font-semibold">Apparecchiature da proteggere sul palo</h3>
           <p className="mt-1 text-xs text-muted-foreground">Antenne, parabole, RRU, armadi, telecamere…: quota della base dal {d.tipo === "tetto" ? "piano del tetto" : "terreno"} e altezza che occupano. L'app le disegna nello schema del passo 2 e dice se restano isolate dalla corrente di fulmine. Se non indichi nulla vale «Antenna più bassa da isolare» del passo 2.</p>
-          {apparecchi.length > 0 && <div className="mt-2 space-y-2">{apparecchi.map((a, i) => <div key={a.id} className="grid grid-cols-2 items-end gap-2 sm:grid-cols-[1fr_8rem_8rem_auto]">
+          {apparecchi.length > 0 && <div className="mt-2 space-y-2" ref={elencoApparecchi}>{apparecchi.map((a, i) => <div key={a.id} className="grid grid-cols-2 items-end gap-2 sm:grid-cols-[1fr_8rem_8rem_auto]">
             <div className="col-span-2 sm:col-span-1"><Campo etichetta="Apparecchiatura"><input className={inputCls} maxLength={120} value={a.nome} placeholder={`apparecchio ${i + 1}`} onChange={(e) => cambiaApp(a.id, { nome: e.target.value })} /></Campo></div>
             <Campo etichetta="Quota base (m)"><CampoNumero className={inputCls} valore={a.quota} onValore={(v) => { if (v != null) cambiaApp(a.id, { quota: v }); }} /></Campo>
             <Campo etichetta="Altezza (m)"><CampoNumero className={inputCls} valore={a.altezza} onValore={(v) => { if (v != null) cambiaApp(a.id, { altezza: v }); }} /></Campo>

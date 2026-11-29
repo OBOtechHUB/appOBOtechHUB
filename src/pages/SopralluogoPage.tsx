@@ -15,6 +15,7 @@ import { useDatiEdificio } from "@/lib/progettoStore";
 import { caricaSnapshot, impostaAttivo, snapshot, aggiornaEsteso, leggiAttivo, leggiEsteso, useAttivo, useEsteso, sopralluogoSchema, type Sopralluogo } from "@/lib/statoProgetto";
 import { PulsanteDetta, NoteVocali } from "@/components/sopralluogo/Voce";
 import { LeggiTestoFoto } from "@/components/sopralluogo/LeggiTesto";
+import { useElencoAnimato } from "@/lib/animazioni";
 import { fotoInCoda, percorsoFoto, riduciFoto, salvaFoto, scaricaFoto, sincronizzaFoto } from "@/lib/fotoSopralluogo";
 
 type Foto = Sopralluogo["foto"][number];
@@ -28,6 +29,7 @@ export function SopralluogoPage() {
   const so: Sopralluogo = { ...vuoto(), ...s.sopralluogo };
   const leggiSo = (): Sopralluogo => ({ ...vuoto(), ...leggiEsteso().sopralluogo });
   const setSo = (p: Partial<Sopralluogo>) => aggiornaEsteso({ sopralluogo: { ...leggiSo(), ...p } });
+  const elencoFoto = useElencoAnimato<HTMLUListElement>();
   const setFoto = (id: string, p: Partial<Foto>) => setSo({ foto: leggiSo().foto.map((x) => (x.id === id ? { ...x, ...p } : x)) });
   const [online, setOnline] = useState(typeof navigator === "undefined" ? true : navigator.onLine), [inCoda, setInCoda] = useState(0), [msg, setMsg] = useState(""), [occupato, setOccupato] = useState(false);
   const [anteprime, setAnteprime] = useState<Record<string, string>>({}), [filtro, setFiltro] = useState<Categoria | "tutte">("tutte"), [aperta, setAperta] = useState<string | null>(null);
@@ -94,7 +96,7 @@ export function SopralluogoPage() {
       {(["tutte", ...CATEGORIE.map(([v]) => v)] as (Categoria | "tutte")[]).map((c) => <Button key={c} type="button" size="sm" variant={filtro === c ? "default" : "outline"} aria-pressed={filtro === c} onClick={() => setFiltro(c)}>{c === "tutte" ? "Tutte" : CATEGORIE.find(([v]) => v === c)![1]} ({conta(c)})</Button>)}
     </div>}
 
-    <ul className="grid gap-3 sm:grid-cols-2">{vis.map((f) => <li key={f.id} className="overflow-hidden rounded-lg border bg-card">
+    <ul className="grid gap-3 sm:grid-cols-2" ref={elencoFoto}>{vis.map((f) => <li key={f.id} className="overflow-hidden rounded-lg border bg-card">
       <button type="button" className="block w-full" onClick={() => setAperta(aperta === f.id ? null : f.id)} aria-expanded={aperta === f.id} aria-label={`Foto ${f.didascalia || ""}: apri i dettagli`}>
         {anteprime[f.percorso] ? <img src={anteprime[f.percorso]} alt={f.didascalia || "Foto del sopralluogo"} className="aspect-[4/3] w-full object-cover" /> : <div className="flex aspect-[4/3] items-center justify-center bg-muted text-sm text-muted-foreground">Foto</div>}
       </button>
@@ -136,6 +138,7 @@ export function SopralluogoPage() {
 /** Nessun progetto aperto (es. progetto creato su un altro dispositivo, app riaperta): si sceglie qui, senza passare da Progetti. */
 function ScegliProgetto() {
   const accesso = useAccesso(), visitatore = !!accesso.profilo?.visitatore;
+  const elencoProgetti = useElencoAnimato<HTMLUListElement>();
   const [lista, setLista] = useState<{ id: string; codice: string; nome: string; comune: string; data_modifica: string; condiviso?: string }[] | null>(null), [errore, setErrore] = useState(""), [busy, setBusy] = useState(false);
   useEffect(() => { if (visitatore) return; Promise.all([elencaProgetti({ data: { pagina: 0 } }), progettiCondivisi()]).then(([r, c]) => { const miei = new Set(r.righe.map((x) => x.id)); setLista([...r.righe, ...c.filter((x) => !miei.has(x.id)).map((x) => ({ ...x, condiviso: x.proprietario_nome || x.proprietario_email }))]); }).catch((e: unknown) => setErrore(e instanceof Error ? e.message : "Progetti non letti.")); }, [visitatore]);
   async function apri(id: string) {
@@ -149,7 +152,7 @@ function ScegliProgetto() {
       <p className="mt-4 text-muted-foreground">Scegli il progetto a cui collegare il sopralluogo: foto, note e vocali si salvano in quel progetto.</p>
       {errore && <p role="alert" className="mt-3 text-destructive">{errore}</p>}
       {lista === null && !errore ? <p className="mt-4 text-sm text-muted-foreground">Carico i progetti…</p> : lista && !lista.length ? <p className="mt-4">Non hai ancora progetti: <Link to="/progetti" className="text-primary underline">creane uno in Progetti</Link>.</p> :
-        <ul className="mt-4 divide-y rounded-lg border">{(lista ?? []).map((p) => <li key={p.id} className="flex flex-wrap items-center justify-between gap-3 p-3">
+        <ul className="mt-4 divide-y rounded-lg border" ref={elencoProgetti}>{(lista ?? []).map((p) => <li key={p.id} className="flex flex-wrap items-center justify-between gap-3 p-3">
           <span><b>{p.codice ? `${p.codice} · ` : ""}{p.nome}</b><span className="block text-xs text-muted-foreground">{p.condiviso ? `Condiviso da ${p.condiviso} · ` : ""}{p.comune || "Comune non indicato"} · modificato il {new Date(p.data_modifica).toLocaleDateString("it-IT")}</span></span>
           <Button disabled={busy} onClick={() => void apri(p.id)}><FolderOpen />Collega il sopralluogo</Button></li>)}</ul>}
       <p className="mt-3 text-sm"><Link to="/progetti" className="text-primary underline">Tutti i progetti</Link></p>
