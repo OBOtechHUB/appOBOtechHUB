@@ -140,7 +140,7 @@ export function VentoPage() {
                 </tr>))}</tbody>
             </table>
           </div>
-          {progetto.computo.length > 0 && <p className="mt-2 text-sm">Zavorre: {progetto.computo.map((c) => `${c.quantita} × ${c.codice}`).join(" · ")} — {progetto.blocchiTotali * 16} kg di blocchi.</p>}
+          {progetto.computo.length > 0 && <p className="mt-2 text-sm">Zavorre: <TestoCodici testo={progetto.computo.map((c) => `${c.quantita} × ${c.codice}`).join(" · ")} /> — {progetto.blocchiTotali * 16} kg di blocchi.</p>}
           {progetto.datiMancanti.length > 0 && <p className="mt-1 text-xs text-amber-700">Dati da completare: {progetto.datiMancanti.join("; ")}.</p>}
         </>}
       </section>
@@ -168,7 +168,7 @@ export function VentoPage() {
               <tbody>{ASTE.sostegni.flatMap((so) => proveBlocchi(so, P).map((x) => (
                 <tr key={`${so.id}-${x.basi}-${x.perBase}`} className={`border-b ${x.ok ? "bg-green-50 dark:bg-green-950/30" : ""}`}>
                   <td className="p-1">{so.nome}</td><td className="p-1 text-right">{x.basi}{x.leva !== 1 ? ` (leva ${f(x.leva)})` : ""}</td><td className="p-1 text-right">{x.perBase}</td><td className="p-1 text-right">{x.totali} = {x.zavorra} kg</td>
-                  <td className="p-1 text-right">{f(x.MEd)} / {f(x.MRd)}</td><td className="p-1 text-right">{f(x.HEd)} / {f(x.HRd)}</td><td className="p-1">{x.barra ?? "–"}</td><td className="p-1"><Esito ok={x.ok} /></td>
+                  <td className="p-1 text-right">{f(x.MEd)} / {f(x.MRd)}</td><td className="p-1 text-right">{f(x.HEd)} / {f(x.HRd)}</td><td className="p-1"><TestoCodici testo={x.barra ?? "–"} /></td><td className="p-1"><Esito ok={x.ok} /></td>
                 </tr>)))}</tbody>
             </table>
           </div>

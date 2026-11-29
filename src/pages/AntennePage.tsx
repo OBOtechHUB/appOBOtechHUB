@@ -169,7 +169,7 @@ export function AntennePage() {
               {ca.fattibile && ca.versione && ca.quotaPAE != null ? <>
                 <p className="text-lg font-semibold">{ca.n} {ca.n === 1 ? "calata isolata" : "calate isolate"} {ISCON[ca.versione].nome} dalla punta ({f(r.asta, 1)} m) al collegamento sul palo a {f(ca.quotaPAE, 2)} m</p>
                 <p className="mt-1 text-sm">l = {f(ca.l, 2)} m ≤ l massima {f(ca.lMax, 1)} m · s = {f(ca.ki, 2)} · {f(ca.kc, 2)} · {f(ca.l, 1)} = <strong>{f(ca.s, 3)} m</strong> ≤ {f(ISCON[ca.versione].sAria)} m · zona x {f(ca.zonaX)} m{ca.passoIntermedi ? ` · livelli intermedi ogni ${f(ca.passoIntermedi, 1)} m al massimo` : ""}</p>
-                <p className="mt-1 text-sm"><strong>Collegamenti del conduttore al palo: {ca.collegamentiTotali}</strong> – {ca.collegamentiPAE} a {f(ca.quotaPAE, 2)} m (uno per calata, fine del cavo){ca.zonaX > 0 ? `, ognuno con il terminale PAE 5408036 sulla guaina ${f(ca.zonaX, 2)} m più in alto` : ""}{ca.livelliIntermedi ? ` + ${ca.livelliIntermedi} ${ca.livelliIntermedi === 1 ? "livello intermedio" : "livelli intermedi"} × ${ca.n}` : ""}, poi il collegamento a terra alla base.</p>
+                <p className="mt-1 text-sm"><strong>Collegamenti del conduttore al palo: {ca.collegamentiTotali}</strong> – {ca.collegamentiPAE} a {f(ca.quotaPAE, 2)} m (uno per calata, fine del cavo){ca.zonaX > 0 ? <>, ognuno con il terminale PAE <CodiceObo codice="5408036" piccolo /> sulla guaina {f(ca.zonaX, 2)} m più in alto</> : ""}{ca.livelliIntermedi ? ` + ${ca.livelliIntermedi} ${ca.livelliIntermedi === 1 ? "livello intermedio" : "livelli intermedi"} × ${ca.n}` : ""}, poi il collegamento a terra alla base.</p>
                 {!lAuto && Math.abs(ca.l - d.lunghezzaCalata) > 0.05 && <Button size="sm" variant="outline" className="mt-2" onClick={() => set({ lAuto: true })}>Usa l = {f(ca.l, 2)} m nella verifica del passo 3</Button>}
               </> : <p className="text-lg font-semibold">Non si può isolare tutto con l'isCon</p>}
               {ca.avvisi.map((a, i) => <p key={i} className="mt-1 text-sm"><TestoCodici testo={a} /></p>)}
@@ -187,7 +187,7 @@ export function AntennePage() {
           <div className="mt-2 grid gap-4 md:grid-cols-[minmax(0,340px)_1fr]">
             <img src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgParticolareAsta(P.asta))}`} alt="Particolare dell'asta con piastra di contatto, supporti, fascetta e fascetta di terra" className="w-full max-w-[340px] rounded-md border bg-white" />
             <div className="text-sm">
-              {P.asta.setApplicabile && <p className="font-semibold">Asta da {P.asta.lunghezza} m · set HM SET 5408090{P.asta.estensioni ? " + estensione HM ERW 5408094" : ""} · {P.asta.supporti} supporti · {P.asta.fascetteTerra} {P.asta.fascetteTerra === 1 ? "fascetta" : "fascette"} di terra 927 2 6-K</p>}
+              {P.asta.setApplicabile && <p className="font-semibold">Asta da {P.asta.lunghezza} m · set HM SET <CodiceObo codice="5408090" piccolo />{P.asta.estensioni ? <> + estensione HM ERW <CodiceObo codice="5408094" piccolo /></> : ""} · {P.asta.supporti} supporti · {P.asta.fascetteTerra} {P.asta.fascetteTerra === 1 ? "fascetta" : "fascette"} di terra 927 2 6-K</p>}
               <ul className="mt-1 list-disc space-y-1 pl-5">{P.asta.note.map((n, i) => <li key={i}><TestoCodici testo={n} /></li>)}</ul>
               <p className="mt-2 text-xs text-muted-foreground">Dalle istruzioni di montaggio OBO del set isCon HM SET <CodiceObo codice="5408090" piccolo /> e del set di estensione HM ERW <CodiceObo codice="5408094" piccolo />. I materiali sono già nella tabella sopra e nel computo.</p>
             </div>
@@ -205,7 +205,7 @@ export function AntennePage() {
         <div className={`mt-4 rounded-lg border-l-4 p-4 ${ok(!!sol?.versione)}`} role="status">
           {sol?.versione ? <>
             <p className="text-lg font-semibold">Soluzione: {sol.n} {sol.n === 1 ? "calata isolata" : "calate isolate"} {ISCON[sol.versione].nome}</p>
-            <p className="mt-1 text-sm">s = {f(r.ki, 2)} · {f(sol.kc, 2)} · {f(lUsata, 1)} = <strong>{f(sol.s, 3)} m</strong> in aria ≤ {f(ISCON[sol.versione].sAria)} m (distanza equivalente) · l massima con questa scelta {f(sol.lMax ?? NaN, 1)} m · codice {ISCON[sol.versione].codici.map((c) => c.codice).join(" / ")}</p>
+            <p className="mt-1 text-sm">s = {f(r.ki, 2)} · {f(sol.kc, 2)} · {f(lUsata, 1)} = <strong>{f(sol.s, 3)} m</strong> in aria ≤ {f(ISCON[sol.versione].sAria)} m (distanza equivalente) · l massima con questa scelta {f(sol.lMax ?? NaN, 1)} m · <TestoCodici testo={ISCON[sol.versione].codici.map((c) => c.codice).join(" / ")} /></p>
           </> : <>
             <p className="text-lg font-semibold">Con l = {f(lUsata, 1)} m nessun isCon basta{auto ? " neanche con 4 calate" : ` con ${r.nCalate} calate`}</p>
             <p className="mt-1 text-sm">La l massima è <strong>{f(r.soluzione.lMassima, 1)} m</strong> ({ISCON[r.soluzione.versioneLMassima].nome}{auto ? ", 4 calate" : ""}). Porta il collegamento equipotenziale più in alto{r.soluzione.quotaCollegamentoMinima != null ? <> (almeno a <strong>{f(r.soluzione.quotaCollegamentoMinima, 1)} m</strong> da {d.tipo === "tetto" ? "tetto" : "terra"}, sul palo metallico collegato a terra, sotto l'antenna più bassa)</> : null}: così l si accorcia e basta un isCon.</p>

@@ -3,6 +3,7 @@
  * distanza di separazione con la ripartizione reale della corrente (potenziali ai nodi).
  */
 import { useMemo, useState } from "react";
+import { CodiceObo, TestoCodici } from "@/components/prodotti/CodiceObo";
 import { Cable, Copy, Link2, Trash2, X, Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Campo, inputCls } from "@/components/Campo";
@@ -40,7 +41,7 @@ export function PannelloSelezione({ conImpianto = true, onConImpianto, onSpostaC
   onAste: (a: Asta[]) => void; onConduttori: (c: Conduttore[]) => void; onPicchetti: (p: PicchettoMin[]) => void; onAggiungi: (a: Aggiunte, msg: string) => void; onChiudi: () => void;
 }) {
   if (!selezione) return null;
-  const testata = (t: string) => <div className="flex items-center justify-between"><h3 className="font-semibold">{t}</h3><Button size="icon" variant="ghost" aria-label="Chiudi" onClick={onChiudi}><X /></Button></div>;
+  const testata = (t: string) => <div className="flex items-center justify-between"><h3 className="font-semibold"><TestoCodici testo={t} /></h3><Button size="icon" variant="ghost" aria-label="Chiudi" onClick={onChiudi}><X /></Button></div>;
   if (selezione.tipo === "corpo") {
     const k = corpi.find((x) => x.id === selezione.id); if (!k) return null;
     const top = (k.quotaBase ?? 0) + Math.max(k.altezzaGronda, k.tipoTetto === "falde" ? k.altezzaColmo : 0);
@@ -76,7 +77,7 @@ export function PannelloSelezione({ conImpianto = true, onConImpianto, onSpostaC
     const alto = c.punti.reduce((m, q) => (q[2] > m[2] ? q : m), c.punti[0]!);
     return <section className="mt-3 rounded-lg border border-primary/50 bg-card p-4" aria-label="Conduttore selezionato">
       {testata(`Conduttore di ${c.tipo === "captazione" ? "captazione" : c.tipo === "calata" ? "calata" : "terra"} · ${f(lung(c.punti), 2)} m`)}
-      <p className="text-sm">{c.materiale} {c.sezione}{c.codiceOBO ? ` · ${c.codiceOBO}` : ""} · {c.punti.length} punti</p>
+      <p className="text-sm">{c.materiale} {c.sezione}{c.codiceOBO ? <> · <CodiceObo codice={c.codiceOBO} piccolo /></> : ""} · {c.punti.length} punti</p>
       <div className="mt-3 flex flex-wrap gap-2">
         {c.tipo === "captazione" && <Button variant="outline" onClick={() => onAggiungi(calataDaPunto(corpi, alto, cat, parete as never), "Calata aggiunta dal conduttore fino a terra.")}><Cable />Calata dal punto più alto</Button>}
         <Button variant="outline" onClick={() => { onConduttori(conduttori.filter((x) => x.id !== c.id)); onChiudi(); }}><Trash2 />Elimina</Button>
@@ -115,7 +116,7 @@ export function SezioneSeparazioneNodi({ aste, conduttori, corpi, lpl, cat, onAg
     <div className="mt-3 flex flex-wrap items-center gap-3"><Button onClick={calcola} disabled={!conduttori.length && !aste.length}><Zap />Calcola ai nodi</Button>
       <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={mostra} onChange={(e) => { setMostra(e.target.checked); if (r) vista(r, e.target.checked); }} />Mostra nel 3D (colori da verde a rosso e valori ai nodi)</label></div>
     {r && <div className="mt-4 space-y-3">
-      {r.avvisi.map((a) => <p key={a} className="border-l-4 border-accent pl-2 text-sm">{a}</p>)}
+      {r.avvisi.map((a) => <p key={a} className="border-l-4 border-accent pl-2 text-sm"><TestoCodici testo={a} /></p>)}
       {r.peggiore && <div className="rounded-lg border-l-4 border-primary bg-muted p-4" role="status">
         <p className="text-lg">s massima ai nodi: <strong>{f(r.peggiore.sAria, 3)} m in aria</strong> · {f(r.peggiore.sSolido, 3)} m nel solido (km {f(r.kmSolido, 1)}) · {r.nodi.length} nodi, {r.tratti.length} tratti</p>
         <p className="mt-1 text-sm">Metodo semplificato (kc = {f(kcSemplificato(calate || 1), 2)}, {calate} calate, l = {f(hMax, 1)} m): s = {f(sSempl, 3)} m{Number.isFinite(sSempl) && r.peggiore.sAria < sSempl ? ` → il calcolo ai nodi riduce s del ${Math.round((1 - r.peggiore.sAria / sSempl) * 100)} %.` : "."}</p>
