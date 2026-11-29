@@ -18,7 +18,7 @@ import { creaDocx } from "@/lib/docx";
 import { scarica } from "@/lib/esportazioni";
 import { bloccoImmagine } from "@/calcoli/relazione/relazioneTecnica";
 import { logoObo } from "@/components/progetto/RelazioneTecnica";
-import { CodiceObo } from "@/components/prodotti/CodiceObo";
+import { CodiceObo, TestoCodici } from "@/components/prodotti/CodiceObo";
 
 const f = (v: number, c = 2) => (Number.isFinite(v) ? v.toLocaleString("it-IT", { minimumFractionDigits: c, maximumFractionDigits: c }) : "—");
 const ok = "border-[#1d7a45] bg-[#e3f4ea] text-[#14532d]", ko = "border-[#b3261e] bg-[#fdecea] text-[#7a1f16]";
@@ -106,7 +106,7 @@ export function PaloPage() {
         </table></div>
       </section>
 
-      {r.avvisi.length > 0 && <section className={`mt-8 rounded-lg border-l-4 p-4 ${ko}`} aria-label="Avvisi"><ul className="list-disc space-y-1 pl-5 text-sm">{r.avvisi.map((a) => <li key={a}>{a}</li>)}</ul></section>}
+      {r.avvisi.length > 0 && <section className={`mt-8 rounded-lg border-l-4 p-4 ${ko}`} aria-label="Avvisi"><ul className="list-disc space-y-1 pl-5 text-sm">{r.avvisi.map((a) => <li key={a}><TestoCodici testo={a} /></li>)}</ul></section>}
 
       <section className="mt-10" aria-label="Materiali">
         <h2 className="text-[1.7rem] font-medium">4 · Materiali OBO</h2>

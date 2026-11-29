@@ -15,7 +15,7 @@ import { scarica } from "@/lib/esportazioni";
 import { NOME_METODO, verificaVentoProgetto } from "@/calcoli/vento/progetto";
 import { tipoAsta } from "@/calcoli/relazione/testiProgetto";
 import { infoArticoli, useCatalogoObo } from "@/lib/catalogoObo";
-import { CodiceObo } from "@/components/prodotti/CodiceObo";
+import { CodiceObo, TestoCodici } from "@/components/prodotti/CodiceObo";
 
 const f = (v: number | null | undefined, d = 2) => (v == null || !Number.isFinite(v) ? "–" : v.toLocaleString("it-IT", { minimumFractionDigits: d, maximumFractionDigits: d }));
 const Esito = ({ ok }: { ok: boolean }) => (ok ? <CheckCircle2 className="inline size-4 text-green-600" aria-label="verificato" /> : <XCircle className="inline size-4 text-red-600" aria-label="non verificato" />);
@@ -96,7 +96,7 @@ export function VentoPage() {
       <section className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="flex items-center gap-2 text-2xl font-bold"><Wind className="size-6 text-primary" />Vento e zavorre delle aste</h1>
-          <p className="text-sm text-muted-foreground">Carico del vento secondo NTC 2018 / EN 1991-1-4 e blocchi FangFix da 16 kg (art. 5403227) per ogni asta, su sostegno o a parete.</p>
+          <p className="text-sm text-muted-foreground">Carico del vento secondo NTC 2018 / EN 1991-1-4 e blocchi FangFix da 16 kg <CodiceObo codice="5403227" piccolo /> per ogni asta, su sostegno o a parete.</p>
         </div>
         <Button variant="outline" onClick={() => void excel()}><Download />Scarica Excel</Button>
       </section>
@@ -131,11 +131,11 @@ export function VentoPage() {
               <thead><tr className="border-b text-left text-xs text-muted-foreground"><th className="p-1">Asta</th><th className="p-1">Metodo</th><th className="p-1 text-right">N°</th><th className="p-1 text-right">H / quota</th><th className="p-1 text-right">Vento in punta</th><th className="p-1 text-right">Blocchi per asta</th><th className="p-1">Barra per base</th><th className="p-1">Esito</th></tr></thead>
               <tbody>{progetto.gruppi.map((g) => (
                 <tr key={g.chiave} className="border-b align-top">
-                  <td className="p-1"><span className="font-mono text-xs">{g.codice || "—"}</span> <span className="text-xs text-muted-foreground">{g.nome.slice(0, 60)}</span>{g.note.map((n) => <span key={n} className="block text-xs text-amber-700">{n}</span>)}</td>
+                  <td className="p-1"><CodiceObo codice={g.codice} piccolo vuoto="—" /> <span className="text-xs text-muted-foreground">{g.nome.slice(0, 60)}</span>{g.note.map((n) => <span key={n} className="block text-xs text-amber-700"><TestoCodici testo={n} /></span>)}</td>
                   <td className="p-1 text-xs">{NOME_METODO[g.metodo]}</td><td className="p-1 text-right">{g.numero}</td>
                   <td className="p-1 text-right">{f(g.altezza, 1)} m / {f(g.quotaBase, 1)} m</td><td className="p-1 text-right">{Math.round(g.vento)} km/h</td>
                   <td className="p-1 text-right font-semibold">{g.metodo === "parete" ? (g.parete ? `σ ${f(g.parete.sigma, 0)}/${g.parete.fd} MPa` : "–") : g.blocchi != null ? `${g.blocchi}${g.basi && g.basi > 1 ? ` (${g.basi}×${g.perBase})` : ""}` : "oltre"}</td>
-                  <td className="p-1 text-xs">{g.basiTreppiede?.length ? descriviBasi(g.basiTreppiede) : g.barra ? `${g.barra.tipo} (${g.barra.codice})` : "–"}</td>
+                  <td className="p-1 text-xs"><TestoCodici testo={g.basiTreppiede?.length ? descriviBasi(g.basiTreppiede) : g.barra ? `${g.barra.tipo} ${g.barra.codice}` : "–"} /></td>
                   <td className="p-1"><Esito ok={g.esito === "ok"} />{g.stima ? <span className="ml-1 text-xs text-muted-foreground">stima</span> : null}</td>
                 </tr>))}</tbody>
             </table>
@@ -147,15 +147,15 @@ export function VentoPage() {
 
       <section className="rounded-lg border bg-card p-4">
         <h2 className="mb-1 font-semibold">Aste irod 10–19 m su sostegno a gambe</h2>
-        <p className="mb-3 text-sm text-muted-foreground">Ribaltamento attorno alla retta tra due piedi e scorrimento; una base di blocchi per ogni piede, da 1 a {MAX_BLOCCHI_BASE} blocchi per base: la barra filettata più lunga a catalogo (isFang 3B-G4, 500 mm) porta 4 blocchi. Barre: {BARRE.map((b) => `${b.tipo} ${b.codice} = ${b.blocchi} ${b.blocchi === 1 ? "blocco" : "blocchi"}`).join(" · ")}.</p>
+        <p className="mb-3 text-sm text-muted-foreground">Ribaltamento attorno alla retta tra due piedi e scorrimento; una base di blocchi per ogni piede, da 1 a {MAX_BLOCCHI_BASE} blocchi per base: la barra filettata più lunga a catalogo (isFang 3B-G4, 500 mm) porta 4 blocchi. Barre: <TestoCodici testo={BARRE.map((b) => `${b.tipo} ${b.codice} = ${b.blocchi} ${b.blocchi === 1 ? "blocco" : "blocchi"}`).join(" · ")} />.</p>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[760px] text-sm">
             <thead><tr className="border-b text-left text-xs text-muted-foreground"><th className="p-1">Sistema</th><th className="p-1 text-right">Forza vento</th><th className="p-1 text-right">Momento base</th><th className="p-1 text-right">Basi</th><th className="p-1 text-right">Blocchi per base</th><th className="p-1 text-right">Blocchi totali</th><th className="p-1 text-right">Zavorra</th><th className="p-1">Barra per base</th><th className="p-1">Esito</th></tr></thead>
             <tbody>{sostegni.map((s) => (
               <tr key={s.id} className="border-b align-top">
-                <td className="p-1"><b>{s.nome}</b> <CodiceObo codice={s.codice} piccolo vuoto="" />{s.note.map((n) => <span key={n} className="block text-xs text-amber-700">{n}</span>)}</td>
+                <td className="p-1"><b>{s.nome}</b> <CodiceObo codice={s.codice} piccolo vuoto="" />{s.note.map((n) => <span key={n} className="block text-xs text-amber-700"><TestoCodici testo={n} /></span>)}</td>
                 <td className="p-1 text-right">{f(s.azione.F)} kN</td><td className="p-1 text-right">{f(s.azione.M)} kN·m</td>
-                <td className="p-1 text-right">{s.basi}</td><td className="p-1 text-right font-semibold">{s.perBase ?? `> ${MAX_BLOCCHI_BASE}`}</td><td className="p-1 text-right font-semibold">{s.totali ?? "–"}</td><td className="p-1 text-right">{s.zavorra != null ? `${s.zavorra} kg` : "–"}</td><td className="p-1 text-xs">{s.perBase != null ? `${s.basi} × ${barraTxt(s.perBase)}` : "–"}</td>
+                <td className="p-1 text-right">{s.basi}</td><td className="p-1 text-right font-semibold">{s.perBase ?? `> ${MAX_BLOCCHI_BASE}`}</td><td className="p-1 text-right font-semibold">{s.totali ?? "–"}</td><td className="p-1 text-right">{s.zavorra != null ? `${s.zavorra} kg` : "–"}</td><td className="p-1 text-xs"><TestoCodici testo={s.perBase != null ? `${s.basi} × ${barraTxt(s.perBase)}` : "–"} /></td>
                 <td className="p-1"><Esito ok={s.esito === "ok"} /> {s.governa ?? "serve strutturista"}</td>
               </tr>))}</tbody>
           </table>
@@ -184,9 +184,9 @@ export function VentoPage() {
             <thead><tr className="border-b text-left text-xs text-muted-foreground"><th className="p-1">Asta</th><th className="p-1">Tipo</th><th className="p-1 text-right">Altezza</th><th className="p-1 text-right">Raffica in sommità</th><th className="p-1 text-right">Blocchi 16 kg</th><th className="p-1 text-right">Zavorra</th><th className="p-1">Barra per piede</th></tr></thead>
             <tbody>{tabelle.map((t) => (
               <tr key={t.asta + t.tabella} className="border-b">
-                <td className="p-1 font-mono text-xs">{t.asta}</td><td className="p-1 text-xs">{t.tabella.replace("Aste di captazione ", "")}{t.materiale ? ` (${t.materiale})` : ""}</td>
+                <td className="p-1 text-xs"><CodiceObo codice={String(t.asta)} piccolo /></td><td className="p-1 text-xs">{t.tabella.replace("Aste di captazione ", "")}{t.materiale ? ` (${t.materiale})` : ""}</td>
                 <td className="p-1 text-right">{f(t.altezza, 1)} m</td><td className="p-1 text-right">{Math.round(t.vento)} km/h</td>
-                <td className="p-1 text-right font-semibold">{t.blocchi ?? <span className="text-red-700">oltre {t.ventoMax} km/h</span>}</td><td className="p-1 text-right">{t.zavorra != null ? `${t.zavorra} kg` : "–"}</td><td className="p-1 text-xs">{t.blocchi != null ? (() => { const d = basiTreppiede(t.blocchi, t.sostegno); return <>{descriviBasi(d.basi)}{d.nota && !d.installabile ? <span className="block text-amber-700">{d.nota}</span> : null}</>; })() : "–"}</td>
+                <td className="p-1 text-right font-semibold">{t.blocchi ?? <span className="text-red-700">oltre {t.ventoMax} km/h</span>}</td><td className="p-1 text-right">{t.zavorra != null ? `${t.zavorra} kg` : "–"}</td><td className="p-1 text-xs">{t.blocchi != null ? (() => { const d = basiTreppiede(t.blocchi, t.sostegno); return <><TestoCodici testo={descriviBasi(d.basi)} />{d.nota && !d.installabile ? <span className="block text-amber-700"><TestoCodici testo={d.nota} /></span> : null}</>; })() : "–"}</td>
               </tr>))}</tbody>
           </table>
         </div>

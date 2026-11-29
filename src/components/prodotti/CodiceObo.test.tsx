@@ -30,3 +30,22 @@ describe("CodiceObo: codice articolo uguale in tutte le app", () => {
     await waitFor(() => expect(container.querySelector(".cod-chip b")?.textContent).toBe("Copiato"));
   });
 });
+
+import { TestoCodici } from "./CodiceObo";
+describe("TestoCodici: i codici dentro un testo", () => {
+  it("trasforma solo i codici articolo e lascia il resto del testo", () => {
+    const { container } = render(<p><TestoCodici testo="Terminale isCon PAE 5408036 sulla guaina a 0,51 m; set HM SET (5408090)." /></p>);
+    expect([...container.querySelectorAll(".cod-chip b")].map((b) => b.textContent)).toEqual(["5408036", "5408090"]);
+    expect(container.textContent).toContain("Terminale isCon PAE ");
+    expect(container.textContent).toContain(" sulla guaina a 0,51 m; set HM SET (");
+  });
+  it("non tocca numeri che non sono codici", () => {
+    const { container } = render(<p><TestoCodici testo="Area 5234567,5 m², 52345678 punti, 1.523.4567 e 0123456, 3,5234567" /></p>);
+    expect(container.querySelector(".cod-chip")).toBeNull();
+    expect(container.textContent).toBe("Area 5234567,5 m², 52345678 punti, 1.523.4567 e 0123456, 3,5234567");
+  });
+  it("più codici nella stessa voce: un'etichetta per codice", () => {
+    const { container } = render(<CodiceObo codice="5408014 / 5407980" />);
+    expect([...container.querySelectorAll(".cod-chip b")].map((b) => b.textContent)).toEqual(["5408014", "5407980"]);
+  });
+});

@@ -5,6 +5,37 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { caricaCatalogoObo, trovaArticolo, type ProdottoObo, type VarianteObo } from "@/lib/catalogoObo";
 
 /**
+ * Codici articolo OBO dentro un testo: 7 cifre che cominciano da 2 a 7, non attaccate ad altre cifre né a un
+ * numero con la virgola o i punti delle migliaia. (Senza «lookbehind», che i Safari vecchi non conoscono.)
+ */
+export function codiciNelTesto(testo: string): { inizio: number; codice: string }[] {
+  const trovati: { inizio: number; codice: string }[] = [];
+  for (const m of testo.matchAll(/[2-7]\d{6}/g)) {
+    const i = m.index ?? 0, prima = testo[i - 1] ?? "", dopo = testo[i + 7] ?? "", poi = testo[i + 8] ?? "";
+    if (/[\d.,]/.test(prima) || /\d/.test(dopo) || (/[.,]/.test(dopo) && /\d/.test(poi))) continue;
+    trovati.push({ inizio: i, codice: m[0] });
+  }
+  return trovati;
+}
+
+/**
+ * Testo (avvisi, note, descrizioni scritte dai calcoli) in cui i codici articolo diventano l'etichetta comune.
+ * Il resto del testo resta com'è.
+ */
+export function TestoCodici({ testo, piccolo = true, anteprima = true }: { testo: string | null | undefined; piccolo?: boolean; anteprima?: boolean }) {
+  if (!testo) return null;
+  const pezzi: (string | { codice: string })[] = [];
+  let da = 0;
+  for (const m of codiciNelTesto(testo)) {
+    if (m.inizio > da) pezzi.push(testo.slice(da, m.inizio));
+    pezzi.push({ codice: m.codice });
+    da = m.inizio + m.codice.length;
+  }
+  if (da < testo.length) pezzi.push(testo.slice(da));
+  return <>{pezzi.map((x, i) => (typeof x === "string" ? <span key={i}>{x}</span> : <CodiceObo key={i} codice={x.codice} piccolo={piccolo} anteprima={anteprima} />))}</>;
+}
+
+/**
  * Codice articolo OBO, uguale in tutte le app di OBO Hub: etichetta chiara «ART. 5403352» (un tocco copia il codice)
  * e, accanto, l'icona che apre l'anteprima del prodotto dal catalogo (foto, disegno 2D quotato, dati principali, scheda).
  * Stesso disegno di comune/codice.js di OBO Hub e del Configuratore torrette: stili `.cod*` in styles.css.
@@ -19,6 +50,8 @@ export function CodiceObo({ codice, className = "", vuoto = "Da definire", picco
     void caricaCatalogoObo().then((c) => setTrovato(c ? trovaArticolo(c, codice) : null));
   }, [aperto, trovato, codice]);
   if (!codice) return <span className={`cod-vuoto ${className}`}>{vuoto}</span>;
+  // più codici nella stessa voce («5408014 / 5407980»): un'etichetta per codice
+  if (!/^\d{7}$/.test(codice.trim()) && codiciNelTesto(codice).length > 1 && codice.replace(/\d{7}/g, "").replace(/[\s/+,;·-]/g, "") === "") return <TestoCodici testo={codice} piccolo={piccolo} anteprima={anteprima} />;
   // il tocco copia il codice e non attiva la scheda, il pulsante o il collegamento che lo contiene
   const copia = (e: { stopPropagation: () => void; preventDefault: () => void }) => {
     e.stopPropagation(); e.preventDefault();

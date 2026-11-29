@@ -26,7 +26,7 @@ import { Numero } from "@/components/Numero";
 import { useElencoAnimato } from "@/lib/animazioni";
 import { SchemaCalateAltezza } from "@/components/antenne/SchemaCalateAltezza";
 import { svgParticolareAsta } from "@/calcoli/antenne/astaIscon";
-import { CodiceObo } from "@/components/prodotti/CodiceObo";
+import { CodiceObo, TestoCodici } from "@/components/prodotti/CodiceObo";
 
 const f = (v: number, c = 2) => (Number.isFinite(v) ? v.toLocaleString("it-IT", { minimumFractionDigits: c, maximumFractionDigits: c }) : "—");
 
@@ -172,11 +172,11 @@ export function AntennePage() {
                 <p className="mt-1 text-sm"><strong>Collegamenti del conduttore al palo: {ca.collegamentiTotali}</strong> – {ca.collegamentiPAE} a {f(ca.quotaPAE, 2)} m (uno per calata, fine del cavo){ca.zonaX > 0 ? `, ognuno con il terminale PAE 5408036 sulla guaina ${f(ca.zonaX, 2)} m più in alto` : ""}{ca.livelliIntermedi ? ` + ${ca.livelliIntermedi} ${ca.livelliIntermedi === 1 ? "livello intermedio" : "livelli intermedi"} × ${ca.n}` : ""}, poi il collegamento a terra alla base.</p>
                 {!lAuto && Math.abs(ca.l - d.lunghezzaCalata) > 0.05 && <Button size="sm" variant="outline" className="mt-2" onClick={() => set({ lAuto: true })}>Usa l = {f(ca.l, 2)} m nella verifica del passo 3</Button>}
               </> : <p className="text-lg font-semibold">Non si può isolare tutto con l'isCon</p>}
-              {ca.avvisi.map((a, i) => <p key={i} className="mt-1 text-sm">{a}</p>)}
+              {ca.avvisi.map((a, i) => <p key={i} className="mt-1 text-sm"><TestoCodici testo={a} /></p>)}
             </div>
             {ca.livelli.length > 0 && <ol className="mt-4 space-y-2">{ca.livelli.map((l, i) => <li key={i} className="rounded-md border p-3 text-sm">
               <p className="font-semibold"><span className="mr-2 rounded-full bg-primary px-2 py-0.5 text-xs text-primary-foreground">{f(l.quota, 2)} m</span>{l.titolo}</p>
-              <ul className="mt-1 list-disc space-y-0.5 pl-5">{l.cosa.map((c, k) => <li key={k}>{c}</li>)}</ul>
+              <ul className="mt-1 list-disc space-y-0.5 pl-5">{l.cosa.map((c, k) => <li key={k}><TestoCodici testo={c} /></li>)}</ul>
             </li>)}</ol>}
             {P.materiali.length > 0 && <div className="mt-4 overflow-x-auto"><table className="w-full min-w-[420px] text-sm"><thead><tr className="border-b text-left"><th className="p-2">Codice</th><th className="p-2">Materiale</th><th className="p-2 text-right">Quantità</th></tr></thead>
               <tbody>{P.materiali.map((m, i) => <tr key={i} className="border-b"><td className="p-2"><CodiceObo codice={m.codice} vuoto="—" /></td><td className="p-2">{m.descrizione}</td><td className="p-2 text-right font-mono">{m.quantita} {m.unita}</td></tr>)}</tbody></table></div>}
@@ -188,8 +188,8 @@ export function AntennePage() {
             <img src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgParticolareAsta(P.asta))}`} alt="Particolare dell'asta con piastra di contatto, supporti, fascetta e fascetta di terra" className="w-full max-w-[340px] rounded-md border bg-white" />
             <div className="text-sm">
               {P.asta.setApplicabile && <p className="font-semibold">Asta da {P.asta.lunghezza} m · set HM SET 5408090{P.asta.estensioni ? " + estensione HM ERW 5408094" : ""} · {P.asta.supporti} supporti · {P.asta.fascetteTerra} {P.asta.fascetteTerra === 1 ? "fascetta" : "fascette"} di terra 927 2 6-K</p>}
-              <ul className="mt-1 list-disc space-y-1 pl-5">{P.asta.note.map((n, i) => <li key={i}>{n}</li>)}</ul>
-              <p className="mt-2 text-xs text-muted-foreground">Dalle istruzioni di montaggio OBO del set isCon HM SET (5408090) e del set di estensione HM ERW (5408094). I materiali sono già nella tabella sopra e nel computo.</p>
+              <ul className="mt-1 list-disc space-y-1 pl-5">{P.asta.note.map((n, i) => <li key={i}><TestoCodici testo={n} /></li>)}</ul>
+              <p className="mt-2 text-xs text-muted-foreground">Dalle istruzioni di montaggio OBO del set isCon HM SET <CodiceObo codice="5408090" piccolo /> e del set di estensione HM ERW <CodiceObo codice="5408094" piccolo />. I materiali sono già nella tabella sopra e nel computo.</p>
             </div>
           </div>
         </section>}
@@ -228,7 +228,7 @@ export function AntennePage() {
             <td className="p-2"><span className={`rounded-full px-3 py-0.5 text-xs font-semibold ${e.conforme ? "bg-[#e3f4ea] text-[#1d7a45] dark:bg-[#15291d] dark:text-[#a7e3bd]" : "bg-[#fdecea] text-[#b3261e] dark:bg-[#3a1715] dark:text-[#f5b4ad]"}`}>{e.conforme ? "sufficiente" : "non sufficiente"}</span></td>
           </tr>; })}</tbody>
         </table></div>
-        <p className="mt-2 text-xs text-muted-foreground">Distanze equivalenti dai dati OBO isCon; con LPL I e una sola calata serve Premium (classe H2). Accessori: {ACCESSORI_ISCON.map((a) => `${a.descrizione} (${a.codice})`).join(" · ")}.</p>
+        <p className="mt-2 text-xs text-muted-foreground">Distanze equivalenti dai dati OBO isCon; con LPL I e una sola calata serve Premium (classe H2). Accessori: {ACCESSORI_ISCON.map((a, i) => <span key={a.codice}>{i ? " · " : ""}{a.descrizione} <CodiceObo codice={a.codice} piccolo /></span>)}.</p>
         </> },
         { id: "cavi", nome: "Cavi e SPD", titolo: "Cavi, SPD e terra", aiuto: "Le misure da prevedere sui cavi che scendono dalle antenne.", contenuto: <>
         <div className="mt-3 flex flex-wrap gap-4 text-sm">
@@ -237,7 +237,7 @@ export function AntennePage() {
         </div>
         <ol className="mt-4 space-y-2">{r.misure.map((m, i) => <li key={i} className="flex gap-3 rounded-md border p-3 text-sm">
           <span className={`mt-0.5 shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold ${m.obbligatoria ? "bg-primary text-white" : "bg-muted"}`}>{m.obbligatoria ? "da fare" : "consiglio"}</span>
-          <div><p>{m.testo}</p><p className="mt-0.5 text-xs text-muted-foreground">CEI EN IEC {m.rif}</p></div></li>)}</ol>
+          <div><p><TestoCodici testo={m.testo} /></p><p className="mt-0.5 text-xs text-muted-foreground">CEI EN IEC {m.rif}</p></div></li>)}</ol>
         <Campo etichetta="Note del progetto"><textarea className={`${inputCls} min-h-24`} maxLength={5000} value={d.note ?? ""} onChange={(e) => set({ note: e.target.value })} /></Campo>
         </> },
         { id: "relazione", nome: "Relazione", titolo: "Relazione tecnica e distinta", contenuto: <>
