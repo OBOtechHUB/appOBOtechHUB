@@ -1,0 +1,25 @@
+name: Aggiungi AutoAnimate
+# Una volta sola, dal ramo «aggiungi-animazioni»: installa @formkit/auto-animate (licenza MIT) e salva package.json e bun.lock nel ramo.
+on:
+  push:
+    branches: [aggiungi-animazioni]
+    paths: [".github/workflows/aggiungi-animazioni.yml"]
+permissions:
+  contents: write
+jobs:
+  aggiungi:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with: { bun-version: "1.3.0" }
+      - run: bun install
+      - run: bun add @formkit/auto-animate
+      - run: |
+          node -e "const j=require('./node_modules/@formkit/auto-animate/package.json');console.log('auto-animate',j.version,j.license)"
+          node -e "const j=require('./node_modules/@number-flow/react/package.json');console.log('number-flow/react',j.version,j.license)"
+          head -c 3000 node_modules/@formkit/auto-animate/react/index.d.ts; echo; head -c 2500 node_modules/@formkit/auto-animate/index.d.ts
+          echo "=== number-flow react"; head -c 4000 node_modules/@number-flow/react/dist/index.d.ts 2>/dev/null || ls node_modules/@number-flow/react/dist
+          git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package.json bun.lock && git commit -qm "Aggiunta la libreria @formkit/auto-animate" && git push -q
