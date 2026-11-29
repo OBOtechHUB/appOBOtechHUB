@@ -42,7 +42,7 @@
 .ml.ml-largo:not(.ml-fisso) .ml-barra { box-shadow: var(--ml-ombra); }
 .ml-velo { display: none; }
 
-.ml-testa { display: flex; align-items: center; gap: 2px; min-height: 56px; padding: 6px 0; border-bottom: 1px solid var(--ml-bordo); flex: none; }
+.ml-testa { display: flex; align-items: center; gap: 2px; min-height: var(--ml-testa, 56px); box-sizing: border-box; padding: 6px 0; border-bottom: 1px solid var(--ml-bordo); flex: none; }
 .ml-testa .ml-voce { flex: 1 1 0; width: auto; margin-right: 0; }
 .ml-corpo { flex: 1 1 auto; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; padding: 6px 0 10px; scrollbar-width: thin; }
 .ml-piede { flex: none; border-top: 1px solid var(--ml-bordo); padding: 6px 0; }
