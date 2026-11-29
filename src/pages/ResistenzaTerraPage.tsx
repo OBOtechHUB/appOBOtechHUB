@@ -8,7 +8,7 @@ import {
   resistivitaWenner, stimaImpianto, diametroEquivalentePiatto, stimaImpulsoPicchetto,
 } from "@/calcoli/terra/resistenzaTerra";
 import { PARAMETRI_FULMINE } from "@/calcoli/norma/strumenti";
-import { Numero } from "@/components/Numero";
+import { Numero as NumeroAnimato } from "@/components/Numero";
 
 const fmt = (v: number | null | undefined, cifre = 2) => (v === null || v === undefined || !Number.isFinite(v) ? "—" : v.toLocaleString("it-IT", { maximumFractionDigits: cifre, minimumFractionDigits: cifre }));
 const lunghezza = (punti: [number, number, number][]) => punti.slice(1).reduce((s, p, i) => { const q = punti[i]!; return s + Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]); }, 0);
@@ -20,7 +20,7 @@ function Numero({ etichetta, valore, onChange, passo = 0.1, min = 0 }: { etichet
 function Esito({ r }: { r: number }) {
   if (!Number.isFinite(r)) return <span className="text-muted-foreground">—</span>;
   const ok = r <= OBIETTIVO_RACCOMANDATO;
-  return <span className={`rounded-full px-3 py-0.5 text-sm font-semibold ${ok ? "bg-[#e3f4ea] text-[#1d7a45]" : "bg-[#fdecea] text-[#b3261e]"}`}><Numero valore={r} decimali={2} /> Ω · {ok ? `≤ ${OBIETTIVO_RACCOMANDATO} Ω` : `> ${OBIETTIVO_RACCOMANDATO} Ω`}</span>;
+  return <span className={`rounded-full px-3 py-0.5 text-sm font-semibold ${ok ? "bg-[#e3f4ea] text-[#1d7a45]" : "bg-[#fdecea] text-[#b3261e]"}`}><NumeroAnimato valore={r} decimali={2} /> Ω · {ok ? `≤ ${OBIETTIVO_RACCOMANDATO} Ω` : `> ${OBIETTIVO_RACCOMANDATO} Ω`}</span>;
 }
 
 export function ResistenzaTerraPage() {
@@ -147,7 +147,7 @@ export function ResistenzaTerraPage() {
             <tr className="border-b"><td className="p-2">Resistenza di un picchetto a bassa frequenza</td><td className="p-2 text-right font-mono">{fmt(impulso.r)} Ω</td></tr>
             <tr className="border-b"><td className="p-2">Corrente di picco in un picchetto</td><td className="p-2 text-right font-mono">{fmt(impulso.corrente / 1000, 1)} kA</td></tr>
             <tr className="border-b"><td className="p-2">Corrente da cui il terreno si ionizza</td><td className="p-2 text-right font-mono">{fmt(impulso.ig / 1000, 1)} kA</td></tr>
-            <tr><td className="p-2 font-semibold">Resistenza a impulso di un picchetto</td><td className="p-2 text-right font-mono font-semibold"><Numero valore={impulso.ri} decimali={2} /> Ω ({fmt(-impulso.riduzione * 100, 0)} %)</td></tr>
+            <tr><td className="p-2 font-semibold">Resistenza a impulso di un picchetto</td><td className="p-2 text-right font-mono font-semibold"><NumeroAnimato valore={impulso.ri} decimali={2} /> Ω ({fmt(-impulso.riduzione * 100, 0)} %)</td></tr>
           </tbody></table></div>
           <p className="mt-2 text-xs text-muted-foreground">Formula: Ri = R / √(1 + I/Ig), con Ig = E0·ρ / (2π·R²) ed E0 = 400 kV/m (CIGRE TB 63, IEEE Std 1243; lo stesso modello del programma libero OpenETran di EPRI). Corrente di picco del primo colpo positivo del livello (CEI EN IEC 62305-1, Tab. 3), divisa in parti uguali tra i picchetti. Vale per dispersori concentrati (picchetti), non per anelli e maglie; l'induttanza dei collegamenti non è considerata.</p>
         </div> : <p className="mt-4 text-sm text-muted-foreground">Indica almeno un picchetto al punto 2 per vedere la stima.</p>}
