@@ -14,7 +14,7 @@
  * Testi scritti con parole nostre: valori e verifiche, nessun testo della norma o del costruttore copiato.
  */
 import { KI, type Livello } from "./separazione";
-import { COMPONENTI_ISCON, ISCON, codiceIscon, ammessaPerCorrente, lunghezzaMassima, verificaIscon, type VersioneIscon } from "./iscon";
+import { ACCESSORI, COMPONENTI_ISCON, ISCON, codiceIscon, ammessaPerCorrente, lunghezzaMassima, verificaIscon, type VersioneIscon } from "./iscon";
 
 export type StrutturaSostegno = "metallica" | "armata" | "isolante";
 export const NOMI_STRUTTURA: Record<StrutturaSostegno, string> = {
@@ -178,13 +178,13 @@ export function calateIsconAltezza(d: DatiCalateAltezza): RisultatoCalateAltezza
   const materiali: RisultatoCalateAltezza["materiali"] = [
     { codice: ordineCavo.codice, descrizione: `${D.nome} – ${n} ${n === 1 ? "calata" : "calate"}: un pezzo unico per calata tagliato a ${f(l + MARGINE, 2)} m (massimo ${f(lMax, 2)} m)${ordineCavo.nota ? `; ${ordineCavo.nota}` : ""}`, quantita: ordineCavo.quantita, unita: "m" },
     { codice: C.collegamento, descrizione: `Elemento di collegamento isCon (${C.collegamentoNota}): uno in alto all'asta e uno alla fine del cavo ${metallica ? "sul palo" : "sull'anello"}, per ogni calata`, quantita: 2 * n, unita: "pz" },
-    n >= 2 ? { codice: "5408028", descrizione: "Piastra di collegamento AP2-16 VA per due conduttori, all'asta (per quattro due piastre)", quantita: Math.ceil(n / 2), unita: "pz" }
-      : { codice: "5408026", descrizione: "Piastra di collegamento AP1-16 VA per un conduttore, all'asta", quantita: 1, unita: "pz" },
-    ...(conPAE ? [{ codice: "5408036", descrizione: `Terminale isCon PAE sulla guaina, a ${f(x, 2)} m dalla fine del cavo`, quantita: n, unita: "pz" },
-      { codice: "5408043", descrizione: "Distanziatore isCon DH per il tratto tra terminale PAE e fine del cavo", quantita: n * Math.max(1, Math.ceil(x)), unita: "pz" },
+    n >= 2 ? { codice: ACCESSORI.piastra2.codice, descrizione: `${ACCESSORI.piastra2.descrizione} (per quattro due piastre)`, quantita: Math.ceil(n / 2), unita: "pz" }
+      : { codice: ACCESSORI.piastra1.codice, descrizione: ACCESSORI.piastra1.descrizione, quantita: 1, unita: "pz" },
+    ...(conPAE ? [{ codice: ACCESSORI.terminalePAE.codice, descrizione: `${ACCESSORI.terminalePAE.descrizione}, a ${f(x, 2)} m dalla fine del cavo`, quantita: n, unita: "pz" },
+      { codice: ACCESSORI.distanziatore.codice, descrizione: `${ACCESSORI.distanziatore.descrizione} per il tratto tra terminale PAE e fine del cavo`, quantita: n * Math.max(1, Math.ceil(x)), unita: "pz" },
       { codice: "", descrizione: "Conduttore di collegamento in rame ≥ 6 mm² per i terminali PAE", quantita: n, unita: "m" }] : []),
     { codice: C.supporto, descrizione: C.supportoMetallico ? `Supporto in acciaio inox isCon H VA per Pro+ e Premium${metallica ? " (sul palo, collega anche la guaina)" : ""}, al massimo ogni 1 m` : "Supporto in poliammide con fascetta per cavo isCon (montaggio su tubo), al massimo ogni 1 m", quantita: Math.ceil(l) * n, unita: "pz" },
-    { codice: "5408058", descrizione: "Cartello informativo isCon", quantita: 1, unita: "pz" },
+    { codice: ACCESSORI.cartello.codice, descrizione: ACCESSORI.cartello.descrizione, quantita: 1, unita: "pz" },
   ];
   const livelliIntermedi = livelli.filter((x) => x.tipo === "intermedio").length;
   return { collegamentiPAE: n, livelliIntermedi, collegamentiTotali: n * (1 + livelliIntermedi), fattibile: true, ki, km, n, kc, versione: v, lMax, zonaX: x, quotaPAE: pae, l, s, passoIntermedi: passo, livelli, materiali, avvisi, lMassimaPossibile, quotaPAEMinima };

@@ -6,7 +6,7 @@
 import { calcolaAntenne, type DatiAntenne, type RisultatoAntenne } from "./antenne";
 import { calateIsconAltezza, type DatiCalateAltezza, type RisultatoCalateAltezza } from "@/calcoli/calate/isconAltezza";
 import { CORRENTE_LPL } from "./palo";
-import { ISCON } from "@/calcoli/calate/iscon";
+import { ACCESSORI, ISCON } from "@/calcoli/calate/iscon";
 import { particolareAsta, type ParticolareAsta } from "./astaIscon";
 
 export interface RigaMateriale { codice: string; descrizione: string; quantita: number; unita: "m" | "pz"; categoria: "calate" | "morsetti" | "supporti" | "accessori" | "captazione" }
@@ -40,11 +40,11 @@ export function calcolaProgettoAntenne(d0: DatiAntenne): ProgettoAntenne {
   const lUsata = lAuto ? Math.round(ca.l * 100) / 100 : d.lunghezzaCalata;
   const r = lAuto ? calcolaAntenne({ ...d, lunghezzaCalata: lUsata }) : r0;
   const correntePerConduttore = ca.fattibile ? CORRENTE_LPL[d.lpl] * (ca.n <= 1 ? 1 : ca.n === 2 ? 0.66 : 0.44) : null;
-  const cat = (codice: string, descr: string): RigaMateriale["categoria"] => (codice === "5408058" ? "accessori" : /piastra|collegamento/i.test(descr) ? "morsetti" : /supporti/i.test(descr) ? "supporti" : "calate");
+  const cat = (codice: string, descr: string): RigaMateriale["categoria"] => (codice === ACCESSORI.cartello.codice ? "accessori" : /piastra|collegamento/i.test(descr) ? "morsetti" : /supporti/i.test(descr) ? "supporti" : "calate");
   const asta = ca.fattibile && r.protette ? particolareAsta(r.asta, d.sommita, ca.n) : null;
   // con il set HM la piastra di contatto è compresa: niente piastre AP1/AP2 a parte
   const conSet = asta?.setApplicabile === true;
-  const materiali: RigaMateriale[] = ca.materiali.filter((m) => !(conSet && /^54080(26|28)$/.test(m.codice))).map((m) => ({ codice: m.codice, descrizione: m.descrizione, quantita: m.quantita, unita: m.unita === "m" ? "m" : "pz", categoria: cat(m.codice, m.descrizione) }));
+  const materiali: RigaMateriale[] = ca.materiali.filter((m) => !(conSet && (m.codice === ACCESSORI.piastra1.codice || m.codice === ACCESSORI.piastra2.codice))).map((m) => ({ codice: m.codice, descrizione: m.descrizione, quantita: m.quantita, unita: m.unita === "m" ? "m" : "pz", categoria: cat(m.codice, m.descrizione) }));
   if (asta) materiali.push(...asta.materiali.map((m): RigaMateriale => ({ ...m, categoria: /fascetta di terra/i.test(m.descrizione) ? "morsetti" : /guaina/i.test(m.descrizione) ? "accessori" : "supporti" })));
   if (r.protette) materiali.unshift({ codice: "", descrizione: `Asta di captazione con la punta a ${r.asta.toLocaleString("it-IT", { maximumFractionDigits: 2 })} m (${(r.asta - d.sommita).toLocaleString("it-IT", { maximumFractionDigits: 2 })} m sopra le antenne), supporto isolato sul palo`, quantita: 1, unita: "pz", categoria: "captazione" });
   const fm = (v: number) => v.toLocaleString("it-IT", { maximumFractionDigits: 2 });

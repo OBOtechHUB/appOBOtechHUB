@@ -5,9 +5,10 @@
  * del set (aste da 4/6/8/10 m, diametro 40/50 mm, supporti al massimo ogni 1 m, fascetta MBS 100 ≥ 20 cm sotto
  * l'ultimo supporto). Disegno originale dell'app.
  */
+import { ACCESSORI } from "@/calcoli/calate/iscon";
 export const LUNGHEZZE_ASTA = [4, 6, 8, 10] as const;
-export const SET_HM = { codice: "5408090", supporti: 3, coperchi: 12 } as const;
-export const SET_HM_ERW = { codice: "5408094", supporti: 2, coperchi: 8 } as const;
+export const SET_HM = { codice: ACCESSORI.hmSet.codice, supporti: 3, coperchi: 12 } as const;
+export const SET_HM_ERW = { codice: ACCESSORI.hmErw.codice, supporti: 2, coperchi: 8 } as const;
 /** Distanza massima tra due fissaggi delle calate sull'asta (m). */
 export const PASSO_MAX = 1;
 /** Distanza minima della fascetta MBS 100 A2 sotto l'ultimo supporto (m). */
@@ -41,7 +42,7 @@ export function particolareAsta(punta: number, sommita: number, n: number): Part
   const materiali: RigaAsta[] = setApplicabile ? [
     { codice: SET_HM.codice, descrizione: `Set di supporti isCon HM SET per ${n} ${n === 1 ? "calata" : "calate"} sull'asta (piastra di contatto, ${SET_HM.supporti} supporti, ${SET_HM.coperchi} coperchi, fascetta MBS 100 A2)`, quantita: 1, unita: "pz" },
     ...(estensioni ? [{ codice: SET_HM_ERW.codice, descrizione: `Set di estensione isCon HM ERW (${SET_HM_ERW.supporti} supporti e ${SET_HM_ERW.coperchi} coperchi) per asta oltre 6 m`, quantita: estensioni, unita: "pz" as const }] : []),
-    { codice: "", descrizione: "Fascetta di terra 927 2 6-K alla muffa di collegamento dell'asta (al massimo 2 calate per fascetta)", quantita: fascetteTerra, unita: "pz" },
+    { codice: ACCESSORI.fascettaTerra.codice, descrizione: `${ACCESSORI.fascettaTerra.descrizione} alla muffa di collegamento dell'asta (al massimo 2 calate per fascetta)`, quantita: fascetteTerra, unita: "pz" },
     { codice: "", descrizione: "Guaina termorestringente sugli elementi di collegamento isCon in cima all'asta", quantita: n, unita: "pz" },
   ] : [];
   const note = setApplicabile ? [

@@ -479,5 +479,140 @@
    "supportoNota": "supporto in acciaio inox per Pro+ e Premium",
    "supportoMetallico": true
   }
+ },
+ "isconCavi": [
+  {
+   "id": "basic.1",
+   "versione": "basic",
+   "codice": "5408014",
+   "colore": "nero",
+   "bobina": 100,
+   "alMetro": false,
+   "nota": "bobina 100 m"
+  },
+  {
+   "id": "basic.2",
+   "versione": "basic",
+   "codice": "5407980",
+   "colore": "nero",
+   "bobina": null,
+   "alMetro": true,
+   "nota": "al metro, minimo 6 m"
+  },
+  {
+   "id": "pro.1",
+   "versione": "pro",
+   "codice": "5408008",
+   "colore": "nero",
+   "bobina": null,
+   "alMetro": false,
+   "nota": ""
+  },
+  {
+   "id": "pro.2",
+   "versione": "pro",
+   "codice": "5407982",
+   "colore": "nero",
+   "bobina": null,
+   "alMetro": true,
+   "nota": "al metro, minimo 6 m"
+  },
+  {
+   "id": "proplus.1",
+   "versione": "proplus",
+   "codice": "5408006",
+   "colore": "nero",
+   "bobina": 250,
+   "alMetro": false,
+   "nota": "bobina 250 m"
+  },
+  {
+   "id": "proplus.2",
+   "versione": "proplus",
+   "codice": "5408002",
+   "colore": "nero",
+   "bobina": null,
+   "alMetro": false,
+   "nota": "dal certificato 2018, non nel catalogo obo.it"
+  },
+  {
+   "id": "proplus.3",
+   "versione": "proplus",
+   "codice": "5408004",
+   "colore": "nero",
+   "bobina": null,
+   "alMetro": false,
+   "nota": "dal certificato 2018, non nel catalogo obo.it"
+  },
+  {
+   "id": "proplus.4",
+   "versione": "proplus",
+   "codice": "5407995",
+   "colore": "grigio chiaro",
+   "bobina": null,
+   "alMetro": false,
+   "nota": "protezione dalle tensioni di contatto"
+  },
+  {
+   "id": "proplus.5",
+   "versione": "proplus",
+   "codice": "5407997",
+   "colore": "grigio chiaro",
+   "bobina": null,
+   "alMetro": false,
+   "nota": "protezione dalle tensioni di contatto"
+  },
+  {
+   "id": "premium.1",
+   "versione": "premium",
+   "codice": "5408018",
+   "colore": "nero",
+   "bobina": 100,
+   "alMetro": false,
+   "nota": "bobina 100 m"
+  },
+  {
+   "id": "premium.2",
+   "versione": "premium",
+   "codice": "5407984",
+   "colore": "nero",
+   "bobina": null,
+   "alMetro": true,
+   "nota": "al metro, minimo 6 m"
+  }
+ ],
+ "isconAccessori": {
+  "piastra1": {
+   "codice": "5408026",
+   "descrizione": "Piastra di collegamento AP1-16 VA per un conduttore, all'asta"
+  },
+  "piastra2": {
+   "codice": "5408028",
+   "descrizione": "Piastra di collegamento AP2-16 VA per due conduttori, all'asta"
+  },
+  "terminalePAE": {
+   "codice": "5408036",
+   "descrizione": "Terminale isCon PAE sulla guaina"
+  },
+  "distanziatore": {
+   "codice": "5408043",
+   "descrizione": "Distanziatore isCon DH"
+  },
+  "cartello": {
+   "codice": "5408058",
+   "descrizione": "Cartello informativo isCon"
+  },
+  "hmSet": {
+   "codice": "5408090",
+   "descrizione": "isCon HM SET – supporti al palo per fino a 4 conduttori"
+  },
+  "hmErw": {
+   "codice": "5408094",
+   "descrizione": "isCon HM ERW – estensione per pali oltre 6 m"
+  },
+  "fascettaTerra": {
+   "codice": "",
+   "descrizione": "Fascetta di terra 927 2 6-K"
+  }
  }
 }

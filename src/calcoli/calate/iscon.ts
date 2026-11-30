@@ -30,22 +30,34 @@ export interface DatiIscon {
   verniciabile: boolean; atex: boolean; protezioneMeccanica: boolean;
 }
 
+/** Codici dei cavi dalla tabella condivisa «Progettazione LPS – Dati dei prodotti» (foglio isCon cavi). */
+function caviDi(v: VersioneIscon): DatiIscon["codici"] {
+  return dati.isconCavi.filter((c) => c.versione === v && !/non usare/i.test(c.nota ?? "")).map((c) => ({ codice: c.codice, colore: c.colore, ...(c.nota ? { nota: c.nota } : {}), ...(c.bobina ? { bobina: c.bobina } : {}), ...(c.alMetro ? { alMetro: true } : {}) }));
+}
+/** Primo codice del cavo per versione e colore (bobina se c'è, poi gli altri). */
+export function codiceCavo(v: VersioneIscon, colore: "nero" | "grigio chiaro" = "nero"): string {
+  const c = ISCON[v].codici.filter((x) => x.colore === colore);
+  return (c.find((x) => x.bobina) ?? c.find((x) => !x.alMetro) ?? c[0])?.codice ?? "";
+}
+/** Accessori isCon con codice (foglio isCon accessori della tabella condivisa). */
+export type ChiaveAccessorioIscon = "piastra1" | "piastra2" | "terminalePAE" | "distanziatore" | "cartello" | "hmSet" | "hmErw" | "fascettaTerra";
+export const ACCESSORI = dati.isconAccessori as unknown as Record<ChiaveAccessorioIscon, { codice: string; descrizione: string }>;
+
 export const ISCON: Record<VersioneIscon, DatiIscon> = {
-  basic: { nome: "isCon Basic 45", sigla: "Basic 45 SW", sAria: 0.45, sSolido: 0.9, codici: [{ codice: "5408014", colore: "nero", bobina: 100, nota: "bobina 100 m" }, { codice: "5407980", colore: "nero", alMetro: true, nota: "al metro, minimo 6 m" }], peso: 57, caricoIncendio: 3.3,
+  basic: { nome: "isCon Basic 45", sigla: "Basic 45 SW", sAria: 0.45, sSolido: 0.9, codici: caviDi("basic"), peso: 57, caricoIncendio: 3.3,
     diametro: { nero: 20 }, raggioCurvatura: { nero: 200 }, classe: "H1", iimp: 150, zonaPotenziale: 0.9,
     equipotenziale: { palo: false, altroCapo: false, nota: "Nessun collegamento equipotenziale al palo (il morsetto PAE interno al palo va comunque montato). Dall'altra parte: morsetto PAE oppure, in alternativa, distanza x = 0,90 m tra elemento di collegamento e ultimo distanziatore isolato." },
     verniciabile: false, atex: false, protezioneMeccanica: false },
-  pro: { nome: "isCon Pro 75", sigla: "Pro 75 SW", sAria: 0.75, sSolido: 1.5, codici: [{ codice: "5408008", colore: "nero" }, { codice: "5407982", colore: "nero", alMetro: true, nota: "al metro, minimo 6 m" }], peso: 57, caricoIncendio: 3.3,
+  pro: { nome: "isCon Pro 75", sigla: "Pro 75 SW", sAria: 0.75, sSolido: 1.5, codici: caviDi("pro"), peso: 57, caricoIncendio: 3.3,
     diametro: { nero: 20 }, raggioCurvatura: { nero: 200 }, classe: "H1", iimp: 150, zonaPotenziale: 1.5,
     equipotenziale: { palo: true, altroCapo: true, nota: "Collegamento equipotenziale al palo (morsetto PAE interno) e all'altro capo; tratto x = 1,50 m su entrambi i lati senza parti conduttrici entro s." },
     verniciabile: false, atex: false, protezioneMeccanica: false },
   proplus: { nome: "isCon Pro+ 75", sigla: "Pro+ 75 SW / GR", sAria: 0.75, sSolido: 1.5,
-    codici: [{ codice: "5408006", colore: "nero", bobina: 250, nota: "bobina 250 m" }, { codice: "5408002", colore: "nero", nota: "dal certificato 2018, non nel catalogo obo.it" }, { codice: "5408004", colore: "nero", nota: "dal certificato 2018, non nel catalogo obo.it" },
-      { codice: "5407995", colore: "grigio chiaro", nota: "protezione dalle tensioni di contatto" }, { codice: "5407997", colore: "grigio chiaro", nota: "protezione dalle tensioni di contatto" }],
+    codici: caviDi("proplus"),
     diametro: { nero: 23, grigio: 26 }, raggioCurvatura: { nero: 230, grigio: 260 }, classe: "H1", iimp: 150, zonaPotenziale: 1.5, peso: 69.4, caricoIncendio: 4.3,
     equipotenziale: { palo: true, altroCapo: true, nota: "Come Pro 75. La guaina esterna può essere danneggiata (resta ≥ 0,2 mm su tutto il perimetro, tagli < 1,3 mm) senza perdere l'isolamento." },
     verniciabile: true, atex: true, protezioneMeccanica: true },
-  premium: { nome: "isCon Premium 90", sigla: "Premium 90 SW", sAria: 0.9, sSolido: 1.8, codici: [{ codice: "5408018", colore: "nero", bobina: 100, nota: "bobina 100 m" }, { codice: "5407984", colore: "nero", alMetro: true, nota: "al metro, minimo 6 m" }], peso: 66.6, caricoIncendio: 4.2,
+  premium: { nome: "isCon Premium 90", sigla: "Premium 90 SW", sAria: 0.9, sSolido: 1.8, codici: caviDi("premium"), peso: 66.6, caricoIncendio: 4.2,
     diametro: { nero: 23 }, raggioCurvatura: { nero: 230 }, classe: "H2", iimp: 200, zonaPotenziale: 1.5,
     equipotenziale: { palo: true, altroCapo: true, nota: "Collegamento equipotenziale al palo (morsetto PAE interno) e all'altro capo; tratto x = 1,50 m su entrambi i lati senza parti conduttrici entro s." },
     verniciabile: false, atex: false, protezioneMeccanica: false },
@@ -117,14 +129,14 @@ export function versioneMinima(sRichiesta: number, materiale: "aria" | "solido" 
 export interface EsigenzeIscon { sAria: number; verniciabile?: boolean | undefined; atex?: boolean | undefined; protezioneMeccanica?: boolean | undefined; tensioniContatto?: boolean | undefined }
 export function scegliIscon(e: EsigenzeIscon): { versione: VersioneIscon; colore: "nero" | "grigio chiaro"; codice: string; motivo: string } | null {
   if (e.sAria > 0.9 + 1e-9) return null;
-  if (e.sAria > 0.75 + 1e-9) return { versione: "premium", colore: "nero", codice: "5408018", motivo: "s in aria oltre 0,75 m" };
+  if (e.sAria > 0.75 + 1e-9) return { versione: "premium", colore: "nero", codice: codiceCavo("premium"), motivo: "s in aria oltre 0,75 m" };
   if (e.verniciabile || e.atex || e.protezioneMeccanica || e.tensioniContatto) {
     const gr = !!e.tensioniContatto;
     const motivi = [e.verniciabile && "verniciabile", e.atex && "zona ATEX", e.protezioneMeccanica && "protezione meccanica", e.tensioniContatto && "protezione dalle tensioni di contatto"].filter(Boolean).join(", ");
-    return { versione: "proplus", colore: gr ? "grigio chiaro" : "nero", codice: gr ? "5407995" : "5408006", motivo: motivi };
+    return { versione: "proplus", colore: gr ? "grigio chiaro" : "nero", codice: codiceCavo("proplus", gr ? "grigio chiaro" : "nero"), motivo: motivi };
   }
-  if (e.sAria <= 0.45 + 1e-9) return { versione: "basic", colore: "nero", codice: "5408014", motivo: "s in aria fino a 0,45 m" };
-  return { versione: "proplus", colore: "nero", codice: "5408006", motivo: "s in aria fino a 0,75 m" };
+  if (e.sAria <= 0.45 + 1e-9) return { versione: "basic", colore: "nero", codice: codiceCavo("basic"), motivo: "s in aria fino a 0,45 m" };
+  return { versione: "proplus", colore: "nero", codice: codiceCavo("proplus"), motivo: "s in aria fino a 0,75 m" };
 }
 /** Lunghezza massima l del conduttore (m) dal punto più alto al collegamento equipotenziale con quella versione
  * (come la tabella OBO: es. LPL II, 1 calata, Pro 75 → 12,50 m; 2 calate → 18,94 m; ≥ 3 → 28,41 m). */

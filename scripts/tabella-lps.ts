@@ -22,7 +22,7 @@ type Fogli = Record<string, Riga[]>;
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Dati = any;
 
-export const FOGLI = ["Aste", "Tetto piano", "Falde", "Calate", "isCon", "isFang zavorra"] as const;
+export const FOGLI = ["Aste", "Tetto piano", "Falde", "Calate", "isCon", "isCon cavi", "isCon accessori", "isFang zavorra"] as const;
 const POSE: Record<string, string> = { treppiede: "Set con base (treppiede)", parete: "A parete o parapetto (Ø 16)", irod: "irod con treppiede" };
 const SOLUZIONI: Record<string, string> = {
   T1_05: "Guaina: tondo alluminio Ø 8", T1_05_FT: "Guaina: tondo acciaio zincato Ø 8", T1_06: "Guaina: piatto acciaio 30x3,5",
@@ -32,6 +32,7 @@ const ELEMENTI: Record<string, string> = { conduttore: "Conduttore", supporto: "
 const MANTI: Record<string, string> = { tegole: "Tegole", coppi: "Coppi", bituminoso: "Tegole bituminose", ardesia: "Ardesia", lamiera_grecata: "Lamiera grecata", aggraffata: "Lamiera aggraffata", tegole_metalliche: "Tegole metalliche", kalzip: "Kalzip" };
 const PARETI: Record<string, string> = { muratura: "Muratura", cappotto: "Cappotto", sotto_cappotto: "Sotto il cappotto", sotto_intonaco: "Sotto intonaco", facciata_ventilata: "Facciata ventilata", vetrata: "Vetrata", lamiera: "Lamiera" };
 const VERSIONI: Record<string, string> = { basic: "isCon Basic 45", pro: "isCon Pro 75", proplus: "isCon Pro+ 75", premium: "isCon Premium 90" };
+const USI: Record<string, string> = { piastra1: "Piastra all'asta, 1 conduttore", piastra2: "Piastra all'asta, 2 conduttori", terminalePAE: "Terminale PAE sulla guaina", distanziatore: "Distanziatore tra PAE e fine del cavo", cartello: "Cartello informativo", hmSet: "Set di supporti sul palo (HM SET)", hmErw: "Estensione per pali oltre 6 m (HM ERW)", fascettaTerra: "Fascetta di terra alla muffa dell'asta" };
 
 const si = (v: unknown) => (v ? "sì" : "no");
 const eSi = (v: unknown) => /^(s[iì]|true|x|1)$/i.test(String(v ?? "").trim());
@@ -74,9 +75,13 @@ export function esporta(P: Dati, F: Dati): Fogli {
   }
   const iscon: Riga[] = [["ID", "Versione", "Elemento di collegamento", "Nota collegamento", "Supporto", "Nota supporto", "Supporto metallico"]];
   for (const [k, c] of Object.entries<any>(P.isconComponenti)) iscon.push([k, VERSIONI[k] ?? k, c.collegamento, c.collegamentoNota, c.supporto, c.supportoNota, si(c.supportoMetallico)]);
+  const cavi: Riga[] = [["ID", "Versione", "Codice OBO", "Colore", "Bobina (m)", "Venduto al metro", "Nota"]];
+  for (const c of P.isconCavi) cavi.push([c.id, VERSIONI[c.versione] ?? c.versione, c.codice, c.colore, c.bobina ? String(c.bobina) : "", si(c.alMetro), c.nota ?? ""]);
+  const acc: Riga[] = [["ID", "Uso", "Codice OBO", "Descrizione"]];
+  for (const [k, a] of Object.entries<any>(P.isconAccessori)) acc.push([k, USI[k] ?? k, a.codice, a.descrizione]);
   const isfang: Riga[] = [["ID", "Tabella", "Altezza asta (m)", "Materiale", "Codice asta", "Codice sostegno", ...F.blocchi.map((b: string) => `${b}: vento fino a (km/h)`)]];
   F.tabelle.forEach((t: any, i: number) => t.colonne.forEach((c: any, j: number) => isfang.push([`t${i + 1}.c${j + 1}`, t.titolo, fmt(c.altezza), c.materiale ?? "", c.asta, c.sostegno, ...F.blocchi.map((_: string, n: number) => (c.vento[n] == null ? "" : String(c.vento[n])))])));
-  return { Aste: aste, "Tetto piano": piano, Falde: falde, Calate: calate, isCon: iscon, "isFang zavorra": isfang };
+  return { Aste: aste, "Tetto piano": piano, Falde: falde, Calate: calate, isCon: iscon, "isCon cavi": cavi, "isCon accessori": acc, "isFang zavorra": isfang };
 }
 
 export function importa(P0: Dati, F0: Dati, fogli: Fogli, catalogo?: Set<string>) {
@@ -188,6 +193,37 @@ export function importa(P0: Dati, F0: Dati, fogli: Fogli, catalogo?: Set<string>
     cambia(`${dove} · supporto`, c.supporto, b, () => { c.supporto = b; });
     cambia(`${dove} · nota supporto`, c.supportoNota, txt(r[5]), () => { c.supportoNota = txt(r[5]); });
     cambia(`${dove} · supporto metallico`, si(c.supportoMetallico), si(eSi(r[6])), () => { c.supportoMetallico = eSi(r[6]); });
+  });
+  // isCon cavi: le righe nuove (ID vuoto) si aggiungono; per toglierne una si scrive «non usare» nella nota
+  scorri("isCon cavi", (r, n, id) => {
+    const v = Object.entries(VERSIONI).find(([, l]) => l.toLowerCase() === txt(r[1]).toLowerCase())?.[0] ?? (VERSIONI[txt(r[1])] ? txt(r[1]) : null);
+    if (!v) { errori.push(`isCon cavi, riga ${n}: versione «${txt(r[1])}» non prevista (${Object.values(VERSIONI).join(" / ")})`); return; }
+    const cod = codice("isCon cavi", n, r[2]); if (cod == null) return;
+    if (!cod) { errori.push(`isCon cavi, riga ${n}: codice mancante`); return; }
+    const colore = txt(r[3]).toLowerCase(); if (!["nero", "grigio chiaro"].includes(colore)) { errori.push(`isCon cavi, riga ${n}: colore «${txt(r[3])}» non previsto (nero / grigio chiaro)`); return; }
+    const bob = positivo("isCon cavi", n, "bobina", r[4], true); if (bob === undefined) return;
+    let c = id ? P.isconCavi.find((x: any) => x.id === id) : null;
+    if (id && !c) { errori.push(`isCon cavi, riga ${n}: ID «${id}» sconosciuto (per un codice nuovo lasciare l'ID vuoto)`); return; }
+    if (!c) {
+      const k = P.isconCavi.filter((x: any) => x.versione === v).length + 1;
+      c = { id: `${v}.${k}`, versione: v, codice: cod, colore, bobina: bob, alMetro: eSi(r[5]), nota: txt(r[6]) };
+      P.isconCavi.push(c); diff.push(`isCon cavi: nuovo codice ${cod} per ${VERSIONI[v]}`); return;
+    }
+    const dove = `isCon cavi ${c.id}`;
+    cambia(`${dove} · versione`, c.versione, v, () => { c.versione = v; });
+    cambia(`${dove} · codice`, c.codice, cod, () => { c.codice = cod; });
+    cambia(`${dove} · colore`, c.colore, colore, () => { c.colore = colore; });
+    cambia(`${dove} · bobina`, c.bobina ?? "", bob ?? "", () => { c.bobina = bob; });
+    cambia(`${dove} · al metro`, si(c.alMetro), si(eSi(r[5])), () => { c.alMetro = eSi(r[5]); });
+    cambia(`${dove} · nota`, c.nota ?? "", txt(r[6]), () => { c.nota = txt(r[6]); });
+  });
+  P.isconCavi.sort((x: any, y: any) => Object.keys(VERSIONI).indexOf(x.versione) - Object.keys(VERSIONI).indexOf(y.versione));
+  scorri("isCon accessori", (r, n, id) => {
+    const a = P.isconAccessori[id]; if (!a) return soloEsistenti("isCon accessori", n, id);
+    const cod = codice("isCon accessori", n, r[2]); if (cod == null) return;
+    cambia(`isCon accessori ${id} · codice`, a.codice, cod, () => { a.codice = cod; });
+    const d = txt(r[3]); if (!d) { errori.push(`isCon accessori, riga ${n}: descrizione mancante`); return; }
+    cambia(`isCon accessori ${id} · descrizione`, a.descrizione, d, () => { a.descrizione = d; });
   });
   scorri("isFang zavorra", (r, n, id) => {
     const m = /^t(\d+)\.c(\d+)$/.exec(id), t = m ? F.tabelle[Number(m[1]) - 1] : undefined, c = t && m ? t.colonne[Number(m[2]) - 1] : undefined;

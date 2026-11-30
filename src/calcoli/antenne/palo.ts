@@ -12,7 +12,7 @@
  *  - posa: supporti ogni 1 m, set HM SET per fino a 4 conduttori, estensione per pali isolati oltre 6 m.
  */
 import { KI, type Livello } from "@/calcoli/calate/separazione";
-import { ISCON, codiceIscon, ammessaPerCorrente, lunghezzaMassima, scegliIscon, verificaIscon, type EsigenzeIscon, type VersioneIscon } from "@/calcoli/calate/iscon";
+import { ACCESSORI, ISCON, codiceCavo, codiceIscon, ammessaPerCorrente, lunghezzaMassima, scegliIscon, verificaIscon, type EsigenzeIscon, type VersioneIscon } from "@/calcoli/calate/iscon";
 import { puntoProtetto, raggioSfera } from "@/calcoli/antenne/antenne";
 
 export interface ApparatoPalo { id: string; nome: string; quota: number; sbraccio: number; distanza: number }
@@ -96,11 +96,11 @@ export function calcolaPalo(d: DatiPalo): RisultatoPalo {
   const materiali: RisultatoPalo["materiali"] = [];
   if (scelta?.versione) {
     const D = ISCON[scelta.versione], gr = !!d.esigenze.tensioniContatto && scelta.versione === "proplus";
-    const metri = Math.ceil((l + 1) * scelta.n), ord = gr ? { codice: "5407995", quantita: metri, nota: "" } : codiceIscon(scelta.versione, metri);
+    const metri = Math.ceil((l + 1) * scelta.n), ord = gr ? { codice: codiceCavo("proplus", "grigio chiaro"), quantita: metri, nota: "" } : codiceIscon(scelta.versione, metri);
     materiali.push({ codice: ord.codice, descrizione: `${D.nome}${gr ? " GR" : ""} – conduttore isolato (l + 1 m di riserva per conduttore)${ord.nota ? `; ${ord.nota}` : ""}`, quantita: ord.quantita, unita: "m" });
-    materiali.push({ codice: "5408090", descrizione: "isCon HM SET – supporti al palo per fino a 4 conduttori", quantita: Math.ceil(scelta.n / 4), unita: "pz" });
-    if (d.mastoIsolato > 6) materiali.push({ codice: "5408094", descrizione: "isCon HM ERW – estensione per pali oltre 6 m", quantita: Math.ceil(scelta.n / 4), unita: "pz" });
-    materiali.push({ codice: "5408058", descrizione: "Cartello informativo isCon", quantita: 1, unita: "pz" });
+    materiali.push({ codice: ACCESSORI.hmSet.codice, descrizione: ACCESSORI.hmSet.descrizione, quantita: Math.ceil(scelta.n / 4), unita: "pz" });
+    if (d.mastoIsolato > 6) materiali.push({ codice: ACCESSORI.hmErw.codice, descrizione: ACCESSORI.hmErw.descrizione, quantita: Math.ceil(scelta.n / 4), unita: "pz" });
+    materiali.push({ codice: ACCESSORI.cartello.codice, descrizione: ACCESSORI.cartello.descrizione, quantita: 1, unita: "pz" });
   }
   return { ki, km, l, r, opzioni, scelta, apparati, materiali, avvisi };
 }
