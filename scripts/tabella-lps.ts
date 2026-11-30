@@ -30,7 +30,7 @@ const SOLUZIONI: Record<string, string> = {
 };
 const ELEMENTI: Record<string, string> = { conduttore: "Conduttore", supporto: "Supporto", connettore: "Connettore", compensatore: "Compensatore di dilatazione", asta: "Asta" };
 const MANTI: Record<string, string> = { tegole: "Tegole", coppi: "Coppi", bituminoso: "Tegole bituminose", ardesia: "Ardesia", lamiera_grecata: "Lamiera grecata", aggraffata: "Lamiera aggraffata", tegole_metalliche: "Tegole metalliche", kalzip: "Kalzip" };
-const PARETI: Record<string, string> = { muratura: "Muratura", cappotto: "Cappotto", sotto_cappotto: "Sotto il cappotto", sotto_intonaco: "Sotto intonaco", facciata_ventilata: "Facciata ventilata" };
+const PARETI: Record<string, string> = { muratura: "Muratura", cappotto: "Cappotto", sotto_cappotto: "Sotto il cappotto", sotto_intonaco: "Sotto intonaco", facciata_ventilata: "Facciata ventilata", vetrata: "Vetrata", lamiera: "Lamiera" };
 const VERSIONI: Record<string, string> = { basic: "isCon Basic 45", pro: "isCon Pro 75", proplus: "isCon Pro+ 75", premium: "isCon Premium 90" };
 
 const si = (v: unknown) => (v ? "sì" : "no");
