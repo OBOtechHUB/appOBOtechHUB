@@ -8,6 +8,7 @@
  * Schede tecniche OBO 08/2026 (mandate da Marco il 27/11/2026): codici al metro «IL» (ordine minimo 6 m, poi a multipli
  * di 1 m), bobine, peso e carico d'incendio; confermano se, classe di corrente e diametri.
  */
+import dati from "@/dati/tabella/prodotti-lps.json"; // tabella condivisa «Progettazione LPS – Dati dei prodotti»
 export type VersioneIscon = "basic" | "pro" | "proplus" | "premium";
 export type ClasseIscon = "H1" | "H2";
 
@@ -73,12 +74,7 @@ export const ACCESSORI_ISCON = [
  * avvitabile (150 kA, nel catalogo senza versione indicata: usato per Pro+); supporto in acciaio inox 5408056 solo per
  * Pro+ e Premium, per Basic e Pro il supporto in poliammide con fascetta 5408066.
  */
-export const COMPONENTI_ISCON: Record<VersioneIscon, { collegamento: string; collegamentoNota: string; supporto: string; supportoNota: string; supportoMetallico: boolean }> = {
-  basic: { collegamento: "5408021", collegamentoNota: "per isCon Basic e Professional, 150 kA", supporto: "5408066", supportoNota: "supporto in poliammide con fascetta, montaggio su tubo", supportoMetallico: false },
-  pro: { collegamento: "5408021", collegamentoNota: "per isCon Basic e Professional, 150 kA", supporto: "5408066", supportoNota: "supporto in poliammide con fascetta, montaggio su tubo", supportoMetallico: false },
-  proplus: { collegamento: "5408022", collegamentoNota: "terminale avvitabile, 150 kA: da confermare per Pro+", supporto: "5408056", supportoNota: "supporto in acciaio inox per Pro+ e Premium", supportoMetallico: true },
-  premium: { collegamento: "5408023", collegamentoNota: "per isCon Premium, 200 kA", supporto: "5408056", supportoNota: "supporto in acciaio inox per Pro+ e Premium", supportoMetallico: true },
-};
+export const COMPONENTI_ISCON = dati.isconComponenti as unknown as Record<VersioneIscon, { collegamento: string; collegamentoNota: string; supporto: string; supportoNota: string; supportoMetallico: boolean }>;
 
 /** Ordine minimo e passo dei codici isCon venduti al metro (schede tecniche OBO «IL»). */
 export const ISCON_AL_METRO = { minimo: 6, passo: 1 };

@@ -22,6 +22,7 @@ import {
 import { verificaMaglia, verificaCombinata, rettangoloMinimo, type RisultatoCombinato } from "./verificaMaglia";
 import type { ConduttoreCAD, ComponenteCAD, AstaCAD } from "../cad/esportaCAD";
 import { allinea, type ParticolareLib } from "../particolari/allinea";
+import dati from "@/dati/tabella/prodotti-lps.json"; // tabella condivisa «Progettazione LPS – Dati dei prodotti»
 
 export interface CatalogoCaptazione {
   conduttore: { codice: string; descrizione: string; materiale: string; diametroMm: number };
@@ -35,49 +36,19 @@ export interface CatalogoCaptazione {
 }
 
 /** Valori del particolare OBO-TBS-250-T1.05 (tetto piano, conduttore tondo). */
-export const CATALOGO_T1_05: CatalogoCaptazione = {
-  conduttore: { codice: "5021294", descrizione: "RD 8-ALU-T – conduttore tondo in alluminio", materiale: "Al", diametroMm: 8 },
-  supporto: { codice: "5218700", descrizione: "165 MBG-8-10 – supporto per tetto piano", passoMax: 1.0 },
-  connettore: { codice: "5311519", descrizione: "249 8-10 ALU – connettore rapido Vario" },
-  compensatore: { codice: "5218926", descrizione: "172 AR – compensatore di dilatazione", ogni: 10 }, // T1.04: alluminio 10 m
-  riferimento: "OBO-TBS-250-T1.05",
-};
+export const CATALOGO_T1_05: CatalogoCaptazione = dati.captazione.T1_05 as unknown as CatalogoCaptazione;
 
 /** OBO-TBS-250-T1.06: maglia con conduttore piatto in acciaio zincato. */
-export const CATALOGO_T1_06: CatalogoCaptazione = {
-  conduttore: { codice: "5019347", descrizione: "5052 DIN 30x3,5 – piatto acciaio zincato", materiale: "St/tZn", diametroMm: 30 },
-  supporto: { codice: "5218700", descrizione: "165 MBG-8-10 + 165 MBG HFL (5218885) – supporto con adattatore piatto", passoMax: 1.0 },
-  connettore: { codice: "5314658", descrizione: "256 A-DIN 30 FT – morsetto a croce per piatto" },
-  compensatore: { codice: "5331501", descrizione: "856 – nastro di dilatazione (+ 2 viti SKS 10x25 F 3160734)", ogni: 15 }, // T1.04: acciaio 15 m
-  riferimento: "OBO-TBS-250-T1.06",
-};
+export const CATALOGO_T1_06: CatalogoCaptazione = dati.captazione.T1_06 as unknown as CatalogoCaptazione;
 
 /** Come T1.05 ma con conduttore tondo in acciaio zincato Ø 8 (RD 8-FT) e connettori FT. */
-export const CATALOGO_T1_05_FT: CatalogoCaptazione = {
-  conduttore: { codice: "5021081", descrizione: "RD 8-FT – conduttore tondo in acciaio zincato Ø 8", materiale: "St/tZn", diametroMm: 8 },
-  supporto: CATALOGO_T1_05.supporto,
-  connettore: { codice: "5311500", descrizione: "249 8-10 ST – connettore rapido Vario FT" },
-  compensatore: { codice: "5218926", descrizione: "172 AR – compensatore di dilatazione", ogni: 15 }, // T1.04: acciaio 15 m
-  riferimento: "OBO-TBS-250-T1.05",
-  materialeScelto: true,
-};
+export const CATALOGO_T1_05_FT: CatalogoCaptazione = dati.captazione.T1_05_FT as unknown as CatalogoCaptazione;
 
 /** OBO-TBS-250-T1.07: tetto con ghiaia (passo dei supporti non indicato nel PDF: 1,0 m da verificare). */
-export const CATALOGO_T1_07: CatalogoCaptazione = {
-  conduttore: CATALOGO_T1_05.conduttore,
-  supporto: { codice: "5218977", descrizione: "165 KRB SO – supporto per tetto con ghiaia", passoMax: 1.0 },
-  connettore: CATALOGO_T1_05.connettore,
-  compensatore: CATALOGO_T1_05.compensatore,
-  riferimento: "OBO-TBS-250-T1.07",
-};
+export const CATALOGO_T1_07: CatalogoCaptazione = dati.captazione.T1_07 as unknown as CatalogoCaptazione;
 
 /** OBO-TBS-250-T1.22: copertura carrabile, conduttore inox annegato nell'impermeabilizzazione. */
-export const CATALOGO_T1_22: CatalogoCaptazione = {
-  conduttore: { codice: "5021647", descrizione: "RD 10-V4A – tondo inox Ø10", materiale: "V4A", diametroMm: 10 },
-  supporto: null,
-  connettore: { codice: "5312318", descrizione: "252 8-10 V4A – morsetto a croce" },
-  riferimento: "OBO-TBS-250-T1.22",
-};
+export const CATALOGO_T1_22: CatalogoCaptazione = dati.captazione.T1_22 as unknown as CatalogoCaptazione;
 
 export type CoperturaPiana = "guaina" | "ghiaia" | "carrabile";
 
@@ -91,58 +62,10 @@ export interface SupportoCat {
 }
 
 /** Tetti a falde (serie T3): supporto sulla falda e sul colmo per tipo di manto. */
-export const SUPPORTI_FALDA: Record<string, { falda: SupportoCat; colmo: SupportoCat }> = {
-  tegole: {
-    falda: { codice: "5215625", descrizione: "157 I-VA – supporto per tetti in tegole", passoMax: 1.0, riferimento: "OBO-TBS-250-T3.09" },
-    colmo: { codice: "5202515", descrizione: "132 K VA – supporto per colmo", passoMax: 1.0, riferimento: "OBO-TBS-250-T3.06" },
-  },
-  coppi: {
-    falda: { codice: "5215625", descrizione: "157 I-VA – supporto per tetti in tegole", passoMax: 1.0, riferimento: "OBO-TBS-250-T3.09" },
-    colmo: { codice: "5202515", descrizione: "132 K VA – supporto per colmo", passoMax: 1.0, riferimento: "OBO-TBS-250-T3.03" },
-  },
-  bituminoso: {
-    falda: { codice: "5215544", descrizione: "157 FK-VA 230 – supporto per tetti in tegole", passoMax: 1.0, riferimento: "OBO-TBS-250-T3.08" },
-    colmo: { codice: "5215544", descrizione: "157 FK-VA 230 – supporto per tetti in tegole", passoMax: 1.0, riferimento: "OBO-TBS-250-T3.05" },
-  },
-  ardesia: {
-    falda: { codice: "5202248", descrizione: "133 A – supporto per tegole, ardesia, ondulato", passoMax: 1.0, riferimento: "OBO-TBS-250-T3.14" },
-    colmo: { codice: "5202510", descrizione: "132 P VA – supporto per colmo", passoMax: 1.0, riferimento: "OBO-TBS-250-T3.01" },
-  },
-  lamiera_grecata: {
-    falda: { codice: "5217075", descrizione: "159 VA-V – supporto per tegole, ardesia, ondulato", passoMax: 1.0, riferimento: "OBO-TBS-250-T3.16" },
-    colmo: { codice: "5203015", descrizione: "132 U – supporto per colmo con molla", passoMax: 1.0, riferimento: "OBO-TBS-250-T3.16" },
-  },
-  aggraffata: {
-    falda: { codice: "5317208", descrizione: "270 8-10 VA – morsetto per aggraffatura", passoMax: 1.0, riferimento: "OBO-TBS-250-T3.17" },
-    colmo: { codice: "5317208", descrizione: "270 8-10 VA – morsetto per aggraffatura", passoMax: 1.0, riferimento: "OBO-TBS-250-T3.04" },
-  },
-  tegole_metalliche: {
-    falda: { codice: "5207342", descrizione: "177 35 VA M6 – staffa rialzata senza viti", passoMax: 1.0, riferimento: "OBO-TBS-250-T3.12" },
-    colmo: { codice: "5202510", descrizione: "132 P VA – supporto per colmo", passoMax: 1.0, riferimento: "OBO-TBS-250-T3.01" },
-  },
-  kalzip: {
-    falda: { codice: "5317512", descrizione: "RSF 177 20 VA M8 – morsetto Kalzip", passoMax: 1.0, riferimento: "OBO-TBS-250-T3.25" },
-    colmo: { codice: "5317512", descrizione: "RSF 177 20 VA M8 – morsetto Kalzip", passoMax: 1.0, riferimento: "OBO-TBS-250-T3.25" },
-  },
-};
+export const SUPPORTI_FALDA = dati.supportiFalda as unknown as Record<string, { falda: SupportoCat; colmo: SupportoCat }>;
 
 /** Calate (serie T4): supporti, accessori e conduttore per tipo di parete. */
-export const SUPPORTI_CALATA: Record<string, SupportoCat & { conduttore?: { codice: string; descrizione: string } | undefined }> = {
-  muratura: { codice: "5229960", descrizione: "113 Z8-10 – staffa con traversa Rd 8-10", passoMax: 1.0, riferimento: "OBO-TBS-250-T4.01",
-    accessori: [{ codice: "3133230", descrizione: "985 M8 35 – tassello filettato M8", quantita: 1 }, { codice: "2349086", descrizione: "910 N 8x40 GRW – tassello ad espansione", quantita: 1 }] },
-  cappotto: { codice: "5229960", descrizione: "113 Z8-10 – staffa con traversa Rd 8-10", passoMax: 1.0, riferimento: "OBO-TBS-250-T4.02",
-    accessori: [{ codice: "3141128", descrizione: "TR M8 1M G – barra filettata 1 m (da tagliare)", quantita: 1 }, { codice: "3492910", descrizione: "E M 8x40 – tassello a battere", quantita: 1 }] },
-  sotto_cappotto: { codice: "5228123", descrizione: "156 K 8-10 ST – traversa Rd 8-10", passoMax: 1.0, riferimento: "OBO-TBS-250-T4.03",
-    accessori: [{ codice: "3188043", descrizione: "HHWS 6x40 G – vite DIN 571", quantita: 1 }, { codice: "2349086", descrizione: "910 N 8x40 GRW – tassello ad espansione", quantita: 1 }] },
-  sotto_intonaco: { codice: "", descrizione: "in traccia sotto intonaco, senza supporti", passoMax: null, riferimento: "OBO-TBS-250-T4.04",
-    conduttore: { codice: "5021332", descrizione: "RD 8-PVC – tondo Al con guaina PVC" } },
-  facciata_ventilata: { codice: "5229960", descrizione: "113 Z8-10 – staffa con traversa Rd 8-10", passoMax: 1.0, riferimento: "OBO-TBS-250-T4.05",
-    accessori: [{ codice: "3141128", descrizione: "TR M8 1M G – barra filettata 1 m (da tagliare)", quantita: 1 }, { codice: "3492910", descrizione: "E M 8x40 – tassello a battere", quantita: 1 }] },
-  vetrata: { codice: "5229960", descrizione: "113 Z8-10 – staffa con traversa Rd 8-10", passoMax: 1.0, riferimento: "OBO-TBS-250-T4.07",
-    accessori: [{ codice: "3192644", descrizione: "4759 6.0x60 – vite Sprint", quantita: 1 }] },
-  lamiera: { codice: "5207347", descrizione: "177 20 VA M8 – staffa senza viti Rd 8", passoMax: 1.0, riferimento: "OBO-TBS-250-T4.08",
-    accessori: [{ codice: "5207371", descrizione: "177 U – rondella per staffa", quantita: 1 }, { codice: "3195635", descrizione: "4758 5.0x30 – vite Sprint", quantita: 1 }] },
-};
+export const SUPPORTI_CALATA = dati.supportiCalata as unknown as Record<string, SupportoCat & { conduttore?: { codice: string; descrizione: string } | undefined }>;
 
 export interface VoceDistinta { codice: string; descrizione: string; quantita: number; unita: "m" | "pz"; riferimento?: string | undefined }
 
