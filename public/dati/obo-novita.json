@@ -1,6 +1,134 @@
 {
  "aggiornamenti": [
   {
+   "data": "2026-12-01",
+   "articoliPrima": 1135,
+   "articoliDopo": 1135,
+   "nuovi": [],
+   "rimossi": [],
+   "modificati": [
+    {
+     "codice": "5420022",
+     "nome": "Fixed earthing terminal with connection bolt and double thread A4",
+     "url": "https://www.obo-bettermann.com/en-xi/products/fixed-earthing-terminal-with-connection-bolt-and-double-thread-a4-stainless-steel-rustproof-v4a--5420022.html",
+     "campi": [
+      {
+       "campo": "Width",
+       "prima": null,
+       "dopo": "79 mm"
+      }
+     ]
+    },
+    {
+     "codice": "5420020",
+     "nome": "Fixed earthing terminal with double thread",
+     "url": "https://www.obo-bettermann.com/en-xi/products/fixed-earthing-terminal-with-double-thread-5420020.html",
+     "campi": [
+      {
+       "campo": "Length",
+       "prima": "180 mm",
+       "dopo": "44 mm"
+      },
+      {
+       "campo": "Width",
+       "prima": null,
+       "dopo": "79 mm"
+      }
+     ]
+    },
+    {
+     "codice": "5106141",
+     "nome": "Inspection door A2",
+     "url": "https://www.obo-bettermann.com/en-xi/products/inspection-door-a2-5106141.html",
+     "campi": [
+      {
+       "campo": "Length",
+       "prima": null,
+       "dopo": "230 mm"
+      },
+      {
+       "campo": "Width",
+       "prima": null,
+       "dopo": "180 mm"
+      },
+      {
+       "campo": "Height",
+       "prima": null,
+       "dopo": "14 mm"
+      }
+     ]
+    },
+    {
+     "codice": "5106133",
+     "nome": "Inspection door FS",
+     "url": "https://www.obo-bettermann.com/en-xi/products/inspection-door-fs-5106133.html",
+     "campi": [
+      {
+       "campo": "Length",
+       "prima": null,
+       "dopo": "230 mm"
+      },
+      {
+       "campo": "Width",
+       "prima": null,
+       "dopo": "180 mm"
+      },
+      {
+       "campo": "Height",
+       "prima": null,
+       "dopo": "14 mm"
+      }
+     ]
+    },
+    {
+     "codice": "5106003",
+     "nome": "Underfloor test box with integrated separation point",
+     "url": "https://www.obo-bettermann.com/en-xi/products/underfloor-test-box-with-integrated-separation-point-120-rd-8-10-x-fl-30-40-227x155x115-5106003.html",
+     "campi": [
+      {
+       "campo": "Length",
+       "prima": null,
+       "dopo": "300 mm"
+      },
+      {
+       "campo": "Width",
+       "prima": null,
+       "dopo": "220 mm"
+      },
+      {
+       "campo": "Height",
+       "prima": null,
+       "dopo": "120 mm"
+      }
+     ]
+    },
+    {
+     "codice": "5106002",
+     "nome": "Underfloor test box, cast iron",
+     "url": "https://www.obo-bettermann.com/en-xi/products/underfloor-test-box-cast-iron-120-227x155x115-5106002.html",
+     "campi": [
+      {
+       "campo": "Height",
+       "prima": null,
+       "dopo": "120 mm"
+      }
+     ]
+    },
+    {
+     "codice": "5106045",
+     "nome": "Underfloor test box, made of plastic",
+     "url": "https://www.obo-bettermann.com/en-xi/products/underfloor-test-box-made-of-plastic-215-300x300x214-5106045.html",
+     "campi": [
+      {
+       "campo": "Width",
+       "prima": "250 mm",
+       "dopo": "300 mm"
+      }
+     ]
+    }
+   ]
+  },
+  {
    "data": "2026-11-21",
    "articoliPrima": 1135,
    "articoliDopo": 1135,
@@ -1133,5 +1261,5 @@
    "primaLettura": true
   }
  ],
- "ultimoControllo": "2026-11-21"
+ "ultimoControllo": "2026-12-01"
 }
