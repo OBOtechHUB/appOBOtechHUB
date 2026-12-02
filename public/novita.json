@@ -2,6 +2,18 @@
   "nota": "Registro degli aggiornamenti di Progettazione LPS. Una voce per aggiornamento, la più recente per prima (app: lps). Viene mostrato nella barra \"Aggiorna app\", nel riquadro Novità e nella pagina Novità di OBO Hub. Le novità solo grafiche (animazioni, sigle, aspetto) non si mostrano: restano conservate in 'grafica_non_mostrata'.",
   "aggiornamenti": [
     {
+      "id": "2026-12-02-lps-89",
+      "data": "2026-12-02",
+      "app": "lps",
+      "titolo": "Sai sempre in quale progetto sei: scheda del progetto come nel CRM",
+      "voci": [
+        "Corretto un errore serio: ricaricando la pagina (anche con «Aggiorna app») il progetto aperto veniva chiuso senza dirlo e si continuava sul «lavoro locale», con i dati di un altro lavoro. Ora dopo il ricarico resta aperto lo stesso progetto.",
+        "In alto, in ogni pagina, l'intestazione della scheda come nel CRM: nome del progetto e stato del salvataggio, numero CRM, comune, livello di protezione, stato, responsabile e «Cambia progetto». Senza progetto aperto lo dice in rosso. Il nome del progetto è anche nella scheda del browser.",
+        "Sotto l'intestazione le fasi del progetto (Dati, Rischio, Captazione, Calate e terra, SPD, Materiali e relazione, Emissione) e le linguette delle pagine del progetto.",
+        "Pagine con blocchi bianchi su fondo grigio, sezioni con il titolo in maiuscolo, campi su fondo grigio con l'etichetta a sinistra, pulsanti squadrati: Dati edificio è la prima pagina riorganizzata così, le altre seguono."
+      ]
+    },
+    {
       "id": "2026-12-02-lps-88",
       "data": "2026-12-02",
       "app": "lps",
