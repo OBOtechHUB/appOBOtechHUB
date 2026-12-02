@@ -189,7 +189,7 @@ export function AppHeader() {
     ];
     return (
       <>
-      <header className="sticky top-0 z-40 bg-background shadow-[0_2px_14px_rgba(0,0,0,0.07)]">
+      <header className="sticky top-0 z-40 bg-card shadow-[0_2px_14px_rgba(0,0,0,0.07)]">
         <div className="mx-auto flex h-[52px] max-w-6xl items-center gap-3 px-3 sm:h-14 sm:px-6">
           <a href={URL_HUB} aria-label="OBO Hub – pagina iniziale" className="flex min-w-0 items-center gap-2.5">
             <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary text-white sm:size-9"><LayoutGrid className="size-5" strokeWidth={1.8} /></span>
@@ -213,7 +213,7 @@ export function AppHeader() {
 
   return (
     <>
-      <header className="sticky top-0 z-40 bg-background shadow-[0_2px_14px_rgba(0,0,0,0.07)]">
+      <header className="sticky top-0 z-40 bg-card shadow-[0_2px_14px_rgba(0,0,0,0.07)]">
         <div className="mx-auto flex h-[52px] max-w-6xl items-center gap-2 px-3 sm:h-14 sm:gap-3 sm:px-6">
           {!home && <button type="button" aria-label="Indietro" onClick={() => router.history.back()} className="-ml-1 flex size-9 shrink-0 items-center justify-center text-foreground hover:text-primary sm:hidden">
             <ChevronLeft className="size-7" strokeWidth={1.5} />
@@ -240,7 +240,7 @@ export function AppHeader() {
           <div className="h-full bg-primary transition-all" style={{ width: `${comp.percento}%` }} />
         </div>}
       </header>
-      <FasiProgetto />
+      <FasiProgetto visibile={visibile} />
       <RicercaGlobale aperta={ricerca} onChiudi={() => setRicerca(false)} />
       <MenuLaterale app="lps" etichetta="Sezioni di Progettazione LPS" gruppi={gruppiVisibili} piede={piede} piedeExtra={rigaTesto} percorso={percorso} aperto={aperto} onChiudi={chiudiMenu} hub={{ href: URL_HUB }} />
     </>

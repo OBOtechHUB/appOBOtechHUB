@@ -4,12 +4,12 @@ import { AiutoNorma } from "@/components/AiutoNorma";
 /** Campo con etichetta; se per l'etichetta esiste un aiuto della norma compare il "?" accanto. */
 export function Campo({ etichetta, children }: { etichetta: string; children: ReactNode }) {
   return (
-    <label className="block">
-      <span className="mb-1 block text-sm font-medium text-foreground">{etichetta}<AiutoNorma chiave={etichetta} /></span>
-      {children}
+    <label className="crm-campo">
+      <span className="crm-etichetta">{etichetta}<AiutoNorma chiave={etichetta} /></span>
+      <span className="crm-valore">{children}</span>
     </label>
   );
 }
 
 export const inputCls =
-  "w-full rounded-md border border-input bg-card px-3 py-2 text-base text-foreground focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/30";
+  "crm-input w-full rounded-[4px] border border-transparent bg-muted px-3 py-1.5 text-base text-foreground hover:border-input focus:border-accent focus:bg-card focus:outline-none focus:ring-1 focus:ring-accent/40 sm:text-sm";

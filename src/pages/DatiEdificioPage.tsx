@@ -17,6 +17,7 @@ import { misurePianta } from "@/calcoli/rischio/areaRaccoltaPianta";
 import { eventiPericolosi } from "@/calcoli/rischio/eventiPericolosi";
 import { aggiornaDati, useDatiEdificio } from "@/lib/progettoStore";
 import { Campo, inputCls } from "@/components/Campo";
+import { Intera, Sezione } from "@/components/Sezione";
 import { RevisioniProgetto } from "@/components/progetto/RevisioniProgetto";
 import { ControlloProgetto } from "@/components/progetto/ControlloProgetto";
 import { useControlloProgetto } from "@/lib/controlloProgetto";
@@ -83,9 +84,9 @@ export function DatiEdificioPage() {
       <RevisioniProgetto problemi={problemiProgetto} />
 
       <div className="mt-6 grid gap-6 md:grid-cols-[1fr_300px]">
-        <form className="space-y-6 rounded-lg border bg-card p-5" onSubmit={(e) => e.preventDefault()}>
-          <details id="importa-edificio" className="rounded-md border border-accent/60 bg-muted/30 p-4" open>
-            <summary className="cursor-pointer font-display text-base font-semibold">Importa un disegno o un modello (CAD, PDF, 3D)</summary>
+        <form className="space-y-3" onSubmit={(e) => e.preventDefault()}>
+          <details id="importa-edificio" className="crm-sezione" open>
+            <summary className="crm-sezione-titolo cursor-pointer">Importa un disegno o un modello (CAD, PDF, 3D)</summary>
             <p className="mt-1 text-sm text-muted-foreground">Lunghezza, larghezza e altezza si compilano da sole dal file; il modello va anche in Edificio 3D.</p>
             <div className="mt-3"><ImportaFile onImporta={importaDaFile} daAprire={daAprire} /></div>
             {inAttesa && <div role="alertdialog" aria-label="Modello già presente" className="mt-3 rounded-md border-2 border-accent bg-card p-3 text-sm">
@@ -99,21 +100,19 @@ export function DatiEdificioPage() {
             </div>}
             {esitoImport && <p role="status" className="mt-3 border-l-4 border-accent pl-3 text-sm font-medium">{esitoImport}</p>}
           </details>
-          <section className="grid gap-4 sm:grid-cols-2">
+          <Sezione titolo="Informazioni del progetto">
             <Campo etichetta="Nome progetto">
               <input className={inputCls} value={d.nomeProgetto} onChange={(e) => aggiornaDati({ nomeProgetto: e.target.value })} />
             </Campo>
-            <CampoLuogo valore={{ comune: d.comune, indirizzo: d.indirizzo, lat: d.lat, lon: d.lon }} onChange={(v) => aggiornaDati({ comune: v.comune, indirizzo: v.indirizzo, lat: v.lat ?? null, lon: v.lon ?? null })} />
-          </section>
-          <section className="grid grid-cols-3 gap-3">
+            <Intera><CampoLuogo valore={{ comune: d.comune, indirizzo: d.indirizzo, lat: d.lat, lon: d.lon }} onChange={(v) => aggiornaDati({ comune: v.comune, indirizzo: v.indirizzo, lat: v.lat ?? null, lon: v.lon ?? null })} /></Intera>
+          </Sezione>
+          <Sezione titolo="Dimensioni e struttura">
             {(["L", "W", "H"] as const).map((k) => (
               <Campo key={k} etichetta={`${k === "L" ? "Lunghezza" : k === "W" ? "Larghezza" : "Altezza"} ${k} (m)`}>
                 <input className={`${inputCls} font-mono`} type="number" inputMode="decimal" min={0} step="0.1"
                   value={d[k] || ""} onChange={(e) => aggiornaDati({ [k]: num(e.target.value) })} />
               </Campo>
             ))}
-          </section>
-          <section className="space-y-2">
             <Campo etichetta="Forma della pianta">
               <select className={inputCls} value={d.formaPianta ?? "rettangolo"} onChange={(e) => aggiornaDati({ formaPianta: e.target.value as "rettangolo" | "pianta" })}>
                 <option value="rettangolo">Rettangolare: area di raccolta da L × W</option>
@@ -121,10 +120,8 @@ export function DatiEdificioPage() {
               </select>
             </Campo>
             {d.formaPianta === "pianta" && (misure
-              ? <p className="rounded-md border-l-4 border-accent bg-muted/40 px-3 py-2 text-sm">Pianta del modello: {s.modello.corpi.length} {s.modello.corpi.length === 1 ? "corpo" : "corpi"}, superficie {fmt.format(misure.area)} m² (rettangolo d'ingombro {fmt.format(misure.L)} × {fmt.format(misure.W)} m = {fmt.format(misure.L * misure.W)} m²). L e W servono solo come ingombro: l'area di raccolta è la zona a 3·h dal perimetro vero di ogni corpo ({hMin === hMax ? `h = ${fmt.format(hMax)} m` : `altezze dei corpi da ${fmt.format(hMin)} a ${fmt.format(hMax)} m`}; i corpi senza altezza usano H).</p>
-              : <p className="rounded-md border-l-4 border-destructive bg-muted/40 px-3 py-2 text-sm">Manca la pianta: importa il DWG/DXF o il PDF qui sopra, oppure prendi il contorno dalla mappa o disegnalo in <Link to="/edificio-3d" className="underline">Edificio 3D</Link>. Finché manca si usa il rettangolo L × W.</p>)}
-          </section>
-          <section className="grid gap-4 sm:grid-cols-2">
+              ? <p className="crm-intera rounded-md border-l-4 border-accent bg-muted/40 px-3 py-2 text-sm">Pianta del modello: {s.modello.corpi.length} {s.modello.corpi.length === 1 ? "corpo" : "corpi"}, superficie {fmt.format(misure.area)} m² (rettangolo d'ingombro {fmt.format(misure.L)} × {fmt.format(misure.W)} m = {fmt.format(misure.L * misure.W)} m²). L e W servono solo come ingombro: l'area di raccolta è la zona a 3·h dal perimetro vero di ogni corpo ({hMin === hMax ? `h = ${fmt.format(hMax)} m` : `altezze dei corpi da ${fmt.format(hMin)} a ${fmt.format(hMax)} m`}; i corpi senza altezza usano H).</p>
+              : <p className="crm-intera rounded-md border-l-4 border-destructive bg-muted/40 px-3 py-2 text-sm">Manca la pianta: importa il DWG/DXF o il PDF qui sopra, oppure prendi il contorno dalla mappa o disegnalo in <Link to="/edificio-3d" className="underline">Edificio 3D</Link>. Finché manca si usa il rettangolo L × W.</p>)}
             <Campo etichetta="Tipo di copertura">
               <select className={inputCls} value={d.copertura} onChange={(e) => aggiornaDati({ copertura: e.target.value })}>
                 {opzioni.coperture.map((o) => <option key={o}>{o}</option>)}
@@ -135,15 +132,14 @@ export function DatiEdificioPage() {
                 {opzioni.materiali.map((o) => <option key={o}>{o}</option>)}
               </select>
             </Campo>
-          </section>
-          <label className="flex items-center gap-3 text-sm font-medium">
+          <label className="flex items-center gap-3 text-sm">
             <input type="checkbox" className="h-5 w-5 accent-accent" checked={d.impiantiTetto}
               onChange={(e) => aggiornaDati({ impiantiTetto: e.target.checked })} />
             Presenza di impianti sul tetto
           </label>
+          </Sezione>
 
-          <fieldset className="space-y-4 border-t pt-5">
-            <legend className="font-display text-base font-semibold">Posizione e fulminazione</legend>
+          <Sezione titolo="Posizione e fulminazione">
             <Campo etichetta="Posizione della struttura">
               <select className={inputCls} value={d.posizioneId} onChange={(e) => aggiornaDati({ posizioneId: e.target.value })}>
                 {fattoriPosizione.map((f) => (
@@ -158,11 +154,9 @@ export function DatiEdificioPage() {
                 Valore da ricavare per il comune di progetto dalla mappa ufficiale di riferimento
               </p>
             </Campo>
-          </fieldset>
+          </Sezione>
 
-          <p className="text-xs text-muted-foreground">I dati vengono salvati automaticamente su questo dispositivo.</p>
-          <fieldset className="space-y-2 border-t pt-5">
-            <legend className="font-display text-base font-semibold">Livello di protezione (LPL)</legend>
+          <Sezione titolo="Livello di protezione (LPL)" colonne={1}>
             <div role="group" aria-label="Livello di protezione (LPL)" className="grid grid-cols-4 gap-2">
               {(["I", "II", "III", "IV"] as const).map((l) => (
                 <Button key={l} type="button" variant={d.lplProgetto === l ? "default" : "outline"} aria-pressed={d.lplProgetto === l}
@@ -170,7 +164,7 @@ export function DatiEdificioPage() {
               ))}
             </div>
             <p className="text-xs text-muted-foreground">Scelta manuale finché l'Analisi del rischio non è attiva</p>
-          </fieldset>
+          </Sezione>
         </form>
 
         <aside className="fixed inset-x-0 bottom-0 z-10 border-t-4 border-primary bg-ardesia p-4 text-white md:static md:rounded-lg md:border-t-0 md:border-l-4 md:self-start">
