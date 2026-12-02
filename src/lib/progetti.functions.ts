@@ -10,7 +10,7 @@ import type { Json } from "@/integrations/supabase/types";
 import { snapshotSchema } from "./statoProgetto";
 
 const payload = z.object({ codice: z.string().max(100), nome: z.string().min(1).max(200), comune: z.string().max(200), dati: snapshotSchema });
-const LIMITE = 20000000;
+const LIMITE = 60000000; // 60 MB di dati del progetto (prima 20)
 
 export async function utenteId(): Promise<string> {
   const { data, error } = await supabase.auth.getUser();

@@ -20,7 +20,7 @@ export function validaCatalogo(righe: unknown[]): Articolo[] {
 }
 export async function importaCatalogo(file: File): Promise<Articolo[]> {
   if (!/\.(xlsx|xls|csv)$/i.test(file.name)) throw new Error("Seleziona un file Excel o CSV.");
-  if (file.size > 10 * 1024 * 1024) throw new Error("Il file supera 10 MB.");
+  if (file.size > 100 * 1024 * 1024) throw new Error("Il file supera 100 MB.");
   const XLSX = await import("xlsx");
   const libro = XLSX.read(await file.arrayBuffer(), { type: "array" });
   const nome = libro.SheetNames[0]; const foglio = nome ? libro.Sheets[nome] : undefined;

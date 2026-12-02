@@ -59,7 +59,7 @@ export async function leggiMesh(files:File[],scala:number,verticaleZ=false,esclu
   let livelli: Livello3D[] = [];
   const contaIfc=new Map<string,number>(),esclusi=new Set(escludiIfc.map((x)=>x.toUpperCase()));
   if(typeof window==="undefined")throw new Error("Importazione 3D disponibile solo nel browser.");
-  const THREE=await import("three");const main=files.find((f)=>ESTENSIONI_3D.test(f.name));if(!main)throw new Error("Seleziona OBJ, STL, PLY, GLB, GLTF, IFC, STEP o IGES.");if(main.size>50000000)throw new Error("Modello oltre 50 MB.");
+  const THREE=await import("three");const main=files.find((f)=>ESTENSIONI_3D.test(f.name));if(!main)throw new Error("Seleziona OBJ, STL, PLY, GLB, GLTF, IFC, STEP o IGES.");if(main.size>500*1024*1024)throw new Error("File oltre 500 MB.");
   let object:InstanceType<typeof THREE.Object3D>|undefined;
   if(/\.obj$/i.test(main.name)){const {OBJLoader}=await import("three/examples/jsm/loaders/OBJLoader.js");object=new OBJLoader().parse(await main.text());}
   else if(/\.stl$/i.test(main.name)){const {STLLoader}=await import("three/examples/jsm/loaders/STLLoader.js");object=new THREE.Mesh(new STLLoader().parse(await main.arrayBuffer()));}

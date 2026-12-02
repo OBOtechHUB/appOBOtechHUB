@@ -76,7 +76,7 @@ async function caricaLibreria(cartellaWasm?: string) {
 
 /** Legge un DWG (AutoCAD R14–2018 e successivi supportati da LibreDWG). */
 export async function leggiDWG(file: File, cartellaWasm?: string): Promise<LetturaCad> {
-  if (file.size > 80_000_000) throw new Error("DWG oltre 80 MB.");
+  if (file.size > 500 * 1024 * 1024) throw new Error("DWG oltre 500 MB.");
   let lettore: { lib: Libreria; tipoDwg: number };
   try { lettore = await caricaLibreria(cartellaWasm); } catch { throw new Error("Lettore DWG non disponibile in questo momento: riprova, oppure salva il disegno come DXF."); }
   const ptr = lettore.lib.dwg_read_data(await file.arrayBuffer(), lettore.tipoDwg);

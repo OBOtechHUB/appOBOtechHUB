@@ -21,7 +21,7 @@ export interface PianoImportato {
 
 export async function leggiPdf(file: File, pagina = 1): Promise<PianoImportato> {
   if (typeof window === "undefined") throw new Error("Lettura PDF disponibile solo nel browser.");
-  if (file.size > 80_000_000) throw new Error("PDF oltre 80 MB.");
+  if (file.size > 500 * 1024 * 1024) throw new Error("PDF oltre 500 MB.");
   const [pdfjs, worker] = await Promise.all([import("pdfjs-dist"), import("pdfjs-dist/build/pdf.worker.min.mjs?url")]);
   pdfjs.GlobalWorkerOptions.workerSrc = worker.default;
   const doc = await pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
@@ -58,7 +58,7 @@ export async function leggiPdf(file: File, pagina = 1): Promise<PianoImportato> 
 }
 
 export async function leggiImmagine(file: File): Promise<PianoImportato> {
-  if (file.size > 40_000_000) throw new Error("Immagine oltre 40 MB.");
+  if (file.size > 200 * 1024 * 1024) throw new Error("Immagine oltre 200 MB.");
   const url = await new Promise<string>((ok, ko) => { const r = new FileReader(); r.onload = () => ok(String(r.result)); r.onerror = () => ko(new Error("Immagine non leggibile.")); r.readAsDataURL(file); });
   const dim = await new Promise<[number, number]>((ok, ko) => { const img = new Image(); img.onload = () => ok([img.naturalWidth, img.naturalHeight]); img.onerror = () => ko(new Error("Immagine non leggibile.")); img.src = url; });
   return { immagine: url, larghezzaPx: dim[0], altezzaPx: dim[1], ptPerPx: null, formatoMm: null, scalaTesto: null, pagine: 1, pagina: 1 };

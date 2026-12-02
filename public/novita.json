@@ -8,7 +8,8 @@
       "titolo": "Tutta l'app con la struttura del CRM",
       "voci": [
         "Tutte le pagine hanno ora la stessa struttura del CRM: barra scura in alto, intestazione del progetto, fasi e linguette, contenuto a tutta larghezza in blocchi bianchi su fondo grigio, titoli delle sezioni in maiuscolo piccolo, testi a 14 px, campi grigi con l'etichetta a sinistra, pulsanti squadrati, tabelle come gli elenchi del CRM. Stesso carattere del CRM (Segoe UI).",
-        "Progetti è un elenco a colonne come nel CRM (numero CRM, nome, comune, ultima modifica): un clic sul nome apre il progetto, quello aperto è segnato «Aperto»."
+        "Progetti è un elenco a colonne come nel CRM (numero CRM, nome, comune, ultima modifica): un clic sul nome apre il progetto, quello aperto è segnato «Aperto».",
+        "File più grandi ovunque: DWG, PDF e modelli 3D (IFC, STEP, OBJ…) fino a 500 MB, immagini fino a 200 MB, progetto salvato fino a 60 MB (prima 20), catalogo fino a 100 MB. Con file molto grandi la lettura dipende dalla memoria del computer."
       ]
     },
     {
