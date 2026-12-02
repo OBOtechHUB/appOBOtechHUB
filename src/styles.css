@@ -600,3 +600,16 @@ main > section:not([class*="bg-"]):not([class*="rounded"]):not(.crm-sezione), ma
 /* schemi e disegni: non a tutta larghezza (restano leggibili come nella relazione) */
 main figure:has(> svg), main figure:has(svg[viewBox]) { background: var(--card); }
 main figure svg[viewBox] { max-width: 680px; display: block; margin-left: auto; margin-right: auto; }
+
+/* guida a schede (Antenne): blocchi bianchi squadrati come le sezioni del CRM, uguale a Torrette e Zavorra */
+.ns-carta, .ns-carta.c0, .ns-carta.c1, .ns-carta.c2, .ns-carta.c3, .ns-carta.c4, .ns-carta.c5 { background: var(--card); border-radius: 4px; padding: 14px 16px 16px; box-shadow: 0 1px 2px rgba(0, 0, 0, .10), 0 0 2px rgba(0, 0, 0, .08); }
+.dark .ns-carta, .dark .ns-carta.c0, .dark .ns-carta.c1, .dark .ns-carta.c2, .dark .ns-carta.c3, .dark .ns-carta.c4, .dark .ns-carta.c5 { background: var(--card); box-shadow: none; border: 1px solid var(--border); }
+.ns-carta.ora { box-shadow: 0 1px 2px rgba(0, 0, 0, .14), 0 0 0 1px var(--primary); }
+.ns-carta .bg-card { background: var(--card); }
+main h2.ns-titolo, .ns-titolo { font-size: 18px !important; line-height: 24px !important; font-weight: 600 !important; text-transform: none !important; letter-spacing: 0 !important; }
+.ns-n { font-size: 12px; }
+.ns-btn { border-radius: 4px; padding: 6px 12px; font-weight: 400; font-size: 14px; min-height: 32px; background: var(--card); }
+.ns-btn.primario { font-weight: 600; }
+.ns-piede { background: var(--card); box-shadow: 0 -1px 2px rgba(0, 0, 0, .10); }
+.ns-piede-riga { max-width: none; }
+@media (max-width: 640px) { .ns-carta { border-radius: 4px; padding: 12px 12px 14px; } main h2.ns-titolo, .ns-titolo { font-size: 16px !important; } }
