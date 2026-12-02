@@ -2,6 +2,15 @@
   "nota": "Registro degli aggiornamenti di Progettazione LPS. Una voce per aggiornamento, la più recente per prima (app: lps). Viene mostrato nella barra \"Aggiorna app\", nel riquadro Novità e nella pagina Novità di OBO Hub. Le novità solo grafiche (animazioni, sigle, aspetto) non si mostrano: restano conservate in 'grafica_non_mostrata'.",
   "aggiornamenti": [
     {
+      "id": "2026-12-02-lps-87",
+      "data": "2026-12-02",
+      "app": "lps",
+      "titolo": "Documentazione del progetto: file fino a 500 MB",
+      "voci": [
+        "Nel primo passo di Dati edificio si caricano file fino a 500 MB (prima 50 MB): quelli grandi, come i DWG pesanti, si caricano a pezzi e all'apertura si ricompongono da soli."
+      ]
+    },
+    {
       "id": "2026-11-29-lps-86",
       "data": "2026-11-29",
       "app": "lps",
