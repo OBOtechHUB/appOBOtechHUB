@@ -558,3 +558,34 @@ main :where(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([
 main :where(input, select, textarea):where(.border):hover { border-color: var(--input); }
 main :where(input, select, textarea):where(.border):focus { border-color: var(--accent); background: var(--card); }
 main label > span.text-sm.font-medium, main label.text-sm.font-medium { font-weight: 400; }
+
+/* elenco come la griglia del CRM (progetti) */
+.crm-elenco { background: var(--card); border-radius: 4px; box-shadow: 0 1px 2px rgba(0, 0, 0, .10), 0 0 2px rgba(0, 0, 0, .08); padding: 4px 12px 8px; }
+.dark .crm-elenco { box-shadow: none; border: 1px solid var(--border); }
+.crm-elenco-testa, .crm-elenco-riga { display: grid; grid-template-columns: minmax(110px, 170px) minmax(0, 2.2fr) minmax(0, 1fr) 120px auto; align-items: center; gap: 12px; }
+.crm-elenco-testa { padding: 10px 4px; border-bottom: 1px solid var(--border); font-size: 14px; font-weight: 600; }
+.crm-elenco-riga { padding: 5px 4px; min-height: 42px; border-bottom: 1px solid color-mix(in srgb, var(--border) 60%, transparent); font-size: 14px; }
+.crm-elenco-riga:hover { background: color-mix(in srgb, var(--muted) 80%, transparent); }
+.crm-elenco-riga[data-attivo] { box-shadow: inset 3px 0 0 var(--primary); }
+.crm-cella { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.crm-collega { color: #115ea3; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+.crm-collega:hover { text-decoration: underline; }
+.dark .crm-collega { color: #7fb6e6; }
+@media (max-width: 760px) {
+  .crm-elenco-testa { display: none; }
+  .crm-elenco-riga { grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; padding: 10px 4px; }
+  .crm-elenco-riga > .crm-cella { grid-column: 1; font-size: 13px; color: var(--muted-foreground); }
+  .crm-elenco-riga > .crm-cella[data-nome]::before { content: attr(data-nome) ": "; }
+  .crm-elenco-riga > .crm-cella-nome { grid-row: 1; font-size: 15px; font-weight: 600; color: var(--foreground); white-space: normal; }
+  .crm-elenco-riga > :last-child { grid-column: 2; grid-row: 1 / span 4; }
+}
+
+/* blocchi delle pagine che prima stavano sul fondo bianco: ora sono sezioni bianche */
+main > section:not([class*="bg-"]):not([class*="border"]):not(.crm-sezione), main > div > section:not([class*="bg-"]):not([class*="border"]):not(.crm-sezione) { background: var(--card); border-radius: 4px; box-shadow: 0 1px 2px rgba(0, 0, 0, .10), 0 0 2px rgba(0, 0, 0, .08); padding: 12px 16px 16px; margin-top: 8px; }
+.dark main > section:not([class*="bg-"]):not([class*="border"]):not(.crm-sezione), .dark main > div > section:not([class*="bg-"]):not([class*="border"]):not(.crm-sezione) { box-shadow: none; border: 1px solid var(--border); }
+main h2.font-semibold:where(.crm-libero), [role="dialog"] h2, [role="alertdialog"] h2 { font-size: 16px !important; line-height: 22px !important; text-transform: none !important; letter-spacing: 0 !important; font-weight: 600 !important; }
+
+/* piè di pagina discreto */
+footer.bg-ardesia, footer[class*="bg-ardesia"] { background: transparent !important; color: var(--muted-foreground) !important; }
+footer[class*="bg-ardesia"] * { color: inherit !important; }
+footer[class*="bg-ardesia"] > div { max-width: none !important; padding: 16px 12px !important; }
