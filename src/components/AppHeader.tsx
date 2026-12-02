@@ -4,7 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import {
   ArrowDownToLine, ShieldCheck, Box, Boxes, Cpu, ShieldAlert, Building2, Package, ClipboardCheck, Compass, Gauge, ChevronLeft, ClipboardList, Download, FileText, FolderOpen, Info, LogIn, LogOut,
   Languages, LayoutGrid, Sparkles, ZoomIn, ZoomOut, Mail, Moon, Sun, SunMoon, Menu, Ruler, Search, Shield, SlidersHorizontal, User, UserPlus, Wrench, X,
-  BookOpen, Inbox, BarChart3, Camera, Wind, RadioTower, Users, Mail as Busta, History, Activity, AlertTriangle, Euro, DatabaseBackup, Settings, Library, Briefcase } from "lucide-react";
+  BookOpen, Inbox, BarChart3, Camera, Wind, RadioTower, Users, Mail as Busta, History, Activity, AlertTriangle, Euro, DatabaseBackup, Settings, Library, Briefcase, CalendarRange } from "lucide-react";
 import { MenuLaterale, type GruppoMenu, type VoceMenu } from "@/components/menu/MenuLaterale";
 import { useRichiesteInAttesa } from "@/lib/contatoriAdmin";
 import { useAuth } from "@/lib/auth";
@@ -181,7 +181,7 @@ export function AppHeader() {
       { id: "registri", titolo: "Progetti e registri", icona: History, voci: [
         sv("progetti", "Progetti salvati", FolderOpen), sv("registro", "Registro accessi", History), sv("uso", "Uso delle app", Activity), sv("errori", "Errori", AlertTriangle) ] },
       { id: "impostazioni", titolo: "Dati e impostazioni", icona: Settings, voci: [
-        sv("listino", "Listino prezzi", Euro), sv("copia", "Copia di sicurezza", DatabaseBackup), sv("impostazioni", "Impostazioni", Settings) ] },
+        sv("listino", "Listino prezzi", Euro), sv("copia", "Copia di sicurezza", DatabaseBackup), sv("impostazioni", "Impostazioni", Settings), sv("mappa", "Mappa carichi", CalendarRange) ] },
       { id: "altro", titolo: "Altre pagine", icona: Briefcase, voci: [
         { chiave: "cruscotto", etichetta: "Cruscotto di direzione", to: "/cruscotto", icona: BarChart3 },
         { chiave: "lps", etichetta: "Progettazione LPS", to: "/", icona: Compass, attiva: false } ] },

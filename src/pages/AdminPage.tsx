@@ -11,6 +11,7 @@ import { MappaUtente, type PersonaMappa } from "@/components/accesso/MappaUtente
 import { InvitaUtenti } from "@/components/accesso/InvitaUtenti";
 import { VisitatoriMappa } from "@/components/accesso/VisitatoriMappa";
 import { OrdineApp } from "@/components/accesso/OrdineApp";
+import { MappaAdmin } from "@/components/accesso/MappaAdmin";
 import { ErroriAdmin } from "@/components/accesso/ErroriAdmin";
 import { UsoAdmin } from "@/components/accesso/UsoAdmin";
 import { ListinoAdmin } from "@/components/accesso/ListinoAdmin";
@@ -139,8 +140,8 @@ export function tipiRicerca(v: string | undefined): string[] {
 }
 
 /** Schede di Amministrazione (anche voci del menu laterale in AppHeader). */
-export const SCHEDE_ADMIN = ["richieste", "utenti", "invita", "progetti", "registro", "uso", "errori", "listino", "copia", "impostazioni"];
-const NOMI_SCHEDE: Record<string, string> = { richieste: "Richieste", utenti: "Utenti", invita: "Invita", progetti: "Progetti salvati", registro: "Registro accessi", uso: "Uso delle app", errori: "Errori", listino: "Listino prezzi", copia: "Copia di sicurezza", impostazioni: "Impostazioni" };
+export const SCHEDE_ADMIN = ["richieste", "utenti", "invita", "progetti", "registro", "uso", "errori", "listino", "copia", "impostazioni", "mappa"];
+const NOMI_SCHEDE: Record<string, string> = { richieste: "Richieste", utenti: "Utenti", invita: "Invita", progetti: "Progetti salvati", registro: "Registro accessi", uso: "Uso delle app", errori: "Errori", listino: "Listino prezzi", copia: "Copia di sicurezza", impostazioni: "Impostazioni", mappa: "Mappa carichi" };
 
 export function AdminPage() {
   const io = useAccesso();
@@ -346,7 +347,7 @@ export function AdminPage() {
       <div ref={zonaSchede} className="scroll-mt-20" />
       <Tabs value={scheda} onValueChange={(v) => { window.location.hash = v; }} className="mt-8">
         <h2 className="hidden text-2xl font-bold lg:block">{NOMI_SCHEDE[scheda]}</h2>
-        <TabsList className="h-auto flex-wrap lg:hidden"><TabsTrigger value="richieste">Richieste{totaleAttesa ? ` (${totaleAttesa})` : ""}</TabsTrigger><TabsTrigger value="utenti">Utenti ({profili.length})</TabsTrigger><TabsTrigger value="invita">Invita</TabsTrigger><TabsTrigger value="progetti">Progetti salvati</TabsTrigger><TabsTrigger value="registro">Registro accessi</TabsTrigger><TabsTrigger value="uso">Uso delle app</TabsTrigger><TabsTrigger value="errori">Errori</TabsTrigger><TabsTrigger value="listino">Listino prezzi</TabsTrigger><TabsTrigger value="copia">Copia di sicurezza</TabsTrigger><TabsTrigger value="impostazioni">Impostazioni</TabsTrigger></TabsList>
+        <TabsList className="h-auto flex-wrap lg:hidden"><TabsTrigger value="richieste">Richieste{totaleAttesa ? ` (${totaleAttesa})` : ""}</TabsTrigger><TabsTrigger value="utenti">Utenti ({profili.length})</TabsTrigger><TabsTrigger value="invita">Invita</TabsTrigger><TabsTrigger value="progetti">Progetti salvati</TabsTrigger><TabsTrigger value="registro">Registro accessi</TabsTrigger><TabsTrigger value="uso">Uso delle app</TabsTrigger><TabsTrigger value="errori">Errori</TabsTrigger><TabsTrigger value="listino">Listino prezzi</TabsTrigger><TabsTrigger value="copia">Copia di sicurezza</TabsTrigger><TabsTrigger value="impostazioni">Impostazioni</TabsTrigger><TabsTrigger value="mappa">Mappa carichi</TabsTrigger></TabsList>
 
         <TabsContent value="richieste" className="mt-4 space-y-4">
           <h2 className="text-lg font-semibold">Accesso alle app (personale con account)</h2>
@@ -443,6 +444,8 @@ export function AdminPage() {
         <TabsContent value="errori" className="mt-4"><ErroriAdmin nomePersona={nomePersona} /></TabsContent>
         <TabsContent value="listino" className="mt-4"><ListinoAdmin /></TabsContent>
         <TabsContent value="copia" className="mt-4"><CopiaSicurezza ultima={impostazioni["ultima_copia_sicurezza"]} cartella={impostazioni["cartella_copie"]} onFatto={() => void carica()} /></TabsContent>
+
+        <TabsContent value="mappa" className="mt-4"><MappaAdmin /></TabsContent>
 
         <TabsContent value="impostazioni" className="mt-4 max-w-2xl space-y-5">
           <Campo etichetta="Email che riceve le richieste di accesso"><input className={inputCls} type="email" value={impostazioni["email_admin"] ?? ""} onChange={(e) => setImpostazioni({ ...impostazioni, email_admin: e.target.value })} /></Campo>
