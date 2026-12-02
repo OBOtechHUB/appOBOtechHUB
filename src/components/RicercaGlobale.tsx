@@ -55,10 +55,10 @@ export function RicercaGlobale({ aperta, onChiudi }: { aperta: boolean; onChiudi
   const vuoto = risultati && !risultati.pagine.length && !risultati.particolari.length && !risultati.prodotti.length;
 
   return <Dialog open={aperta} onOpenChange={(o) => { if (!o) chiudi(); }}>
-    <DialogContent aria-describedby={undefined} className="top-[12vh] max-h-[80dvh] w-[calc(100vw-2rem)] max-w-2xl translate-y-0 overflow-y-auto p-4 sm:p-6">
-      <DialogHeader><DialogTitle>Cerca</DialogTitle></DialogHeader>
-      <label className="flex items-center gap-2 rounded-full border border-primary px-4 py-2">
-        <Search className="size-5 text-primary" strokeWidth={1.5} />
+    <DialogContent aria-describedby={undefined} className="top-[6px] max-h-[80dvh] w-[calc(100vw-1rem)] max-w-[560px] translate-y-0 gap-3 overflow-y-auto rounded-[4px] p-2 sm:p-3">
+      <DialogHeader className="sr-only"><DialogTitle>Cerca</DialogTitle></DialogHeader>
+      <label className="mr-8 flex h-9 items-center gap-2 rounded-[4px] border-b-2 border-primary bg-muted px-3">
+        <Search className="size-4 text-foreground" strokeWidth={2} />
         <input ref={input} aria-label="Cerca" className="w-full bg-transparent text-base outline-none" placeholder="Pagina, particolare, prodotto o codice (es. isFang, T5.04, 5402864, SPD)" value={testo} onChange={(e) => setTesto(e.target.value)} />
       </label>
       {!risultati && <p className="text-sm text-muted-foreground">Scrivi almeno 2 caratteri.</p>}
