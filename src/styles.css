@@ -616,3 +616,6 @@ main h2.ns-titolo, .ns-titolo { font-size: 18px !important; line-height: 24px !i
 /* niente pastiglie: pulsanti, collegamenti ed etichette arrotondati diventano squadrati (i pallini e i tondi restano) */
 main button.rounded-full, main a.rounded-full, main label.rounded-full, main span.rounded-full[class*="px-"], main div.rounded-full[class*="px-"],
 header button.rounded-full, header a.rounded-full { border-radius: 4px; }
+
+/* Pagina di accesso: blocco bianco squadrato al centro, come l'ingresso del CRM */
+main.crm-accesso[class*="max-w-"] { max-width: 440px; }

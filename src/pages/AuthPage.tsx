@@ -28,8 +28,8 @@ export function AuthPage() {
       }
     } catch (e) { setMessaggio(e instanceof Error ? e.message : "Accesso non riuscito."); } finally { setBusy(false); }
   }
-  return <main className="mx-auto max-w-md px-4 py-10">
-    <div className="rounded-2xl border-[0.8px] border-bordo-scheda p-6 shadow-sm">
+  return <main className="crm-accesso mx-auto max-w-md px-4 py-10">
+    <div className="rounded-[4px] border-[0.8px] border-bordo-scheda bg-card p-6 shadow-sm">
       <div className="flex items-center gap-3"><SaettaFigura className="h-14 w-11" /><h1 className="text-2xl font-bold">{recupero ? "Recupero password" : "Accedi"}</h1></div>
       <form className="mt-6 space-y-4" onSubmit={(e) => { e.preventDefault(); void invia(); }}>
         <Campo etichetta="Email"><input className={inputCls} required type="email" maxLength={254} autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} /></Campo>
