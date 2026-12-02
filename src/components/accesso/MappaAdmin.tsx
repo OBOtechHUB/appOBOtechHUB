@@ -17,7 +17,8 @@ interface Chiusura { id: string; dal: string; al: string; nome: string; annullat
 interface Resoconto { id: number; tipo: string; team: string; periodo: string; oggetto: string; esito: string; prova: boolean; destinatario: string; quando: string }
 interface PersonaM { name: string; is_admin: boolean; is_visitor: boolean }
 
-type Rpc = (fn: string, p?: Record<string, unknown>) => Promise<Record<string, unknown>>;
+interface Risposta { team?: Team[]; email?: Record<string, string>; responsabili?: Record<string, string>; persone?: Record<string, boolean>; calendario?: { patrono?: string; chiusure?: Chiusura[] }; items?: Resoconto[]; error?: string; esito?: string; html?: string }
+type Rpc = (fn: string, p?: Record<string, unknown>) => Promise<Risposta>;
 
 const manca = (e: unknown) => /schema cache|Could not find|does not exist|HTTP 404/i.test(String((e as Error)?.message ?? e));
 const nome = (n: string) => formattaNome(n) || n;
@@ -43,7 +44,7 @@ export function MappaAdmin() {
   const rpc: Rpc = useCallback(async (fn, p = {}) => {
     const { data, error } = await db().rpc(fn, { p: { token, ...p } });
     if (error) throw new Error(error.message);
-    return (data ?? {}) as Record<string, unknown>;
+    return (data ?? {}) as Risposta;
   }, [token]);
 
   // sessione della Mappa (stessa dell'app)
