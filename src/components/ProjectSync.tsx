@@ -19,16 +19,22 @@ export async function salvaAttivo():Promise<void> {
 // stato del salvataggio automatico, mostrato nella barra in alto
 let statoSalvataggio="";const ascoltaStato=new Set<()=>void>();
 function setStato(v:string){statoSalvataggio=v;ascoltaStato.forEach((f)=>f());}
+// apertura del progetto in corso (ricarico della pagina): la fascia del progetto lo dice, invece di mostrare «nessun progetto»
+let apertura=false;const ascoltaApertura=new Set<()=>void>();
+function setApertura(v:boolean){if(apertura===v)return;apertura=v;ascoltaApertura.forEach((f)=>f());}
+export function useApertura(){return useSyncExternalStore((f)=>{ascoltaApertura.add(f);return()=>ascoltaApertura.delete(f);},()=>apertura,()=>false);}
 export function useStatoSalvataggio(){return useSyncExternalStore((f)=>{ascoltaStato.add(f);return()=>ascoltaStato.delete(f);},()=>statoSalvataggio,()=>"");}
 /** Caricamento del progetto attivo e salvataggio automatico (nessuna interfaccia: lo stato appare nella barra in alto). */
 export function ProjectSync(){
   const {user}=useAuth(); const attivo=useAttivo(); const stato=useStatoSalvataggio();
   const salva=salvaProgetto;
-  useEffect(()=>{if(!user||attivo)return;const raw=sessionStorage.getItem("lps-progetto-attivo");if(!raw)return;try{const saved=JSON.parse(raw) as {id:string;proprietario:string};if(saved.proprietario!==user.id){sessionStorage.removeItem("lps-progetto-attivo");return;}let cancelled=false;void leggiProgetto({data:{id:saved.id}}).then((p)=>{if(cancelled||leggiAttivo())return;/* nel frattempo è stato aperto un altro progetto: non si sovrascrive */caricaSnapshot(p.dati, p.nome);impostaAttivo({id:p.id,nome:p.nome,codice:p.codice,proprietario:user.id,salvato:JSON.stringify(snapshot())});}).catch(()=>{sessionStorage.removeItem("lps-progetto-attivo");setStato("Progetto non disponibile.");});return()=>{cancelled=true;};}catch{sessionStorage.removeItem("lps-progetto-attivo");return;}},[user,attivo]);
+  const idAttivo=attivo?.id;
+  useEffect(()=>{setStato("");},[idAttivo]); // lo stato del salvataggio è del progetto aperto: cambiando progetto riparte
+  useEffect(()=>{if(!user||attivo)return;const raw=sessionStorage.getItem("lps-progetto-attivo");if(!raw)return;try{const saved=JSON.parse(raw) as {id:string;proprietario:string};if(saved.proprietario!==user.id){sessionStorage.removeItem("lps-progetto-attivo");return;}let cancelled=false;setApertura(true);setStato("");void leggiProgetto({data:{id:saved.id}}).finally(()=>setApertura(false)).then((p)=>{if(cancelled||leggiAttivo())return;/* nel frattempo è stato aperto un altro progetto: non si sovrascrive */caricaSnapshot(p.dati, p.nome);impostaAttivo({id:p.id,nome:p.nome,codice:p.codice,proprietario:user.id,salvato:JSON.stringify(snapshot())});}).catch(()=>{sessionStorage.removeItem("lps-progetto-attivo");setStato("Progetto non disponibile.");});return()=>{cancelled=true;};}catch{sessionStorage.removeItem("lps-progetto-attivo");return;}},[user,attivo]);
   useEffect(()=>{if(!user||!attivo||attivo.proprietario!==user.id)return;
     const timer=setInterval(()=>{const a=leggiAttivo();if(!a||a.proprietario!==user.id)return;const dati=snapshot();const serialized=JSON.stringify(dati);if(serialized===a.salvato)return;
       if(modificatoDopoEmissione(dati.esteso?.emissione,dati)){setStato("Salvataggio sospeso: progetto emesso");return;}
-      setStato("Salvataggio…");void salvaAttivo().then(()=>setStato("Salvato")).catch((e:unknown)=>setStato(`Salvataggio non riuscito: ${e instanceof Error&&e.message?e.message.slice(0,200):"riprova"}`));
+      setStato("Salvataggio…");void salvaAttivo().then(()=>setStato(`Salvato alle ${new Date().toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit"})}`)).catch((e:unknown)=>setStato(`Salvataggio non riuscito: ${e instanceof Error&&e.message?e.message.slice(0,200):"riprova"}`));
     },AUTOSAVE_MS);return()=>clearInterval(timer);
   },[user,attivo,salva]);
   // salvataggio fallito: avviso ben visibile (nella barra in alto il testo è piccolo e si perde)

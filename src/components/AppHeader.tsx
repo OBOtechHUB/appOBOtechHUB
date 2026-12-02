@@ -17,6 +17,7 @@ import { RicercaGlobale } from "@/components/RicercaGlobale";
 import { useAvanzamentoProgetto } from "@/lib/avanzamentoProgetto";
 import { SEZIONE_PAGINA, URL_HUB, esciVisitatore, puoVedere, useAccesso } from "@/lib/accesso";
 import { impostaAttivo, useAttivo } from "@/lib/statoProgetto";
+import { FasciaProgetto, FasiProgetto } from "@/components/progetto/FasciaProgetto";
 
 type Icona = ComponentType<{ className?: string; strokeWidth?: number }>;
 
@@ -221,7 +222,7 @@ export function AppHeader() {
             <SaettaFigura className="h-8 w-7 shrink-0 sm:h-9 sm:w-8" />
             <span className="hidden min-w-0 sm:block">
               <span className="block whitespace-nowrap text-base font-bold leading-tight sm:text-lg">Progettazione <span className="text-primary">LPS</span></span>
-              <span className="block max-w-[46vw] truncate text-[11px] text-muted-foreground sm:max-w-[320px] sm:text-xs">{!abilitato ? "CEI EN IEC 62305:2026-10 · smart planning" : visitatore ? `Visitatore · ${accesso.profilo?.nome ?? ""} · niente salvataggi nel cloud` : attivo ? `${attivo.codice ? attivo.codice + " · " : ""}${attivo.nome} · ${statoSalvataggio || "salvato"}` : "Lavoro locale · nessun progetto aperto"}</span>
+              <span className="block max-w-[46vw] truncate text-[11px] text-muted-foreground sm:max-w-[320px] sm:text-xs">{"CEI EN IEC 62305:2026-10 · smart planning"}</span>
             </span>
           </Link>
           <nav aria-label="Accessi rapidi" className="ml-auto flex items-stretch">
@@ -234,10 +235,12 @@ export function AppHeader() {
             <span className="flex lg:hidden"><IconaBarra etichetta={aperto ? "Chiudi" : "Menu"} icona={aperto ? X : Menu} onClick={() => setAperto((v) => !v)} espanso={aperto} /></span>
           </nav>
         </div>
+        <FasciaProgetto />
         {abilitato && <div className="h-[3px] w-full bg-muted" role="progressbar" aria-label="Avanzamento del progetto" aria-valuemin={0} aria-valuemax={100} aria-valuenow={comp.percento} title={`Progetto al ${comp.percento}%`}>
           <div className="h-full bg-primary transition-all" style={{ width: `${comp.percento}%` }} />
         </div>}
       </header>
+      <FasiProgetto />
       <RicercaGlobale aperta={ricerca} onChiudi={() => setRicerca(false)} />
       <MenuLaterale app="lps" etichetta="Sezioni di Progettazione LPS" gruppi={gruppiVisibili} piede={piede} piedeExtra={rigaTesto} percorso={percorso} aperto={aperto} onChiudi={chiudiMenu} hub={{ href: URL_HUB }} />
     </>
