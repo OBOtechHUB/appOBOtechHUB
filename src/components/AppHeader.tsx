@@ -39,7 +39,7 @@ function Griglia() {
   </a>;
 }
 /** Iniziali dell'utente nel cerchio a destra della barra. */
-function Iniziali({ nome, to }: { nome: string; to?: string }) {
+function Iniziali({ nome, to }: { nome: string; to?: string | undefined }) {
   const p = nome.split(/[\s.]+/).filter(Boolean);
   const sigla = ((p[0]?.charAt(0) ?? "") + (p.length > 1 ? p[p.length - 1]!.charAt(0) : "")).toUpperCase() || "?";
   const cls = "ml-1 flex size-8 shrink-0 items-center justify-center !rounded-full bg-primary text-xs font-semibold text-white sm:ml-2";
