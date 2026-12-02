@@ -29,8 +29,15 @@ function applica(s: Stato, testo: string) {
   try { caricaSnapshot(s); } finally { ripristino = false; }
   ultimo = snapshot(); avviso(testo);
 }
-export function annulla(): boolean { const s = passato.pop(); if (!s || !ultimo) return false; futuro.push(ultimo); applica(s, "Modifica annullata · Ctrl+Y per ripeterla"); return true; }
-export function ripeti(): boolean { const s = futuro.pop(); if (!s || !ultimo) return false; passato.push(ultimo); applica(s, "Modifica ripetuta"); return true; }
+/** Progetto cambiato da meno di mezzo secondo: la storia è ancora quella del progetto di prima e non si deve applicare a questo. */
+function altroProgetto(): boolean {
+  const id = leggiAttivo()?.id ?? null;
+  if (id === progetto) return false;
+  clearTimeout(timer); progetto = id; passato = []; futuro = []; ultimo = snapshot();
+  return true;
+}
+export function annulla(): boolean { if (altroProgetto()) return false; const s = passato.pop(); if (!s || !ultimo) return false; futuro.push(ultimo); applica(s, "Modifica annullata · Ctrl+Y per ripeterla"); return true; }
+export function ripeti(): boolean { if (altroProgetto()) return false; const s = futuro.pop(); if (!s || !ultimo) return false; passato.push(ultimo); applica(s, "Modifica ripetuta"); return true; }
 
 let box: HTMLDivElement | null = null, tAvv = 0;
 function avviso(t: string) {

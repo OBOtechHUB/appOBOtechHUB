@@ -87,10 +87,10 @@ export function RischioPage() {
         <h2 className="text-[1.7rem] font-medium">1 · Struttura</h2>
         <p className="mt-1 text-sm text-muted-foreground">Dimensioni, densità di fulminazione e posizione vengono da <Link to="/dati-edificio" className="text-primary underline">Dati edificio</Link>.</p>
         <div className="mt-3 grid gap-2 text-sm sm:grid-cols-4">
-          <p>L × W × H: <strong>{st.L} × {st.W} × {st.H} m</strong></p>
+          <p>L × W × H: <strong>{st.L} × {st.W} × {st.H} m</strong>{st.pianta ? " (ingombro)" : ""}</p>
           <p>NG: <strong>{st.NG}</strong> fulmini/km²·anno</p>
           <p>CD: <strong>{CD}</strong></p>
-          <p>AD: <strong>{Math.round(senza.AD).toLocaleString("it-IT")} m²</strong></p>
+          <p>AD: <strong>{Math.round(senza.AD).toLocaleString("it-IT")} m²</strong>{st.pianta ? " dalla pianta vera" : ""}</p>
         </div>
         <div className="mt-4 grid gap-4 sm:grid-cols-3">
           <Campo etichetta="Coefficiente k (NSG = k · NG)"><input className={inputCls} type="number" min={1} max={4} step={0.1} value={stato.k} onChange={(e) => salva({ k: Math.max(1, Number(e.target.value) || 2) })} /></Campo>

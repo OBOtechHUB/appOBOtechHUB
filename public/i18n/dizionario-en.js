@@ -699,5 +699,14 @@ window.OBO_EN = {
 "La regola n. 1 si riferisce agli apparecchi di categoria II (2,5 kV): usa III o IV solo se a valle non ci sono apparecchi di categoria I o II.": "Rule no. 1 refers to category II equipment (2.5 kV): use III or IV only if no category I or II equipment is downstream.",
 "SPD a commutazione lato CC (Tab. F.2)": "DC side switching SPDs (Table F.2)",
 " Dati © ": " Data © ",
-"contributori OpenStreetMap": "OpenStreetMap contributors"
+"contributori OpenStreetMap": "OpenStreetMap contributors",
+"Forma della pianta": "Plan shape",
+"Rettangolare: area di raccolta da L × W": "Rectangular: collection area from L × W",
+"Irregolare: area di raccolta dalla pianta vera (trapezio, L, U, corte interna, più corpi)": "Irregular: collection area from the real plan (trapezium, L, U, inner courtyard, several blocks)",
+"Manca la pianta: importa il DWG/DXF o il PDF qui sopra, oppure prendi il contorno dalla mappa o disegnalo in ": "The plan is missing: import the DWG/DXF or PDF above, or take the outline from the map or draw it in ",
+". Finché manca si usa il rettangolo L × W.": ". Until then the L × W rectangle is used.",
+"Nessun progetto aperto.": "No project open.",
+" = zona a 3·h dal perimetro della pianta (metodo grafico)": " = zone at 3·h from the plan perimeter (graphical method)",
+" dalla pianta vera": " from the real plan",
+" (ingombro)": " (overall size)"
 };

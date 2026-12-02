@@ -35,5 +35,14 @@ describe("area di raccolta di una pianta qualsiasi", () => {
     vicino(areaVicinanzePianta([rett(60, 40)], 2.5), areaVicinanze(60, 40, 2.5));
     expect(areaVicinanzePianta([[[0, 0], [60, 0], [60, 20], [20, 20], [20, 50], [0, 50]]], 2.5)).toBeLessThanOrEqual(areaVicinanze(60, 50, 2.5));
   });
+  test("corpi di altezza diversa: ogni corpo con la sua zona a 3·h (torre su un corpo basso)", () => {
+    const basso = rett(100, 60), torre = rett(20, 20, 40, 20);
+    const ad = areaRaccoltaPianta([basso, torre], [10, 40]);
+    // la torre da sola copre già tutto il corpo basso con il suo raggio di 120 m? no: 100 m di corpo, quindi vale l'unione
+    expect(ad).toBeGreaterThan(areaRaccolta(20, 20, 40));
+    expect(ad).toBeGreaterThan(areaRaccolta(100, 60, 10));
+    expect(ad).toBeLessThan(areaRaccolta(100, 60, 40));
+    vicino(areaRaccoltaPianta([basso, torre], [10, 10]), areaRaccolta(100, 60, 10));
+  });
   test("senza pianta: zero", () => expect(areaRaccoltaPianta([], 10)).toBe(0));
 });

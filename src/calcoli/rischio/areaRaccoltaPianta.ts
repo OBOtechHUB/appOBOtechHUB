@@ -56,27 +56,38 @@ function lunghezzaUnione(iv: Intervallo[]): number {
   return tot + (e - s);
 }
 
-/** Area (m²) dei punti dentro la pianta o a distanza ≤ r dal suo perimetro. */
-export function areaZona(poligoni: readonly (readonly P2[])[], r: number, righe = 2000): number {
-  const pp = poligoni.filter((p) => p.length >= 3);
+/**
+ * Area (m²) dei punti dentro la pianta o a distanza ≤ r dal suo perimetro.
+ * r può essere un numero (uguale per tutti i corpi) o un valore per ogni corpo (corpi di altezza diversa:
+ * ogni corpo ha la sua zona a 3·h, il risultato è l'unione).
+ */
+export function areaZona(poligoni: readonly (readonly P2[])[], r: number | readonly number[], righe?: number): number {
+  const pp: (readonly P2[])[] = [], rr: number[] = [];
+  poligoni.forEach((p, i) => {
+    if (p.length < 3) return;
+    const v = typeof r === "number" ? r : (r[i] ?? 0);
+    if (!Number.isFinite(v) || v < 0) throw new Error("Distanza non valida");
+    pp.push(p); rr.push(v);
+  });
   if (!pp.length) return 0;
-  if (!Number.isFinite(r) || r < 0) throw new Error("Distanza non valida");
-  let y0 = Infinity, y1 = -Infinity;
-  for (const p of pp) for (const [, y] of p) { y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
-  y0 -= r; y1 += r;
-  const h = (y1 - y0) / righe;
+  let y0 = Infinity, y1 = -Infinity, lati = 0;
+  pp.forEach((p, i) => { lati += p.length; for (const [, y] of p) { y0 = Math.min(y0, y - rr[i]!); y1 = Math.max(y1, y + rr[i]!); } });
+  // piante con moltissimi vertici: meno righe, il tempo resta sotto il mezzo secondo (errore comunque < 0,5 %)
+  const n = righe ?? Math.max(400, Math.min(2000, Math.round(3e6 / lati)));
+  const h = (y1 - y0) / n;
   if (!(h > 0)) return 0;
   let area = 0;
   const iv: Intervallo[] = [];
-  for (let k = 0; k < righe; k++) {
+  for (let k = 0; k < n; k++) {
     const y = y0 + (k + 0.5) * h;
     iv.length = 0;
-    for (const p of pp) {
+    for (let q = 0; q < pp.length; q++) {
+      const p = pp[q]!, rq = rr[q]!;
       intervalliPoligono(p, y, iv);
-      if (r > 0) for (let i = 0, j = p.length - 1; i < p.length; j = i++) {
+      if (rq > 0) for (let i = 0, j = p.length - 1; i < p.length; j = i++) {
         const a = p[j]!, b = p[i]!;
-        if (y < Math.min(a[1], b[1]) - r || y > Math.max(a[1], b[1]) + r) continue;
-        const t = intervalloCapsula(a, b, r, y); if (t) iv.push(t);
+        if (y < Math.min(a[1], b[1]) - rq || y > Math.max(a[1], b[1]) + rq) continue;
+        const t = intervalloCapsula(a, b, rq, y); if (t) iv.push(t);
       }
     }
     area += lunghezzaUnione(iv) * h;
@@ -84,10 +95,14 @@ export function areaZona(poligoni: readonly (readonly P2[])[], r: number, righe 
   return area;
 }
 
-/** AD di una pianta qualsiasi: zona a distanza 3·H dal perimetro. */
-export function areaRaccoltaPianta(poligoni: readonly (readonly P2[])[], H: number): number {
-  if (!Number.isFinite(H) || H < 0) throw new Error("Altezza non valida");
-  return areaZona(poligoni, 3 * H);
+/**
+ * AD di una pianta qualsiasi: zona a distanza 3·H dal perimetro.
+ * H può essere un'altezza sola o una per corpo (struttura con parti di altezza diversa).
+ */
+export function areaRaccoltaPianta(poligoni: readonly (readonly P2[])[], H: number | readonly number[]): number {
+  const hh = typeof H === "number" ? [H] : H;
+  if (!hh.every((v) => Number.isFinite(v) && v >= 0)) throw new Error("Altezza non valida");
+  return areaZona(poligoni, typeof H === "number" ? 3 * H : H.map((v) => 3 * v));
 }
 
 /** Area e perimetro della pianta (unione dei corpi, per la scheda dei dati). */
@@ -99,7 +114,7 @@ export function misurePianta(poligoni: readonly (readonly P2[])[]): { area: numb
     per += Math.hypot(x - p[j]![0], y - p[j]![1]);
   }
   const dx = pp.length ? x1 - x0 : 0, dy = pp.length ? y1 - y0 : 0;
-  return { area: areaZona(pp, 0, 2000), perimetro: per, L: Math.max(dx, dy), W: Math.min(dx, dy) };
+  return { area: areaZona(pp, 0), perimetro: per, L: Math.max(dx, dy), W: Math.min(dx, dy) };
 }
 
 function involucro(punti: P2[]): P2[] {

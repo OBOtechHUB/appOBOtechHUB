@@ -2,7 +2,7 @@ import { CampoLuogo } from "@/components/edificio/CampoLuogo";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import { aggiornaEsteso, useEsteso } from "@/lib/statoProgetto";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { ImportaFile } from "@/components/edificio/ImportaFile";
 import { DocumentazioneProgetto } from "@/components/progetto/DocumentazioneProgetto";
 import { massimo, minimo } from "@/lib/estremi";
@@ -10,7 +10,9 @@ import type { ModelloEdificio } from "@/calcoli/edificio/tipi";
 import { ArrowLeft } from "lucide-react";
 import opzioni from "@/dati/opzioniEdificio.json";
 import fattoriPosizione from "@/dati/rischio/fattorePosizione.json";
-import { adProgetto, piantaProgetto } from "@/lib/piantaProgetto";
+import { adProgetto, altezzePianta, piantaProgetto } from "@/lib/piantaProgetto";
+import { useAttivo } from "@/lib/statoProgetto";
+import { useAuth } from "@/lib/auth";
 import { misurePianta } from "@/calcoli/rischio/areaRaccoltaPianta";
 import { eventiPericolosi } from "@/calcoli/rischio/eventiPericolosi";
 import { aggiornaDati, useDatiEdificio } from "@/lib/progettoStore";
@@ -38,9 +40,9 @@ export function DatiEdificioPage() {
     const h = massimo([0, ...m.corpi.map((c) => c.quotaBase + Math.max(c.altezzaGronda, c.altezzaColmo))]);
     const r2 = (v: number) => Math.round(v * 100) / 100;
     // pianta non rettangolare (trapezi, L, U, corti): l'area di raccolta si calcola dalla pianta vera
-    const irregolare = misurePianta(m.corpi.map((c) => c.impronta)).area < 0.95 * dx * dy;
-    aggiornaDati({ L: r2(Math.max(dx, dy)), W: r2(Math.min(dx, dy)), ...(h > 0 ? { H: r2(h) } : {}), ...(irregolare ? { formaPianta: "pianta" as const } : {}) });
-    setEsitoImport(`Dimensioni compilate dal file: L ${fmt.format(Math.max(dx, dy))} m, W ${fmt.format(Math.min(dx, dy))} m${h > 0 ? `, H ${fmt.format(h)} m` : " (manca l'altezza: scrivila nel campo H)"}. Il modello è anche in Edificio 3D.${irregolare ? " La pianta non è rettangolare: l'area di raccolta si calcola dalla pianta vera." : ""}`);
+    const nonRett = misurePianta(m.corpi.map((c) => c.impronta)).area < 0.95 * dx * dy;
+    aggiornaDati({ L: r2(Math.max(dx, dy)), W: r2(Math.min(dx, dy)), ...(h > 0 ? { H: r2(h) } : {}), ...(nonRett ? { formaPianta: "pianta" as const } : {}) });
+    setEsitoImport(`Dimensioni compilate dal file: L ${fmt.format(Math.max(dx, dy))} m, W ${fmt.format(Math.min(dx, dy))} m${h > 0 ? `, H ${fmt.format(h)} m` : " (manca l'altezza: scrivila nel campo H)"}. Il modello è anche in Edificio 3D.${nonRett ? " La pianta non è rettangolare: l'area di raccolta si calcola dalla pianta vera." : ""}`);
   }
   function caricaEsempio() {
     if (!window.confirm("Caricare l'esempio di prova? I dati edificio e il modello 3D attuali saranno sostituiti.")) return;
@@ -49,9 +51,14 @@ export function DatiEdificioPage() {
     void navigate({ to: "/edificio-3d" });
   }
   const num = (v: string) => Math.max(0, Number(v.replace(",", ".")) || 0);
-  const pianta = piantaProgetto(d, s.modello);
-  const misure = pianta ? misurePianta(pianta) : null;
-  const AD = adProgetto(d, s.modello);
+  const irregolare = d.formaPianta === "pianta";
+  const pianta = useMemo(() => piantaProgetto({ L: 0, W: 0, H: 0, formaPianta: irregolare ? "pianta" : "rettangolo" }, s.modello), [irregolare, s.modello]);
+  const misure = useMemo(() => (pianta ? misurePianta(pianta) : null), [pianta]);
+  const AD = useMemo(() => adProgetto({ L: d.L, W: d.W, H: d.H, formaPianta: d.formaPianta }, s.modello), [d.L, d.W, d.H, d.formaPianta, s.modello]);
+  // altezze dei corpi usate per la zona a 3·h (i corpi senza altezza usano H)
+  const altezze = pianta ? altezzePianta(d, s.modello) : [];
+  const hMin = altezze.length ? minimo(altezze) : 0, hMax = altezze.length ? massimo(altezze) : 0;
+  const { user } = useAuth(), attivo = useAttivo();
   const posizione = fattoriPosizione.find((f) => f.id === d.posizioneId)
     ?? { id: "isolata", descrizione: "Isolata, nessun oggetto nelle vicinanze", valore: 1, riferimentoNorma: "" };
   const ND = eventiPericolosi(2 * d.densita, AD, posizione.valore); // NSG = k·NG con k = 2 (CEI EN IEC 62305-2:2026-10, A.1)
@@ -62,6 +69,7 @@ export function DatiEdificioPage() {
         <ArrowLeft className="h-4 w-4" /> Moduli
       </Link>
       <div className="mt-2 flex flex-wrap items-center justify-between gap-3"><h1 className="font-display text-2xl font-bold">Dati edificio</h1><Button type="button" variant="outline" onClick={caricaEsempio}>Carica esempio di prova</Button></div>
+      {user && !attivo && <p className="mt-3 rounded-md border-l-4 border-destructive bg-muted/40 px-3 py-2 text-sm"><strong>Nessun progetto aperto.</strong> Stai lavorando sul «lavoro corrente», che è uno solo per questo dispositivo: se cambi nome ed edificio, modello 3D, analisi del rischio e computo restano quelli di prima. Per tenere separati due lavori apri o crea un progetto per ciascuno in <Link to="/progetti" className="underline">Progetti</Link>.</p>}
       <DocumentazioneProgetto onImportaModello={(f) => { setDaAprire([f]); setTimeout(() => document.getElementById("importa-edificio")?.scrollIntoView({ behavior: "smooth", block: "start" }), 50); }} />
       <ControlloProgetto voci={controllo} />
       <RevisioniProgetto problemi={problemiProgetto} />
@@ -96,7 +104,7 @@ export function DatiEdificioPage() {
               </select>
             </Campo>
             {d.formaPianta === "pianta" && (misure
-              ? <p className="rounded-md border-l-4 border-accent bg-muted/40 px-3 py-2 text-sm">Pianta del modello: {s.modello.corpi.length} {s.modello.corpi.length === 1 ? "corpo" : "corpi"}, superficie {fmt.format(misure.area)} m² (rettangolo d'ingombro {fmt.format(misure.L)} × {fmt.format(misure.W)} m = {fmt.format(misure.L * misure.W)} m²). L e W servono solo come ingombro: l'area di raccolta è la zona a 3·H dal perimetro vero, con H = altezza più alta.</p>
+              ? <p className="rounded-md border-l-4 border-accent bg-muted/40 px-3 py-2 text-sm">Pianta del modello: {s.modello.corpi.length} {s.modello.corpi.length === 1 ? "corpo" : "corpi"}, superficie {fmt.format(misure.area)} m² (rettangolo d'ingombro {fmt.format(misure.L)} × {fmt.format(misure.W)} m = {fmt.format(misure.L * misure.W)} m²). L e W servono solo come ingombro: l'area di raccolta è la zona a 3·h dal perimetro vero di ogni corpo ({hMin === hMax ? `h = ${fmt.format(hMax)} m` : `altezze dei corpi da ${fmt.format(hMin)} a ${fmt.format(hMax)} m`}; i corpi senza altezza usano H).</p>
               : <p className="rounded-md border-l-4 border-destructive bg-muted/40 px-3 py-2 text-sm">Manca la pianta: importa il DWG/DXF o il PDF qui sopra, oppure prendi il contorno dalla mappa o disegnalo in <Link to="/edificio-3d" className="underline">Edificio 3D</Link>. Finché manca si usa il rettangolo L × W.</p>)}
           </section>
           <section className="grid gap-4 sm:grid-cols-2">
@@ -151,7 +159,7 @@ export function DatiEdificioPage() {
         <aside className="fixed inset-x-0 bottom-0 z-10 border-t-4 border-primary bg-ardesia p-4 text-white md:static md:rounded-lg md:border-t-0 md:border-l-4 md:self-start">
           <div className="font-mono text-xs uppercase tracking-wider opacity-70">Area di raccolta A<sub>D</sub></div>
           <div className="mt-1 font-mono text-3xl font-bold text-accent">{fmt.format(AD)} <span className="text-base">m²</span></div>
-          <div className="mt-2 hidden font-mono text-xs opacity-70 md:block">{pianta ? <>A<sub>D</sub> = zona a 3H dal perimetro della pianta (metodo grafico)</> : <>A<sub>D</sub> = L·W + 2·(3H)·(L+W) + π·(3H)²</>}</div>
+          <div className="mt-2 hidden font-mono text-xs opacity-70 md:block">{pianta ? <>A<sub>D</sub> = zona a 3·h dal perimetro della pianta (metodo grafico)</> : <>A<sub>D</sub> = L·W + 2·(3H)·(L+W) + π·(3H)²</>}</div>
 
           <div className="mt-4 border-t border-primary-foreground/20 pt-3">
             <div className="font-mono text-xs uppercase tracking-wider opacity-70">Fattore di posizione C<sub>D</sub></div>
