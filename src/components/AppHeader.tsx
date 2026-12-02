@@ -1,9 +1,9 @@
 import { useEffect, useState, type ComponentType } from "react";
-import { Link, useNavigate, useRouter, useRouterState } from "@tanstack/react-router";
+import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import {
-  ArrowDownToLine, ShieldCheck, Box, Boxes, Cpu, ShieldAlert, Building2, Package, ClipboardCheck, Compass, Gauge, ChevronLeft, ClipboardList, Download, FileText, FolderOpen, Info, LogIn, LogOut,
-  Languages, LayoutGrid, Sparkles, ZoomIn, ZoomOut, Mail, Moon, Sun, SunMoon, Menu, Ruler, Search, Shield, SlidersHorizontal, User, UserPlus, Wrench, X,
+  ArrowDownToLine, ShieldCheck, Box, Boxes, Cpu, ShieldAlert, Building2, Package, ClipboardCheck, Compass, Gauge, ClipboardList, Download, FileText, FolderOpen, Info, LogIn, LogOut,
+  Languages, Sparkles, ZoomIn, ZoomOut, Mail, Moon, Sun, SunMoon, Menu, Ruler, Search, Shield, SlidersHorizontal, User, UserPlus, Wrench, X,
   BookOpen, Inbox, BarChart3, Camera, Wind, RadioTower, Users, Mail as Busta, History, Activity, AlertTriangle, Euro, DatabaseBackup, Settings, Library, Briefcase, CalendarRange } from "lucide-react";
 import { MenuLaterale, type GruppoMenu, type VoceMenu } from "@/components/menu/MenuLaterale";
 import { useRichiesteInAttesa } from "@/lib/contatoriAdmin";
@@ -12,24 +12,38 @@ import { NOMI_TEMA, cambiaZoom, impostaTema, useTema, useZoom, type Tema } from 
 import { impostaLingua, useLingua } from "@/lib/lingua";
 import { supabase } from "@/integrations/supabase/client";
 import { salvaAttivo, useStatoSalvataggio } from "@/components/ProjectSync";
-import { SaettaFigura } from "@/components/Saetta";
 import { RicercaGlobale } from "@/components/RicercaGlobale";
 import { useAvanzamentoProgetto } from "@/lib/avanzamentoProgetto";
 import { SEZIONE_PAGINA, URL_HUB, esciVisitatore, puoVedere, useAccesso } from "@/lib/accesso";
 import { impostaAttivo, useAttivo } from "@/lib/statoProgetto";
+import { formattaNome } from "@/lib/nomi";
 import { FasciaProgetto, FasiProgetto } from "@/components/progetto/FasciaProgetto";
 
 type Icona = ComponentType<{ className?: string; strokeWidth?: number }>;
 
 /** Icona con etichetta della barra in alto (come sul sito OBO). */
 function IconaBarra({ etichetta, icona: I, to, onClick, badge, titolo, nascondiMobile, espanso }: { etichetta: string; icona: Icona; to?: string; onClick?: () => void; badge?: number | undefined; titolo?: string; nascondiMobile?: boolean; espanso?: boolean }) {
-  const cls = `relative flex min-w-[46px] flex-col items-center justify-center gap-0.5 px-1 text-[10px] font-normal text-white hover:text-primary sm:min-w-[60px] sm:px-1.5 sm:text-xs ${nascondiMobile ? "hidden md:flex" : "flex"}`;
+  const cls = `relative h-12 w-[38px] items-center justify-center text-white hover:bg-white/10 sm:w-11 ${nascondiMobile ? "hidden md:flex" : "flex"}`;
   const corpo = <>
-    <span className="relative"><I className="size-5 sm:size-[22px]" strokeWidth={1.5} />{badge ? <span className="absolute -right-2 -top-1.5 flex min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold leading-4 text-white">{badge}</span> : null}</span>
-    <span>{etichetta}</span>
+    <span className="relative"><I className="size-[18px]" strokeWidth={1.6} />{badge ? <span className="absolute -right-2 -top-1.5 flex min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold leading-4 text-white">{badge}</span> : null}</span>
+    <span className="sr-only">{etichetta}</span>
   </>;
-  if (to) return <Link to={to as "/"} title={titolo ?? etichetta} className={cls} activeProps={{ className: "text-primary" }}>{corpo}</Link>;
+  if (to) return <Link to={to as "/"} title={titolo ?? etichetta} className={cls} activeProps={{ className: "bg-white/15" }}>{corpo}</Link>;
   return <button type="button" title={titolo ?? etichetta} aria-expanded={espanso} aria-controls={espanso !== undefined ? "menu-principale" : undefined} onClick={onClick} className={cls}>{corpo}</button>;
+}
+
+/** Griglia delle app (come nel CRM): torna a OBO Hub. */
+function Griglia() {
+  return <a href={URL_HUB} title="OBO Hub: tutte le app" aria-label="OBO Hub: tutte le app" className="-ml-3 flex size-12 shrink-0 items-center justify-center text-white hover:bg-white/10 sm:-ml-4">
+    <svg viewBox="0 0 24 24" className="size-5" fill="currentColor" aria-hidden>{[5, 12, 19].flatMap((y) => [5, 12, 19].map((x) => <circle key={`${x}-${y}`} cx={x} cy={y} r={1.7} />))}</svg>
+  </a>;
+}
+/** Iniziali dell'utente nel cerchio a destra della barra. */
+function Iniziali({ nome, to }: { nome: string; to?: string }) {
+  const p = nome.split(/[\s.]+/).filter(Boolean);
+  const sigla = ((p[0]?.charAt(0) ?? "") + (p.length > 1 ? p[p.length - 1]!.charAt(0) : "")).toUpperCase() || "?";
+  const cls = "ml-1 flex size-8 shrink-0 items-center justify-center !rounded-full bg-primary text-xs font-semibold text-white sm:ml-2";
+  return to ? <Link to={to as "/"} title={nome} aria-label={`Profilo: ${nome}`} className={cls}>{sigla}</Link> : <span title={nome} className={cls}>{sigla}</span>;
 }
 
 /** Barra superiore bianca (Saetta, nome, stato del progetto · icone con etichetta) con filo di avanzamento e menu laterale a sezioni. */
@@ -37,7 +51,6 @@ export function AppHeader() {
   const { user } = useAuth();
   const qc = useQueryClient();
   const navigate = useNavigate();
-  const router = useRouter();
   const percorso = useRouterState({ select: (s) => s.location.pathname });
   const ancora = useRouterState({ select: (s) => s.location.hash });
   const richiesteAttesa = useRichiesteInAttesa();
@@ -170,7 +183,7 @@ export function AppHeader() {
     </div>
   );
   const chiudiMenu = () => setAperto(false);
-  const home = percorso.replace(/\/+$/, "").endsWith("/Lighting") || percorso === "/" || percorso === "";
+  const nomeUtente = abilitato ? formattaNome(accesso.profilo?.nome && !/^amministratore$/i.test(accesso.profilo.nome) ? accesso.profilo.nome : "", accesso.email || accesso.profilo?.email || user?.email) || (visitatore ? accesso.profilo?.nome ?? "Visitatore" : "") : "";
 
   // Amministrazione: è di tutto OBO Hub (accessi di tutte le app), quindi ha la sua barra senza le voci di Progettazione LPS
   if (/\/admin(\/|$)/.test(percorso)) {
@@ -191,17 +204,12 @@ export function AppHeader() {
       <>
       <header className="sticky top-0 z-40 bg-card shadow-[0_2px_14px_rgba(0,0,0,0.07)]">
         <div className="crm-barra flex h-12 items-center gap-3 px-3 sm:px-4">
-          <a href={URL_HUB} aria-label="OBO Hub – pagina iniziale" className="flex min-w-0 items-center gap-2.5">
-            <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary text-white sm:size-9"><LayoutGrid className="size-5" strokeWidth={1.8} /></span>
-            <span className="min-w-0">
-              <span className="block whitespace-nowrap text-[15px] font-semibold leading-tight sm:text-base">Amministrazione<span className="hidden text-primary sm:inline"> OBO Hub</span></span>
-              <span className="block truncate text-[11px] text-white/70 sm:text-xs">Accessi, utenti e impostazioni di tutte le app</span>
-            </span>
-          </a>
-          <nav aria-label="Accessi rapidi" className="ml-auto flex items-stretch">
-            <a href={URL_HUB} title="Torna a OBO Hub (tutte le app)" className="flex min-w-[46px] flex-col items-center justify-center gap-0.5 px-1 text-[10px] font-bold text-primary hover:text-[#d98a00] sm:min-w-[60px] sm:text-xs"><LayoutGrid className="size-5 sm:size-[22px]" strokeWidth={2} /><span>OBO Hub</span></a>
+          <Griglia />
+          <span className="min-w-0 truncate whitespace-nowrap text-[15px] font-semibold sm:text-base">Amministrazione<span className="hidden text-primary sm:inline"> OBO Hub</span></span>
+          <nav aria-label="Accessi rapidi" className="ml-auto flex items-center">
             <IconaBarra etichetta="Tema" icona={IT} onClick={cambiaTema} titolo={`Aspetto: ${NOMI_TEMA[tema]}`} />
             {abilitato && <IconaBarra etichetta="Esci" icona={LogOut} onClick={() => void esci()} titolo="Esci da tutte le app di OBO Hub" />}
+            {nomeUtente && <Iniziali nome={nomeUtente} />}
             <span className="flex lg:hidden"><IconaBarra etichetta={aperto ? "Chiudi" : "Menu"} icona={aperto ? X : Menu} onClick={() => setAperto((v) => !v)} espanso={aperto} /></span>
           </nav>
         </div>
@@ -214,23 +222,20 @@ export function AppHeader() {
   return (
     <>
       <header className="sticky top-0 z-40 bg-card shadow-[0_2px_14px_rgba(0,0,0,0.07)]">
-        <div className="crm-barra flex h-12 items-center gap-2 px-3 sm:gap-3 sm:px-4">
-          {!home && <button type="button" aria-label="Indietro" onClick={() => router.history.back()} className="-ml-1 flex size-9 shrink-0 items-center justify-center text-white hover:text-primary sm:hidden">
-            <ChevronLeft className="size-7" strokeWidth={1.5} />
-          </button>}
-          <Link to="/" aria-label="Progettazione LPS – home" className="flex min-w-0 items-center gap-2">
-            <SaettaFigura className="h-7 w-6 shrink-0" />
-            <span className="hidden min-w-0 sm:block">
-              <span className="block whitespace-nowrap text-[15px] font-semibold leading-tight sm:text-base">Progettazione <span className="text-primary">LPS</span></span>
-              <span className="block max-w-[46vw] truncate text-[11px] text-white/70 sm:max-w-[320px] sm:text-xs">{"CEI EN IEC 62305:2026-10 · smart planning"}</span>
-            </span>
-          </Link>
-          <nav aria-label="Accessi rapidi" className="ml-auto flex items-stretch">
-            <a href={URL_HUB} title="Torna a OBO Hub (tutte le app)" aria-label="Torna alla pagina iniziale di OBO Hub" className="mr-1 flex min-w-[46px] flex-col items-center justify-center gap-0.5 px-1 text-[10px] font-bold text-primary hover:text-[#d98a00] sm:min-w-[60px] sm:px-1.5 sm:text-xs"><LayoutGrid className="size-5 sm:size-[22px]" strokeWidth={2.2} /><span>OBO Hub</span></a>
+        <div className="crm-barra flex h-12 items-center gap-1 px-3 sm:gap-2 sm:px-4">
+          <Griglia />
+          <Link to="/" aria-label="Progettazione LPS – home" className="shrink-0 whitespace-nowrap text-[15px] font-semibold sm:text-base"><span className="hidden sm:inline">Progettazione </span><span className="text-primary">LPS</span></Link>
+          <button type="button" onClick={() => setRicerca(true)} title="Cerca nell'app (pagine, strumenti, prodotti)" className="crm-cerca-barra">
+            <Search className="size-4 shrink-0" strokeWidth={2} /><span>Cerca</span>
+          </button>
+          <nav aria-label="Accessi rapidi" className="flex shrink-0 items-center">
             {abilitato ? <>
-              {visibile("/assistente") && <IconaBarra to="/assistente" etichetta="Assistente" icona={Compass} badge={mancanti.length || undefined} titolo={prossimo ? `Prossimo passo: ${prossimo.titolo}` : "Progetto completo"} nascondiMobile />}
+              {visibile("/assistente") && <IconaBarra to="/assistente" etichetta="Assistente" icona={Compass} badge={mancanti.length || undefined} titolo={prossimo ? `Assistente · prossimo passo: ${prossimo.titolo}` : "Assistente · progetto completo"} nascondiMobile />}
               {visibile("/progetti") && !visitatore && <IconaBarra to="/progetti" etichetta="Progetti" icona={ClipboardList} />}
               {!visitatore && <IconaBarra to="/sopralluogo" etichetta="Sopralluogo" icona={Camera} titolo="Sopralluogo: foto di particolari e impianti esistenti" />}
+              <IconaBarra etichetta="Tema" icona={IT} onClick={cambiaTema} titolo={`Aspetto: ${NOMI_TEMA[tema]}`} nascondiMobile />
+              <IconaBarra to="/guida" etichetta="Guida" icona={Info} nascondiMobile />
+              {nomeUtente && <Iniziali nome={nomeUtente} to={visitatore ? undefined : "/profilo"} />}
             </> : accesso.stato === "anonimo" && <IconaBarra to="/auth" etichetta="Accedi" icona={LogIn} />}
             <span className="flex lg:hidden"><IconaBarra etichetta={aperto ? "Chiudi" : "Menu"} icona={aperto ? X : Menu} onClick={() => setAperto((v) => !v)} espanso={aperto} /></span>
           </nav>

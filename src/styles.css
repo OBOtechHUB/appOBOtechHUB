@@ -619,3 +619,9 @@ header button.rounded-full, header a.rounded-full { border-radius: 4px; }
 
 /* Pagina di accesso: blocco bianco squadrato al centro, come l'ingresso del CRM */
 main.crm-accesso[class*="max-w-"] { max-width: 440px; }
+
+/* Barra in alto come il CRM: ricerca al centro (apre la ricerca dell'app), icone senza scritta */
+.crm-cerca-barra { flex: 1 1 auto; max-width: 468px; min-width: 0; height: 32px; margin: 0 auto; display: flex; align-items: center; gap: 8px; padding: 0 10px; border-radius: 4px;
+  background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.22); color: rgba(255,255,255,.85); font-size: 14px; text-align: left; cursor: text; }
+.crm-cerca-barra:hover { background: rgba(255,255,255,.22); color: #fff; }
+@media (max-width: 640px) { .crm-cerca-barra { flex: none; width: 38px; margin: 0 0 0 auto; padding: 0; justify-content: center; background: transparent; border-color: transparent; color: #fff; } .crm-cerca-barra span { display: none; } }
