@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, test } from "vitest";
 import { areaRaccolta } from "./areaRaccolta";
 import { areaRaccoltaPianta, areaVicinanzePianta, areaZona, misurePianta, type P2 } from "./areaRaccoltaPianta";
 import { areaVicinanze } from "./rischioR1";
