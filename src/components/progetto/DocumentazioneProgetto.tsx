@@ -24,12 +24,20 @@ export function DocumentazioneProgetto({ onImportaModello }: { onImportaModello?
     setMsg(""); let ok = 0; const errori: string[] = [];
     for (const [i, f] of files.entries()) {
       setBusy(`Carico ${i + 1} di ${files.length}: ${f.name}`);
-      try { const d = await caricaDocumento(attivo.id, f); salva([...(leggiEsteso().documentazione ?? []), d]); ok++; }
+      try { const d = await caricaDocumento(attivo.id, f, (fatto, tot) => { if (tot > 1) setBusy(`Carico ${i + 1} di ${files.length}: ${f.name} – pezzo ${Math.min(fatto + 1, tot)} di ${tot}`); }); salva([...(leggiEsteso().documentazione ?? []), d]); ok++; }
       catch (e) { errori.push(e instanceof Error ? e.message : `${f.name}: non caricato`); }
     }
     setBusy(""); setMsg([ok ? `${ok} ${ok === 1 ? "documento caricato" : "documenti caricati"}.` : "", ...errori].filter(Boolean).join(" "));
   }
-  async function apri(d: DocumentoProgetto) { const u = await linkDocumentoProgetto(d.percorso); if (u) window.open(u, "_blank", "noopener"); else setMsg("Documento non disponibile."); }
+  async function apri(d: DocumentoProgetto) {
+    if (d.parti) { // file grande caricato a pezzi: si ricompone e si scarica
+      setBusy(`Scarico ${d.nome}…`);
+      try { const f = await fileDocumento(d); if (!f) { setMsg("Documento non disponibile."); return; } const u = URL.createObjectURL(f), a = document.createElement("a"); a.href = u; a.download = d.nome; document.body.appendChild(a); a.click(); a.remove(); window.setTimeout(() => URL.revokeObjectURL(u), 60000); }
+      finally { setBusy(""); }
+      return;
+    }
+    const u = await linkDocumentoProgetto(d.percorso); if (u) window.open(u, "_blank", "noopener"); else setMsg("Documento non disponibile.");
+  }
   async function importa(d: DocumentoProgetto) {
     setBusy(`Apro ${d.nome}…`);
     try { const f = await fileDocumento(d); if (!f) throw new Error("Documento non scaricato."); onImportaModello?.(f); setMsg(`${d.nome}: segui l'importazione qui sotto.`); }
@@ -40,7 +48,7 @@ export function DocumentazioneProgetto({ onImportaModello }: { onImportaModello?
 
   return <section id="documentazione" aria-labelledby="h-doc" className="mt-6 rounded-lg border border-accent/60 bg-card p-5">
     <h2 id="h-doc" className="font-display text-lg font-semibold">1 · Documentazione del progetto</h2>
-    <p className="mt-1 text-sm text-muted-foreground">Trascina qui planimetrie, prospetti e sezioni, relazioni, classificazione delle zone ATEX, foto e altri documenti ricevuti (fino a 50 MB a file). Restano nel progetto, anche per i colleghi con cui lo condividi.</p>
+    <p className="mt-1 text-sm text-muted-foreground">Trascina qui planimetrie, prospetti e sezioni, relazioni, classificazione delle zone ATEX, foto e altri documenti ricevuti (fino a 500 MB a file: i file grandi si caricano a pezzi). Restano nel progetto, anche per i colleghi con cui lo condividi.</p>
     <div role="button" tabIndex={0} aria-label="Trascina i documenti o scegli i file"
       className={`mt-3 flex cursor-pointer flex-col items-center justify-center gap-2 rounded-md border-2 border-dashed p-6 text-center text-sm ${trascina ? "border-primary bg-primary/5" : "border-input"}`}
       onClick={() => input.current?.click()} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); input.current?.click(); } }}
