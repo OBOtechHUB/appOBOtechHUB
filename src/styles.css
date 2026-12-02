@@ -613,3 +613,6 @@ main h2.ns-titolo, .ns-titolo { font-size: 18px !important; line-height: 24px !i
 .ns-piede { background: var(--card); box-shadow: 0 -1px 2px rgba(0, 0, 0, .10); }
 .ns-piede-riga { max-width: none; }
 @media (max-width: 640px) { .ns-carta { border-radius: 4px; padding: 12px 12px 14px; } main h2.ns-titolo, .ns-titolo { font-size: 16px !important; } }
+/* niente pastiglie: pulsanti, collegamenti ed etichette arrotondati diventano squadrati (i pallini e i tondi restano) */
+main button.rounded-full, main a.rounded-full, main label.rounded-full, main span.rounded-full[class*="px-"], main div.rounded-full[class*="px-"],
+header button.rounded-full, header a.rounded-full { border-radius: 4px; }
