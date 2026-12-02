@@ -24,6 +24,7 @@
  * Prove con gli esempi dell'Allegato F in esempiNorma.test.ts.
  */
 import { areaRaccolta } from "./areaRaccolta";
+import { areaRaccoltaPianta, areaVicinanzePianta } from "./areaRaccoltaPianta";
 
 export type Livello = "I" | "II" | "III" | "IV";
 export type ClasseLps = "nessuno" | Livello;
@@ -214,6 +215,10 @@ export interface Struttura {
   linee: Linea[];
   /** metodo di valutazione; assente = norma */
   metodo?: Metodo | null;
+  /** pianta vera (forme irregolari): AD dalla zona a 3·H dal perimetro, AM dall'involucro; assente = rettangolo L × W */
+  pianta?: (readonly (readonly [number, number])[])[] | null;
+  /** AD già calcolata dalla pianta (per non rifarla a ogni calcolo) */
+  AD?: number | null;
 }
 
 
@@ -303,11 +308,12 @@ export function calcolaZone(st: Struttura, zone: Zona[], p: Protezione): EsitoSt
   const Uw = st.Uw && st.Uw > 0 ? st.Uw : 2.5;
   const PTWS = st.PTWS ?? 1;
   const NSG = k * st.NG;
-  const AD = areaRaccolta(st.L, st.W, st.H);
+  const conPianta = !!st.pianta?.length;
+  const AD = conPianta ? (st.AD ?? areaRaccoltaPianta(st.pianta!, st.H)) : areaRaccolta(st.L, st.W, st.H);
   const uwLinea = (l: Linea) => (l.uw && l.uw > 0 ? l.uw : Uw);
   // rM = 350/Uw con la tensione di tenuta più bassa degli impianti interni (A.3)
   const UwMin = Math.min(Uw, ...st.linee.filter((l) => l.uw && l.uw > 0 && (l.connessione !== "nessuna" || l.impiantoInterno)).map((l) => l.uw as number));
-  const AM = areaVicinanze(st.L, st.W, UwMin);
+  const AM = conPianta ? areaVicinanzePianta(st.pianta!, UwMin) : areaVicinanze(st.L, st.W, UwMin);
   const ND = NSG * AD * st.CD * 1e-6;
   const NM = (1 / k) * NSG * AM * 1e-6;
   const plps = PLPS[p.lps];

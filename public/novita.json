@@ -2,6 +2,17 @@
   "nota": "Registro degli aggiornamenti di Progettazione LPS. Una voce per aggiornamento, la più recente per prima (app: lps). Viene mostrato nella barra \"Aggiorna app\", nel riquadro Novità e nella pagina Novità di OBO Hub. Le novità solo grafiche (animazioni, sigle, aspetto) non si mostrano: restano conservate in 'grafica_non_mostrata'.",
   "aggiornamenti": [
     {
+      "id": "2026-12-02-lps-88",
+      "data": "2026-12-02",
+      "app": "lps",
+      "titolo": "Edifici di forma irregolare: area di raccolta dalla pianta vera",
+      "voci": [
+        "In Dati edificio, nuova scelta «Forma della pianta»: per trapezi, piante a L o a U, corti interne o più corpi l'area di raccolta AD si calcola dalla pianta vera (zona a 3·H dal perimetro, metodo grafico della norma) invece che dal rettangolo L × W.",
+        "La pianta è quella del modello: DWG/DXF o PDF importato, contorno preso dalla mappa o disegnato in Edificio 3D. Se il file importato non è rettangolare la scelta si attiva da sola.",
+        "Analisi del rischio, controllo del progetto e relazione usano lo stesso valore; L e W restano come ingombro."
+      ]
+    },
+    {
       "id": "2026-12-02-lps-87",
       "data": "2026-12-02",
       "app": "lps",

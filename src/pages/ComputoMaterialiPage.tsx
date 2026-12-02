@@ -71,7 +71,7 @@ export function ComputoMaterialiPage() {
   async function esporta(tipo: "xlsx" | "pdf") {
     setBusy(true); setErrore(""); setDownload(null);
     try {
-      const blob = tipo === "xlsx" ? await creaExcel(righe, generato.mancanti) : await creaRelazione(d, c.risultati, righe, generato.mancanti);
+      const blob = tipo === "xlsx" ? await creaExcel(righe, generato.mancanti) : await creaRelazione(d, c.risultati, righe, generato.mancanti, s.modello);
       setDownload({ blob, nome: tipo === "xlsx" ? L("computo-materiali.xlsx", "bill-of-materials.xlsx") : L("relazione-progetto-LPS.pdf", "LPS-design-report.pdf") });
     } catch (e) { setErrore(e instanceof Error ? e.message : "Esportazione non riuscita."); }
     finally { setBusy(false); }

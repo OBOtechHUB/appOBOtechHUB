@@ -1,7 +1,8 @@
 import type { DatiEdificio } from "./progettoStore";
 import type { RigaComputo, RisultatiModuli } from "@/calcoli/materiali/tipi";
 import { categorie } from "@/calcoli/materiali/tipi";
-import { areaRaccolta } from "@/calcoli/rischio/areaRaccolta";
+import { adProgetto } from "@/lib/piantaProgetto";
+import type { ModelloEdificio } from "@/calcoli/edificio/tipi";
 import { eventiPericolosi } from "@/calcoli/rischio/eventiPericolosi";
 import fattori from "@/dati/rischio/fattorePosizione.json";
 import { L, locale, tx } from "./lingua";
@@ -31,7 +32,7 @@ export async function creaExcel(righe: RigaComputo[], mancanti: string[]): Promi
   XLSX.utils.book_append_sheet(libro, XLSX.utils.aoa_to_sheet([[L("Stato", "Status")], [mancanti.length ? L("Computo incompleto", "Bill of materials incomplete") : L("Da validare", "To be validated")], ...mancanti.map((m) => [`${L("Dati mancanti", "Missing data")}: ${tx(m)}`]), [L("Prezzi assenti esclusi dal totale; prezzi e importi in euro.", "Missing prices are excluded from the total; prices and amounts in euro.")], [avvisoRelazione()]]), L("Note", "Notes"));
   return new Blob([XLSX.write(libro, { type: "array", bookType: "xlsx" })], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
 }
-export async function creaRelazione(d: DatiEdificio, risultati: RisultatiModuli, righe: RigaComputo[], mancanti: string[]): Promise<Blob> {
+export async function creaRelazione(d: DatiEdificio, risultati: RisultatiModuli, righe: RigaComputo[], mancanti: string[], modello?: ModelloEdificio | null): Promise<Blob> {
   const { jsPDF } = await import("jspdf");
   const { default: autoTable } = await import("jspdf-autotable");
   const pdf = new jsPDF(); let y = 20;
@@ -50,7 +51,7 @@ export async function creaRelazione(d: DatiEdificio, risultati: RisultatiModuli,
   testo(L("1. Dati edificio", "1. Building data"), true);
   testo(`${L("Progetto", "Project")}: ${d.nomeProgetto || ni}\n${L("Comune", "Municipality")}: ${d.comune || ni}${d.indirizzo ? `\n${L("Indirizzo", "Address")}: ${d.indirizzo}` : ""}${typeof d.lat === "number" && typeof d.lon === "number" ? `\n${L("Coordinate", "Coordinates")}: ${d.lat.toFixed(5)}, ${d.lon.toFixed(5)}` : ""}\n${L("Dimensioni", "Dimensions")} L × W × H: ${d.L} × ${d.W} × ${d.H} m\n${L("Copertura", "Roof")}: ${tx(d.copertura)}; ${L("struttura", "structure")}: ${tx(d.materiale)}\n${L("Impianti sul tetto", "Rooftop installations")}: ${sn(d.impiantiTetto)}`);
   const cd = fattori.find((f) => f.id === d.posizioneId);
-  const ad = areaRaccolta(d.L, d.W, d.H);
+  const ad = adProgetto(d, modello);
   testo(`${L("Area di raccolta", "Collection area")} AD: ${num(ad)} m²\n${L("Posizione", "Location")}: ${cd?.descrizione ? tx(cd.descrizione) : ni}; CD: ${cd?.valore ?? ni}\n${L("Densità", "Density")}: ${d.densita} ${L("fulmini/km²·anno", "flashes/km²·year")}\nNSG = 2 · NG: ${num(2 * d.densita)} ${L("punti di impatto/km²·anno (k = 2, CEI EN IEC 62305-2:2026-10, A.1)", "strike points/km²·year (k = 2, CEI EN IEC 62305-2:2026-10, A.1)")}\nND: ${eventiPericolosi(2 * d.densita, ad, cd?.valore ?? 1).toFixed(4)} ${L("eventi/anno (non costituisce analisi del rischio).", "events/year (not a risk assessment).")}`);
   testo(L("2. Analisi del rischio e LPL", "2. Risk assessment and LPL"), true);
   testo(risultati.rischio ? `${L("Esito", "Result")}: ${tx(risultati.rischio.esito)}\nLPL: ${risultati.rischio.lpl}` : mancante);

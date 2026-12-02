@@ -581,7 +581,7 @@ export function relazioneTecnica(x: IngressoRelazione): Documento {
     const st = x.rischio.struttura, zone = x.rischio.zone, e = esitoSenza;
     B.push(h2("12.1 Dati di ingresso e numero di eventi pericolosi"),
       tab(["Grandezza", "Valore"], [
-        ["Dimensioni della struttura L × W × H", `${it(st.L)} × ${it(st.W)} × ${it(st.H)} m`],
+        ["Dimensioni della struttura L × W × H", `${it(st.L)} × ${it(st.W)} × ${it(st.H)} m${st.pianta?.length ? " (ingombro; pianta irregolare: AD dalla zona a 3·H dal perimetro reale, metodo grafico; AM dal contorno esterno)" : ""}`],
         ["Fattore di posizione CD", it(st.CD)],
         ["Tensione di tenuta all'impulso degli impianti Uw", `${it(st.Uw ?? 2.5)} kV`],
         ["Densità NG / NSG", `${it(st.NG)} / ${it(e.NSG)} 1/(anno·km²)`],

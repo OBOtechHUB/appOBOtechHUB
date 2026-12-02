@@ -20,6 +20,8 @@ export type DatiEdificio = {
   posizioneId: string;
   densita: number;
   lplProgetto: "I" | "II" | "III" | "IV" | null;
+  /** "pianta" = area di raccolta dalla pianta vera del modello (forme irregolari); assente = rettangolo L × W */
+  formaPianta?: "rettangolo" | "pianta" | undefined;
 };
 
 const KEY = "lps-dati-edificio";
@@ -109,7 +111,7 @@ export function useComputo() {
   }, () => computo, () => computoIniziale);
 }
 
-export const edificioSchema = z.object({ nomeProgetto: z.string().max(200), comune: z.string().max(200), indirizzo: z.string().max(400).optional(), lat: z.number().finite().min(-90).max(90).nullable().optional(), lon: z.number().finite().min(-180).max(180).nullable().optional(), L: numero, W: numero, H: numero, copertura: z.string(), materiale: z.string(), impiantiTetto: z.boolean(), posizioneId: z.string(), densita: numero, lplProgetto: z.enum(["I", "II", "III", "IV"]).nullable().default(null) });
+export const edificioSchema = z.object({ nomeProgetto: z.string().max(200), comune: z.string().max(200), indirizzo: z.string().max(400).optional(), lat: z.number().finite().min(-90).max(90).nullable().optional(), lon: z.number().finite().min(-180).max(180).nullable().optional(), L: numero, W: numero, H: numero, copertura: z.string(), materiale: z.string(), impiantiTetto: z.boolean(), posizioneId: z.string(), densita: numero, lplProgetto: z.enum(["I", "II", "III", "IV"]).nullable().default(null), formaPianta: z.enum(["rettangolo", "pianta"]).optional() });
 /** Avvisa a ogni modifica di dati edificio o computo (per annulla / ripeti). */
 export function ascoltaBase(f: () => void) { ascoltatori.add(f); ascoltatoriComputo.add(f); return () => { ascoltatori.delete(f); ascoltatoriComputo.delete(f); }; }
 export function leggiStatoBase() { return { edificio: stato, computo }; }

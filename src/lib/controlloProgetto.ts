@@ -19,7 +19,7 @@ export function fattiProgetto(d: Dati, c: Computo, s: StatoEsteso): FattiProgett
   let lplMinimo: FattiProgetto["rischio"]["lplMinimo"] = null, conforme: boolean | null = null;
   if (s.datiRischio) {
     try {
-      const stato = leggiStato(s.datiRischio), st = strutturaRischio(d, stato);
+      const stato = leggiStato(s.datiRischio), st = strutturaRischio(d, stato, s.modello);
       const min = protezioneMinimaZone(st, stato.zone);
       lplMinimo = min ? (min.protezione.lps === "nessuno" ? "nessuno" : min.protezione.lps) : null;
       if (lpl) { const e = calcolaZone(st, stato.zone, { lps: lpl, spd: lpl }); conforme = e.conforme && e.frequenzaConforme; }

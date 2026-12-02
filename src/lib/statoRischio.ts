@@ -3,6 +3,8 @@
  * Usati dalla pagina Rischio e dal controllo del progetto.
  */
 import fattori from "@/dati/rischio/fattorePosizione.json";
+import type { ModelloEdificio } from "@/calcoli/edificio/tipi";
+import { adProgetto, piantaProgetto } from "@/lib/piantaProgetto";
 import { zonaUnica, type DatiRischio, type Linea, type Metodo, type Struttura, type Zona } from "@/calcoli/rischio/rischioR1";
 
 export const nuovoId = () => Math.random().toString(36).slice(2, 9);
@@ -27,7 +29,8 @@ export function leggiStato(raw: Record<string, unknown> | null): StatoRischio {
 
 
 /** Struttura per il calcolo dai dati dell'edificio e dai dati salvati della valutazione. */
-export function strutturaRischio(d: { L: number; W: number; H: number; densita: number; posizioneId: string }, stato: StatoRischio): Struttura {
+export function strutturaRischio(d: { L: number; W: number; H: number; densita: number; posizioneId: string; formaPianta?: "rettangolo" | "pianta" | undefined }, stato: StatoRischio, modello?: ModelloEdificio | null): Struttura {
   const CD = fattori.find((f) => f.id === d.posizioneId)?.valore ?? 1;
-  return { L: d.L || 20, W: d.W || 10, H: d.H || 8, NG: d.densita || 2, CD, k: stato.k, Uw: stato.Uw, PS: stato.PS, PTWS: stato.PTWS, danniMateriali: stato.danniMateriali, linee: stato.linee, metodo: metodoDi(stato) };
+  const H = d.H || 8, pianta = piantaProgetto(d, modello);
+  return { pianta, AD: pianta ? adProgetto({ ...d, H }, modello) : null, L: d.L || 20, W: d.W || 10, H, NG: d.densita || 2, CD, k: stato.k, Uw: stato.Uw, PS: stato.PS, PTWS: stato.PTWS, danniMateriali: stato.danniMateriali, linee: stato.linee, metodo: metodoDi(stato) };
 }

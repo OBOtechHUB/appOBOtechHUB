@@ -7,7 +7,7 @@ import { SchemaAreeRaccolta, SchemaZone } from "@/components/schemi/SchemiRischi
 import { aggiornaEsteso, useEsteso } from "@/lib/statoProgetto";
 import { aggiornaComputo, aggiornaDati, useComputo, useDatiEdificio } from "@/lib/progettoStore";
 import fattori from "@/dati/rischio/fattorePosizione.json";
-import { leggiStato, lineaNuova, metodoDi, zonaNuova, type StatoRischio } from "@/lib/statoRischio";
+import { leggiStato, strutturaRischio, lineaNuova, metodoDi, zonaNuova, type StatoRischio } from "@/lib/statoRischio";
 import {
   AMBIENTE_LINEA, AMBIENTI_CIRCOSTANTI, CABLAGGIO, SCENARI_AMBIENTE, CONNESSIONI, MISURE_CONTATTO, PAVIMENTO, POSA_LINEA, PROTEZIONE_INCENDIO, PROTEZIONE_INCENDIO_ITALIA, RISCHIO_INCENDIO, RT_ITALIA, categorieDi, RT_R1, SCHERMATURE, TIPO_LINEA, TIPO_STRUTTURA,
   calcolaZone, protezioneMinimaZone, protezionePerZona, spdMinimoZona, spdMinimoZone,
@@ -37,7 +37,7 @@ export function RischioPage() {
   const CD = fattori.find((f) => f.id === d.posizioneId)?.valore ?? 1;
   const stato = leggiStato(s.datiRischio);
   const salva = (p: Partial<StatoRischio>) => aggiornaEsteso({ datiRischio: { ...stato, ...p } as unknown as Record<string, unknown> });
-  const st: Struttura = { L: d.L || 20, W: d.W || 10, H: d.H || 8, NG: d.densita || 2, CD, k: stato.k, Uw: stato.Uw, PS: stato.PS, PTWS: stato.PTWS, danniMateriali: stato.danniMateriali, linee: stato.linee, metodo: metodoDi(stato) };
+  const st: Struttura = strutturaRischio(d, stato, s.modello);
   const italia = metodoDi(stato) === "italia", CAT = categorieDi(metodoDi(stato)), RPI = italia ? PROTEZIONE_INCENDIO_ITALIA : PROTEZIONE_INCENDIO;
   const [prot, setProt] = useState<{ lps: ClasseLps; spd: ClasseLps }>({ lps: "nessuno", spd: "nessuno" });
   const [aperta, setAperta] = useState(stato.zone[0]?.id ?? "");

@@ -158,7 +158,7 @@ export function RelazioneTecnica({ righe, mancanti, particolari }: { righe: Riga
     setErrore(""); setFile(null); setMancano(null); setOccupato(true);
     try {
       let rischio = null;
-      if (s.datiRischio) { const stato = leggiStato(s.datiRischio); rischio = { struttura: strutturaRischio(d, stato), zone: stato.zone }; }
+      if (s.datiRischio) { const stato = leggiStato(s.datiRischio); rischio = { struttura: strutturaRischio(d, stato, s.modello), zone: stato.zone }; }
       const doc = await rasterizza(relazioneTecnica({
         edificio: d, codice: leggiAttivo()?.codice || undefined, revisioni: s.revisioni, lplDisegno: s.lpl,
         modello: s.modello, aste: s.aste, conduttori: s.conduttori, picchetti: s.picchetti, terra: s.terra,
