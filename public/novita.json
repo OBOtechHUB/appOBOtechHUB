@@ -2,6 +2,16 @@
   "nota": "Registro degli aggiornamenti di Progettazione LPS. Una voce per aggiornamento, la più recente per prima (app: lps). Viene mostrato nella barra \"Aggiorna app\", nel riquadro Novità e nella pagina Novità di OBO Hub. Le novità solo grafiche (animazioni, sigle, aspetto) non si mostrano: restano conservate in 'grafica_non_mostrata'.",
   "aggiornamenti": [
     {
+      "id": "2026-12-02-lps-90",
+      "data": "2026-12-02",
+      "app": "lps",
+      "titolo": "Tutta l'app con la struttura del CRM",
+      "voci": [
+        "Tutte le pagine hanno ora la stessa struttura del CRM: barra scura in alto, intestazione del progetto, fasi e linguette, contenuto a tutta larghezza in blocchi bianchi su fondo grigio, titoli delle sezioni in maiuscolo piccolo, testi a 14 px, campi grigi con l'etichetta a sinistra, pulsanti squadrati, tabelle come gli elenchi del CRM. Stesso carattere del CRM (Segoe UI).",
+        "Progetti è un elenco a colonne come nel CRM (numero CRM, nome, comune, ultima modifica): un clic sul nome apre il progetto, quello aperto è segnato «Aperto»."
+      ]
+    },
+    {
       "id": "2026-12-02-lps-89",
       "data": "2026-12-02",
       "app": "lps",
