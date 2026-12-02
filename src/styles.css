@@ -474,8 +474,8 @@ body:has(.ns-piede) .torna-su { bottom: calc(5.25rem + env(safe-area-inset-botto
 
   /* intestazione della scheda del progetto */
   .crm-testa { background: var(--card); border-top: 1px solid var(--border); }
-  .crm-testa-riga { max-width: 72rem; margin: 0 auto; display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 6px 12px; }
-  @media (min-width: 640px) { .crm-testa-riga { padding: 6px 24px; } }
+  .crm-testa-riga { max-width: none; margin: 0; display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 6px 12px; }
+  @media (min-width: 640px) { .crm-testa-riga { padding: 6px 16px; } }
   .crm-titolo { font-size: 16px; line-height: 22px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   @media (min-width: 640px) { .crm-titolo { font-size: 20px; line-height: 26px; } }
   .crm-salvato { font-size: 12px; font-weight: 400; color: var(--muted-foreground); white-space: nowrap; }
@@ -488,7 +488,7 @@ body:has(.ns-piede) .torna-su { bottom: calc(5.25rem + env(safe-area-inset-botto
   /* fasi del progetto */
   .crm-sotto-testa { background: var(--card); box-shadow: 0 1px 2px rgba(0, 0, 0, .10); position: relative; z-index: 1; }
   .dark .crm-sotto-testa { box-shadow: none; border-bottom: 1px solid var(--border); }
-  .crm-fasi { display: flex; align-items: stretch; background: var(--muted); max-width: 72rem; margin: 0 auto; }
+  .crm-fasi { display: flex; align-items: stretch; background: var(--muted); margin: 0 8px; }
   .crm-fasi-nome { display: none; flex: none; flex-direction: column; justify-content: center; min-width: 168px; padding: 4px 14px; background: var(--ardesia); color: #fff; }
   @media (min-width: 768px) { .crm-fasi-nome { display: flex; } }
   .crm-fasi-nome b { font-size: 12px; line-height: 16px; font-weight: 700; }
@@ -510,11 +510,51 @@ body:has(.ns-piede) .torna-su { bottom: calc(5.25rem + env(safe-area-inset-botto
   .crm-fase-nome { white-space: nowrap; }
 
   /* linguette */
-  .crm-linguette { display: flex; gap: 4px; max-width: 72rem; margin: 0 auto; padding: 0 8px; overflow-x: auto; scrollbar-width: none; }
-  @media (min-width: 640px) { .crm-linguette { padding: 0 20px; } }
+  .crm-linguette { display: flex; gap: 4px; padding: 0 8px; overflow-x: auto; scrollbar-width: none; }
+  
   .crm-linguette::-webkit-scrollbar { display: none; }
   .crm-linguetta { position: relative; flex: none; padding: 9px 8px 10px; font-size: 14px; line-height: 20px; color: var(--foreground); white-space: nowrap; }
   .crm-linguetta:hover { color: var(--primary); }
   .crm-linguetta[aria-current="page"] { font-weight: 600; }
   .crm-linguetta[aria-current="page"]::after { content: ""; position: absolute; left: 8px; right: 8px; bottom: 0; height: 3px; border-radius: 2px; background: var(--primary); }
 }
+
+/* ============ Tutta l'app con le proporzioni del CRM (fuori dai livelli: vale su tutte le pagine) ============ */
+.crm-barra { background: var(--ardesia); color: #fff; }
+.dark .crm-barra { background: #1b2126; }
+
+/* contenuto a tutta larghezza, come le schede del CRM */
+main[class*="max-w-"], main > [class*="max-w-"]:where(.mx-auto) { max-width: 1600px; }
+main[class*="max-w-"] { padding-left: 8px; padding-right: 8px; padding-top: 8px; }
+@media (min-width: 640px) { main[class*="max-w-"] { padding-left: 12px; padding-right: 12px; } }
+
+/* niente fasce scure di titolo: titolo di pagina semplice come nel CRM */
+section.bg-ardesia:has(h1) { background: transparent !important; color: var(--foreground) !important; overflow: visible; }
+section.bg-ardesia:has(h1)::before, section.bg-ardesia:has(h1)::after { display: none !important; }
+section.bg-ardesia:has(h1) > div { max-width: 1600px; padding: 10px 12px 2px !important; }
+section.bg-ardesia:has(h1) p { color: var(--muted-foreground) !important; font-size: 14px; line-height: 20px; margin-top: 2px; max-width: 110ch; }
+
+/* testi: 14 px di base, titoli come nel CRM */
+main { font-size: 14px; line-height: 20px; }
+main h1, section.bg-ardesia:has(h1) h1 { font-size: 20px !important; line-height: 26px !important; font-weight: 600 !important; letter-spacing: 0; }
+main h2:not(.crm-libero) { font-size: 12px !important; line-height: 16px !important; font-weight: 700 !important; letter-spacing: .02em; text-transform: uppercase; }
+main h3 { font-size: 14px !important; line-height: 20px !important; font-weight: 600 !important; }
+main summary.font-display, main legend.font-display, main summary.font-semibold, main legend.font-semibold { font-size: 12px; line-height: 16px; font-weight: 700; letter-spacing: .02em; text-transform: uppercase; }
+@media (min-width: 640px) {
+  main .text-base { font-size: 14px; line-height: 20px; }
+  main .text-lg { font-size: 16px; line-height: 22px; }
+  main .text-xl, main .text-2xl { font-size: 18px; line-height: 24px; }
+  main .text-3xl, main .text-4xl { font-size: 20px; line-height: 26px; }
+}
+
+/* elenchi e tabelle come le griglie del CRM */
+main table { font-size: 14px; line-height: 20px; border-collapse: collapse; }
+main thead th { font-weight: 600; text-align: left; color: var(--foreground); background: transparent; border-bottom: 1px solid var(--border); padding: 8px 10px; white-space: nowrap; }
+main tbody td, main tbody th { padding: 8px 10px; border-bottom: 1px solid color-mix(in srgb, var(--border) 60%, transparent); font-weight: 400; }
+main tbody tr:hover { background: color-mix(in srgb, var(--muted) 80%, transparent); }
+
+/* campi scritti a mano nelle pagine: stesso aspetto dei campi comuni */
+main :where(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=color]), select, textarea):where(.border) { border-color: transparent; background: var(--muted); border-radius: 4px; }
+main :where(input, select, textarea):where(.border):hover { border-color: var(--input); }
+main :where(input, select, textarea):where(.border):focus { border-color: var(--accent); background: var(--card); }
+main label > span.text-sm.font-medium, main label.text-sm.font-medium { font-weight: 400; }

@@ -23,7 +23,7 @@ type Icona = ComponentType<{ className?: string; strokeWidth?: number }>;
 
 /** Icona con etichetta della barra in alto (come sul sito OBO). */
 function IconaBarra({ etichetta, icona: I, to, onClick, badge, titolo, nascondiMobile, espanso }: { etichetta: string; icona: Icona; to?: string; onClick?: () => void; badge?: number | undefined; titolo?: string; nascondiMobile?: boolean; espanso?: boolean }) {
-  const cls = `relative flex min-w-[46px] flex-col items-center justify-center gap-0.5 px-1 text-[10px] font-semibold text-foreground hover:text-primary sm:min-w-[60px] sm:px-1.5 sm:text-xs ${nascondiMobile ? "hidden md:flex" : "flex"}`;
+  const cls = `relative flex min-w-[46px] flex-col items-center justify-center gap-0.5 px-1 text-[10px] font-normal text-white hover:text-primary sm:min-w-[60px] sm:px-1.5 sm:text-xs ${nascondiMobile ? "hidden md:flex" : "flex"}`;
   const corpo = <>
     <span className="relative"><I className="size-5 sm:size-[22px]" strokeWidth={1.5} />{badge ? <span className="absolute -right-2 -top-1.5 flex min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold leading-4 text-white">{badge}</span> : null}</span>
     <span>{etichetta}</span>
@@ -190,12 +190,12 @@ export function AppHeader() {
     return (
       <>
       <header className="sticky top-0 z-40 bg-card shadow-[0_2px_14px_rgba(0,0,0,0.07)]">
-        <div className="mx-auto flex h-[52px] max-w-6xl items-center gap-3 px-3 sm:h-14 sm:px-6">
+        <div className="crm-barra flex h-12 items-center gap-3 px-3 sm:px-4">
           <a href={URL_HUB} aria-label="OBO Hub – pagina iniziale" className="flex min-w-0 items-center gap-2.5">
             <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary text-white sm:size-9"><LayoutGrid className="size-5" strokeWidth={1.8} /></span>
             <span className="min-w-0">
-              <span className="block whitespace-nowrap text-base font-bold leading-tight sm:text-lg">Amministrazione<span className="hidden text-primary sm:inline"> OBO Hub</span></span>
-              <span className="block truncate text-[11px] text-muted-foreground sm:text-xs">Accessi, utenti e impostazioni di tutte le app</span>
+              <span className="block whitespace-nowrap text-[15px] font-semibold leading-tight sm:text-base">Amministrazione<span className="hidden text-primary sm:inline"> OBO Hub</span></span>
+              <span className="block truncate text-[11px] text-white/70 sm:text-xs">Accessi, utenti e impostazioni di tutte le app</span>
             </span>
           </a>
           <nav aria-label="Accessi rapidi" className="ml-auto flex items-stretch">
@@ -214,15 +214,15 @@ export function AppHeader() {
   return (
     <>
       <header className="sticky top-0 z-40 bg-card shadow-[0_2px_14px_rgba(0,0,0,0.07)]">
-        <div className="mx-auto flex h-[52px] max-w-6xl items-center gap-2 px-3 sm:h-14 sm:gap-3 sm:px-6">
-          {!home && <button type="button" aria-label="Indietro" onClick={() => router.history.back()} className="-ml-1 flex size-9 shrink-0 items-center justify-center text-foreground hover:text-primary sm:hidden">
+        <div className="crm-barra flex h-12 items-center gap-2 px-3 sm:gap-3 sm:px-4">
+          {!home && <button type="button" aria-label="Indietro" onClick={() => router.history.back()} className="-ml-1 flex size-9 shrink-0 items-center justify-center text-white hover:text-primary sm:hidden">
             <ChevronLeft className="size-7" strokeWidth={1.5} />
           </button>}
           <Link to="/" aria-label="Progettazione LPS – home" className="flex min-w-0 items-center gap-2">
-            <SaettaFigura className="h-8 w-7 shrink-0 sm:h-9 sm:w-8" />
+            <SaettaFigura className="h-7 w-6 shrink-0" />
             <span className="hidden min-w-0 sm:block">
-              <span className="block whitespace-nowrap text-base font-bold leading-tight sm:text-lg">Progettazione <span className="text-primary">LPS</span></span>
-              <span className="block max-w-[46vw] truncate text-[11px] text-muted-foreground sm:max-w-[320px] sm:text-xs">{"CEI EN IEC 62305:2026-10 · smart planning"}</span>
+              <span className="block whitespace-nowrap text-[15px] font-semibold leading-tight sm:text-base">Progettazione <span className="text-primary">LPS</span></span>
+              <span className="block max-w-[46vw] truncate text-[11px] text-white/70 sm:max-w-[320px] sm:text-xs">{"CEI EN IEC 62305:2026-10 · smart planning"}</span>
             </span>
           </Link>
           <nav aria-label="Accessi rapidi" className="ml-auto flex items-stretch">
