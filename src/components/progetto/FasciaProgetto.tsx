@@ -46,16 +46,23 @@ export function FasciaProgetto() {
   const attivo = useAttivo(), d = useDatiEdificio(), s = useEsteso();
   const stato = useStatoSalvataggio(), apertura = useApertura();
   const { comp } = useAvanzamentoProgetto();
-  const percorso = useRouterState({ select: (r) => r.location.pathname });
   const abilitato = accesso.stato === "abilitato", visitatore = abilitato && !!accesso.profilo?.visitatore;
   const nome = (attivo ? d.nomeProgetto || attivo.nome : d.nomeProgetto) || "Senza nome";
   const titolo = attivo ? `${attivo.codice ? `${attivo.codice} · ` : ""}${nome}` : "";
 
-  // anche la scheda del browser dice il progetto
+  // anche la scheda del browser dice il progetto: «P-2026-0142 · Arese | Dati edificio – Progettazione LPS»
   useEffect(() => {
-    if (typeof document === "undefined") return;
-    document.title = titolo ? `${titolo} – Progettazione LPS` : "Progettazione LPS";
-  }, [titolo, percorso]);
+    if (typeof document === "undefined" || typeof MutationObserver === "undefined") return;
+    const applica = () => {
+      const base = document.title.replace(/^.* \| /, "");
+      const vuole = titolo ? `${titolo} | ${base}` : base;
+      if (document.title !== vuole) document.title = vuole;
+    };
+    applica();
+    const o = new MutationObserver(applica);
+    o.observe(document.head, { subtree: true, childList: true, characterData: true });
+    return () => o.disconnect();
+  }, [titolo]);
 
   if (!abilitato) return null;
   const guscio = "border-t border-border bg-card";

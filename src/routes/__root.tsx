@@ -123,7 +123,9 @@ function RootComponent() {
 
 function PortalShell(){
   const {setUser,setPronto}=useAuth();const router=useRouter();const {queryClient}=Route.useRouteContext();
-  const previous=useRef<string|null>(null);
+  // undefined = utente non ancora noto (avvio): il primo evento di accesso NON è un cambio di utente.
+  // Prima partiva da null e all'avvio il progetto aperto veniva chiuso a ogni ricarico della pagina (si finiva sul lavoro locale).
+  const previous=useRef<string|null|undefined>(undefined);
   useEffect(()=>{
     const libreria=(id:string)=>{void supabase.from("librerie_lps").select().eq("utente",id).maybeSingle().then(({data})=>{if(!data||previous.current!==id)return;impostaVerificati(data.particolari_verificati);try{aggiornaComputo({catalogo:validaCatalogo(data.catalogo as unknown[])});aggiornaEsteso({particolari:(data.particolari as unknown[]).map((p)=>particolareSchema.parse(p))});if(data.parametri)sostituisciParametriCaptazione(data.parametri);}catch{}});};
     void aggiornaAccesso();
@@ -131,7 +133,7 @@ function PortalShell(){
     const {data}=supabase.auth.onAuthStateChange((event,session)=>{
       if(["SIGNED_IN","SIGNED_OUT","USER_UPDATED","MFA_CHALLENGE_VERIFIED","TOKEN_REFRESHED"].includes(event))setTimeout(()=>{void aggiornaAccesso();},0);
       if(!["SIGNED_IN","SIGNED_OUT","USER_UPDATED"].includes(event))return;
-      if(previous.current!==(session?.user.id??null)){impostaAttivo(null);ripristinaLocale();queryClient.clear();}previous.current=session?.user.id??null;
+      if(previous.current!==undefined&&previous.current!==(session?.user.id??null)){impostaAttivo(null);ripristinaLocale();queryClient.clear();}previous.current=session?.user.id??null;
       setUser(session?.user??null);setPronto(true);void router.invalidate();
       if(event==="SIGNED_OUT"){impostaAttivo(null);ripristinaLocale();queryClient.clear();}else {void queryClient.invalidateQueries();if(session)libreria(session.user.id);}
     });return()=>data.subscription.unsubscribe();
