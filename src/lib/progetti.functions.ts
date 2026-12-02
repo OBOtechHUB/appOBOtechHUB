@@ -77,11 +77,14 @@ export async function creaProgetto({ data }: { data: z.input<typeof payload> }) 
 }
 
 export async function salvaProgetto({ data }: { data: z.input<typeof payload> & { id: string } }) {
-  const { id, ...valori } = payload.extend({ id: z.string().uuid() }).parse(data);
+  const letto = payload.extend({ id: z.string().uuid() }).safeParse(data);
+  if (!letto.success) { const i = letto.error.issues[0]; throw new Error(`dati del progetto non validi (${i ? `${i.path.join(".")}: ${i.message}` : "controllo non superato"})`); }
+  const { id, ...valori } = letto.data;
   await utenteId();
-  if (JSON.stringify(valori.dati).length > LIMITE) throw new Error("Progetto troppo grande.");
+  const peso = JSON.stringify(valori.dati).length;
+  if (peso > LIMITE) throw new Error(`progetto troppo grande (${Math.round(peso / 1e6)} MB, al massimo ${LIMITE / 1e6} MB): alleggerisci il modello importato`);
   const { data: progetto, error } = await supabase.from("progetti").update({ ...valori, dati: valori.dati as Json }).eq("id", id).select("id,data_modifica").single(); // proprietario o condivisione attiva (RLS)
-  if (error) throw new Error("Salvataggio non riuscito.");
+  if (error) throw new Error(`il server non ha salvato (${error.message || error.code || "errore"})`);
   return progetto;
 }
 

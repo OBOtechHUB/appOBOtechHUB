@@ -10,7 +10,8 @@
         "In Dati edificio, nuova scelta «Forma della pianta»: per trapezi, piante a L o a U, corti interne o più corpi l'area di raccolta AD si calcola dalla pianta vera (zona a 3·h dal perimetro, metodo grafico della norma) invece che dal rettangolo L × W. Ogni corpo conta con la sua altezza.",
         "La pianta è quella del modello: DWG/DXF o PDF importato, contorno preso dalla mappa o disegnato in Edificio 3D. Se il file importato non è rettangolare la scelta si attiva da sola.",
         "Analisi del rischio, controllo del progetto e relazione usano lo stesso valore; L e W restano come ingombro.",
-        "Se lavori senza un progetto aperto, Dati edificio lo segnala: per tenere separati due lavori serve un progetto per ciascuno (pagina Progetti)."
+        "Se lavori senza un progetto aperto, Dati edificio lo segnala: per tenere separati due lavori serve un progetto per ciascuno (pagina Progetti).",
+        "Se un progetto non si riesce a salvare compare un avviso ben visibile con il motivo; se in quel momento apri un altro progetto l'app te lo dice e chiede cosa fare, invece di restare sul progetto di prima senza avvisare."
       ]
     },
     {

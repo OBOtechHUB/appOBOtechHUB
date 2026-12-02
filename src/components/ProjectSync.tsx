@@ -22,14 +22,16 @@ function setStato(v:string){statoSalvataggio=v;ascoltaStato.forEach((f)=>f());}
 export function useStatoSalvataggio(){return useSyncExternalStore((f)=>{ascoltaStato.add(f);return()=>ascoltaStato.delete(f);},()=>statoSalvataggio,()=>"");}
 /** Caricamento del progetto attivo e salvataggio automatico (nessuna interfaccia: lo stato appare nella barra in alto). */
 export function ProjectSync(){
-  const {user}=useAuth(); const attivo=useAttivo();
+  const {user}=useAuth(); const attivo=useAttivo(); const stato=useStatoSalvataggio();
   const salva=salvaProgetto;
   useEffect(()=>{if(!user||attivo)return;const raw=sessionStorage.getItem("lps-progetto-attivo");if(!raw)return;try{const saved=JSON.parse(raw) as {id:string;proprietario:string};if(saved.proprietario!==user.id){sessionStorage.removeItem("lps-progetto-attivo");return;}let cancelled=false;void leggiProgetto({data:{id:saved.id}}).then((p)=>{if(cancelled||leggiAttivo())return;/* nel frattempo è stato aperto un altro progetto: non si sovrascrive */caricaSnapshot(p.dati, p.nome);impostaAttivo({id:p.id,nome:p.nome,codice:p.codice,proprietario:user.id,salvato:JSON.stringify(snapshot())});}).catch(()=>{sessionStorage.removeItem("lps-progetto-attivo");setStato("Progetto non disponibile.");});return()=>{cancelled=true;};}catch{sessionStorage.removeItem("lps-progetto-attivo");return;}},[user,attivo]);
   useEffect(()=>{if(!user||!attivo||attivo.proprietario!==user.id)return;
     const timer=setInterval(()=>{const a=leggiAttivo();if(!a||a.proprietario!==user.id)return;const dati=snapshot();const serialized=JSON.stringify(dati);if(serialized===a.salvato)return;
       if(modificatoDopoEmissione(dati.esteso?.emissione,dati)){setStato("Salvataggio sospeso: progetto emesso");return;}
-      setStato("Salvataggio…");void salvaAttivo().then(()=>setStato("Salvato")).catch(()=>setStato("Salvataggio non riuscito — riprova"));
+      setStato("Salvataggio…");void salvaAttivo().then(()=>setStato("Salvato")).catch((e:unknown)=>setStato(`Salvataggio non riuscito: ${e instanceof Error&&e.message?e.message.slice(0,200):"riprova"}`));
     },AUTOSAVE_MS);return()=>clearInterval(timer);
   },[user,attivo,salva]);
-  return null;
+  // salvataggio fallito: avviso ben visibile (nella barra in alto il testo è piccolo e si perde)
+  if(!attivo||!stato.startsWith("Salvataggio non riuscito"))return null;
+  return <div role="alert" className="fixed bottom-24 left-3 z-[9998] max-w-[min(92vw,440px)] rounded-lg border-2 border-destructive bg-card px-3 py-2 text-sm text-card-foreground shadow-xl md:bottom-3"><strong>«{attivo.nome}» non si salva.</strong> {stato}. Le ultime modifiche restano solo in questa scheda del browser.</div>;
 }
