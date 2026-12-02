@@ -446,7 +446,11 @@ body:has(.ns-piede) .torna-su { bottom: calc(5.25rem + env(safe-area-inset-botto
 @layer components {
   /* riquadri bianchi con ombra leggera al posto del bordo */
   main :where(.bg-card.border) { border-color: transparent; box-shadow: 0 1px 2px rgba(0, 0, 0, .10), 0 0 2px rgba(0, 0, 0, .08); }
-  .dark main :where(.bg-card.border) { border-color: var(--border); box-shadow: none; }
+  /* i riquadri con il solo bordo (prima su pagina bianca) diventano blocchi bianchi */
+  main :where(section, div, details, fieldset, form, article, aside, ul, ol, li):where(.rounded-lg, .rounded-md, .rounded-xl, .rounded-2xl):where(.border):where(:not([class*="bg-"]):not(.border-dashed)) { background: var(--card); border-color: transparent; box-shadow: 0 1px 2px rgba(0, 0, 0, .10), 0 0 2px rgba(0, 0, 0, .08); }
+  /* riquadri dentro un blocco: restano con il bordo sottile, senza ombra */
+  main :where(.bg-card, .crm-sezione, .rounded-lg.border, .rounded-md.border, .rounded-xl.border) :where(section, div, details, fieldset, form, article, aside, ul, ol, li):where(.rounded-lg, .rounded-md, .rounded-xl, .rounded-2xl):where(.border):where(:not(.border-dashed)) { border-color: var(--border); box-shadow: none; }
+  .dark main :where(section, div, details, fieldset, form, article, aside, ul, ol, li):where(.rounded-lg, .rounded-md, .rounded-xl, .rounded-2xl):where(.border) { border-color: var(--border); box-shadow: none; }
 
   .crm-sezione { background: var(--card); border-radius: 4px; box-shadow: 0 1px 2px rgba(0, 0, 0, .10), 0 0 2px rgba(0, 0, 0, .08); padding: 12px 16px 16px; }
   .dark .crm-sezione { box-shadow: none; border: 1px solid var(--border); }
@@ -459,8 +463,8 @@ body:has(.ns-piede) .torna-su { bottom: calc(5.25rem + env(safe-area-inset-botto
   .crm-campo { display: block; container-type: inline-size; min-width: 0; }
   .crm-etichetta { display: block; margin-bottom: 4px; font-size: 14px; line-height: 20px; font-weight: 400; color: var(--foreground); }
   .crm-valore { display: block; min-width: 0; }
-  @container (min-width: 400px) {
-    .crm-campo > .crm-etichetta { float: left; width: 34%; max-width: 190px; margin: 0; padding: 6px 12px 0 0; }
+  @container (min-width: 350px) {
+    .crm-campo > .crm-etichetta { float: left; width: 36%; max-width: 170px; margin: 0; padding: 6px 12px 0 0; }
     .crm-campo > .crm-valore { overflow: hidden; }
   }
   .crm-campo::after { content: ""; display: block; clear: both; }

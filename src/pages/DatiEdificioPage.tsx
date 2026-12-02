@@ -73,7 +73,7 @@ export function DatiEdificioPage() {
   const ND = eventiPericolosi(2 * d.densita, AD, posizione.valore); // NSG = k·NG con k = 2 (CEI EN IEC 62305-2:2026-10, A.1)
 
   return (
-    <main className="mx-auto max-w-5xl px-4 py-6 pb-32 md:pb-8">
+    <main className="mx-auto max-w-6xl px-4 py-6 pb-32 md:pb-8">
       <Link to="/" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-accent">
         <ArrowLeft className="h-4 w-4" /> Moduli
       </Link>
@@ -83,7 +83,7 @@ export function DatiEdificioPage() {
       <ControlloProgetto voci={controllo} />
       <RevisioniProgetto problemi={problemiProgetto} />
 
-      <div className="mt-6 grid gap-6 md:grid-cols-[1fr_300px]">
+      <div className="mt-3 grid gap-3 md:grid-cols-[minmax(0,1fr)_280px]">
         <form className="space-y-3" onSubmit={(e) => e.preventDefault()}>
           <details id="importa-edificio" className="crm-sezione" open>
             <summary className="crm-sezione-titolo cursor-pointer">Importa un disegno o un modello (CAD, PDF, 3D)</summary>
