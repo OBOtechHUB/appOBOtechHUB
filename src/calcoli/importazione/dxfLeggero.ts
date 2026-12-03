@@ -116,7 +116,7 @@ export async function alleggerisci(coppie: AsyncIterable<Coppia>, usati: Set<str
 
   for await (const e of entita(coppie)) {
     if (e.sezione === "HEADER") {
-      const [c, v] = e.dati[0];
+      const [c, v] = e.dati[0] as Coppia;
       if (c === 9) attesaUnita = maiuscolo(v) === "$INSUNITS"; else if (attesaUnita && c === 70) { st.unita = intero(v); attesaUnita = false; }
       continue;
     }

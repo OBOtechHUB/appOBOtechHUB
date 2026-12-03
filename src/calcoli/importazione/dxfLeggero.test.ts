@@ -70,7 +70,7 @@ describe("DXF leggero", () => {
     const d = new DxfParser().parseSync(out) as unknown as { entities: { type: string }[]; blocks: Record<string, unknown>; header: Record<string, unknown> };
     expect(d.entities.map((e) => e.type).sort()).toEqual(["INSERT", "LINE", "LWPOLYLINE", "POLYLINE", "TEXT"]);
     expect(Object.keys(d.blocks).sort()).toEqual(["Finestra", "MANIGLIA"]);
-    expect(d.header.$INSUNITS).toBe(4);
+    expect(d.header["$INSUNITS"]).toBe(4);
     expect((await leggero(out)).out).toBe(out);
   });
 
