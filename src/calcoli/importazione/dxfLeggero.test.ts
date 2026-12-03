@@ -61,7 +61,7 @@ describe("DXF leggero", () => {
   it("una polilinea rimasta senza SEQEND viene chiusa", async () => {
     const { out } = await leggero(dxf([0, "SECTION", 2, "ENTITIES", 0, "POLYLINE", 8, "A", 66, 1, 0, "VERTEX", 8, "A", 10, 0, 20, 0, 0, "VERTEX", 8, "A", 10, 1, 20, 1, 0, "LINE", 8, "A", 10, 0, 20, 0, 11, 1, 21, 1, 0, "POLYLINE", 8, "A", 66, 1, 0, "VERTEX", 8, "A", 10, 0, 20, 0, 0, "ENDSEC", 0, "EOF"]));
     expect(out.match(/\nSEQEND\n/g)?.length).toBe(2);
-    expect(out.indexOf("SEQEND")).toBeLessThan(out.indexOf("LINE\n8"));
+    expect(out.indexOf("SEQEND")).toBeLessThan(out.indexOf("\nLINE\n8"));
   });
 
   it("il risultato si rilegge con il lettore DXF dell'app e resta uguale se alleggerito di nuovo", async () => {
