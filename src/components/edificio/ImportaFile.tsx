@@ -13,7 +13,9 @@ import {
 import { ESTENSIONI_3D, applicaQuota0, dimensioniCorpo, fuoriInvolucro, leggiDXF, leggiMesh, quota0Proposta, scalaCorpo, unitaDichiarata3D, verticaleZProposto, type Corpo3D } from "@/lib/importEdificio";
 import { leggiImmagine, leggiPdf, type PianoImportato } from "@/lib/leggiPdf";
 import { leggiDWG } from "@/lib/leggiDwg";
-import type { LetturaCad } from "@/lib/letturaCad";
+import { LAYER_CONTORNO, type LetturaCad } from "@/lib/letturaCad";
+import { campioneTratti, type Vista } from "@/calcoli/importazione/viste";
+import { areaPoligono } from "@/calcoli/importazione/analisiPianta";
 import { analizzaPianta, corpiDaPianta, sembraProspetto, type Ruolo } from "@/calcoli/importazione/analisiPianta";
 
 type Tipo = "dxf" | "3d" | "pdf" | "img";
@@ -34,6 +36,8 @@ export function ImportaFile({ onImporta, paginaIntera = false, daAprire }: { onI
   const [files, setFiles] = useState<File[]>([]);
   const [busy, setBusy] = useState(false), [errore, setErrore] = useState(""), [fatto, setFatto] = useState("");
   // CAD e 3D
+  // file con più disegni affiancati: la lettura intera resta qui finché non si sceglie il disegno da usare
+  const [intero, setIntero] = useState<LetturaDxf | null>(null), [vistaScelta, setVistaScelta] = useState<number | null>(null), [conContorno, setConContorno] = useState(true);
   const [dxf, setDxf] = useState<LetturaDxf | null>(null), [layersSel, setLayersSel] = useState<string[]>([]), [altezzaDxf, setAltezzaDxf] = useState("");
   const [scelte, setScelte] = useState<Record<number, { ruolo?: Ruolo; altezza?: string }>>({}), [hImpianti, setHImpianti] = useState("1,5"), [hLucernari, setHLucernari] = useState("0,6");
   const [corpo1, setCorpo1] = useState<Corpo3D | null>(null), [verticaleZ, setVerticaleZ] = useState(false);
@@ -51,12 +55,29 @@ export function ImportaFile({ onImporta, paginaIntera = false, daAprire }: { onI
   const svgRef = useRef<SVGSVGElement | null>(null);
 
   function azzera() {
-    setLps(null); setTipo(null); setFiles([]); setErrore(""); setDxf(null); setLayersSel([]); setScelte({}); setCorpo1(null); setPiano(null); setRapporto(null); setQuotaSel("auto"); setQuotaMan(""); setEscluseIfc([]);
+    setLps(null); setTipo(null); setFiles([]); setErrore(""); setDxf(null); setIntero(null); setVistaScelta(null); setConContorno(true); setLayersSel([]); setScelte({}); setCorpo1(null); setPiano(null); setRapporto(null); setQuotaSel("auto"); setQuotaMan(""); setEscluseIfc([]);
     setCal([]); setCalReale(""); setPoli([]); setAltezza(""); setReale(""); setUnita("m"); setModo("calibra"); setZoom(1);
   }
   async function esegui(f: () => Promise<void>) {
     setBusy(true); setErrore("");
     try { await f(); } catch (e) { setErrore(e instanceof Error ? e.message : "File non leggibile."); } finally { setBusy(false); }
+  }
+
+  /** La lettura da usare (tutto il file o il disegno scelto): layer proposti e unità. */
+  function usaLettura(r: LetturaCad) {
+    setDxf(r); setScelte({});
+    const conChiuse = [...new Set(r.poligoni.map((p) => p.layer))];
+    // muri e contorni dell'edificio (anche senza polilinee chiuse: se ne ricava il contorno esterno), impianti e lucernari
+    const edificio = r.layers.filter((l) => /edif|build|bldg|sagoma|contorn|pianta|copert|tetto|roof|fabbric|wall|mur[io]|paret|impiant|uta\b|hvac|eqpm|lucern|skylight|torrin|camin|cupol/i.test(l) && !/patt|anno|iden|hdln/i.test(l));
+    setLayersSel(edificio.length ? edificio : conChiuse.slice(0, 1).length ? conChiuse.slice(0, 1) : r.layers.slice(0, 1));
+    setConContorno(true);
+    setUnita(proponiUnita(r.dimensioni, r.unita).consigliata);
+  }
+  function scegliVista(i: number | null) {
+    if (!intero) return;
+    setVistaScelta(i); setErrore("");
+    try { usaLettura(i === null ? intero : intero.zona(intero.viste[i] as Vista)); }
+    catch (e) { setErrore(e instanceof Error ? e.message : "Disegno non leggibile."); }
   }
 
   async function scegli(lista: File[]) {
@@ -67,12 +88,11 @@ export function ImportaFile({ onImporta, paginaIntera = false, daAprire }: { onI
     await esegui(async () => {
       if (/\.(dxf|dwg)$/i.test(main.name)) {
         const r: LetturaCad = /\.dwg$/i.test(main.name) ? await leggiDWG(main) : await leggiDXF(main, 1);
-        if (!r.layers.length || !r.poligoni.length) throw new Error("Nel disegno non ci sono linee utilizzabili nello spazio modello: prova a salvarlo di nuovo dal CAD oppure importa il PDF della pianta.");
-        setDxf(r); setTipo("dxf"); setScelte({});
-        const conChiuse = [...new Set(r.poligoni.map((p) => p.layer))];
-        const edificio = conChiuse.filter((l) => /edif|build|bldg|sagoma|contorn|pianta|copert|tetto|roof|fabbric|impiant|uta\b|hvac|lucern|skylight|torrin|camin|cupol/i.test(l));
-        setLayersSel(edificio.length ? edificio : conChiuse.slice(0, 1).length ? conChiuse.slice(0, 1) : r.layers.slice(0, 1));
-        setUnita(proponiUnita(r.dimensioni, r.unita).consigliata);
+        if (!r.layers.length || (!r.poligoni.length && !r.tratti.length)) throw new Error("Nel disegno non ci sono linee utilizzabili nello spazio modello: prova a salvarlo di nuovo dal CAD oppure importa il PDF della pianta.");
+        setTipo("dxf");
+        // più disegni nello stesso file (piante, prospetti, particolari): prima si sceglie quale usare
+        // (solo nei file grandi: una pianta semplice con due edifici staccati resta un disegno solo)
+        if (r.viste.length > 1 && r.tratti.length > 3000) { setIntero(r); setDxf(null); } else usaLettura(r);
       } else if (/\.pdf$/i.test(main.name)) {
         const p = await leggiPdf(main, 1);
         setPiano(p); setRapporto(p.scalaTesto); setTipo("pdf");
@@ -95,11 +115,18 @@ export function ImportaFile({ onImporta, paginaIntera = false, daAprire }: { onI
   // ---------- quota 0 del modello 3D (valore dal punto più basso, nell'unità del file)
   const quota0 = !corpo1 ? 0 : quotaSel === "min" ? 0 : quotaSel === "man" ? Math.max(0, (num(quotaMan) || 0) + quota0Proposta(corpo1)) : quotaSel.startsWith("l") ? Math.max(0, corpo1.livelli?.[Number(quotaSel.slice(1))]?.z ?? 0) : quota0Proposta(corpo1);
   const corpoQ = useMemo(() => (corpo1 ? applicaQuota0(corpo1, quota0) : null), [corpo1, quota0]);
+  // ---------- contorni del disegno CAD: polilinee chiuse dei layer scelti e, se serve, il contorno esterno delle loro linee
+  const chiusiScelti = useMemo(() => (tipo === "dxf" && dxf ? dxf.poligoni.filter((p) => layersSel.includes(p.layer)) : []), [tipo, dxf, layersSel]);
+  const contornoLinee = useMemo(() => { try { return tipo === "dxf" && dxf && layersSel.length ? dxf.contorno(layersSel) : []; } catch { return []; } }, [tipo, dxf, layersSel]);
+  // il contorno serve quando le polilinee chiuse non coprono l'edificio (muri a doppia linea, blocchi esplosi)
+  const areaContorno = contornoLinee.reduce((s, p) => s + Math.abs(areaPoligono(p.punti)), 0), areaMaxChiusi = chiusiScelti.reduce((m, p) => Math.max(m, Math.abs(areaPoligono(p.punti))), 0);
+  const contornoUtile = contornoLinee.length > 0 && areaMaxChiusi < areaContorno * 0.6;
+  const poligoniScelti = useMemo(() => (contornoUtile && conContorno ? [...contornoLinee, ...chiusiScelti] : chiusiScelti), [contornoUtile, conContorno, contornoLinee, chiusiScelti]);
   // ---------- scala di DXF e 3D
   const dimensioniGrezze = useMemo<number[]>(() => {
-    if (tipo === "dxf" && dxf) { const sel = dxf.poligoni.filter((p) => layersSel.includes(p.layer)); const xs = sel.flatMap((p) => p.punti.map((q) => q[0])), ys = sel.flatMap((p) => p.punti.map((q) => q[1])); return xs.length ? [massimo(xs) - minimo(xs), massimo(ys) - minimo(ys)] : dxf.ingombro(); }
+    if (tipo === "dxf" && dxf) { const sel = poligoniScelti; const xs = sel.flatMap((p) => p.punti.map((q) => q[0])), ys = sel.flatMap((p) => p.punti.map((q) => q[1])); return xs.length ? [massimo(xs) - minimo(xs), massimo(ys) - minimo(ys)] : dxf.ingombro(); }
     return tipo === "3d" && corpoQ ? dimensioniCorpo(corpoQ) : [];
-  }, [tipo, dxf, layersSel, corpoQ]);
+  }, [tipo, dxf, poligoniScelti, corpoQ]);
   const dichiarata: Unita | null = tipo === "dxf" ? dxf?.unita ?? null : tipo === "3d" && main ? unitaDichiarata3D(main.name) : null;
   const proposta: PropostaUnita | null = dimensioniGrezze.length ? proponiUnita(dimensioniGrezze, dichiarata) : null;
   const fattoreMisura = fattoreDaMisura(dimensioniGrezze[asse] ?? 0, num(reale));
@@ -108,7 +135,7 @@ export function ImportaFile({ onImporta, paginaIntera = false, daAprire }: { onI
   const unitaMisura = fattoreMisura ? UNITA.find((u) => differenzaRelativa(u.metri, fattoreMisura) <= 0.03) : undefined;
 
   // ---------- analisi della pianta CAD: corpi, impianti sul tetto, lucernari e altezze dai testi
-  const elementi = useMemo(() => tipo === "dxf" && dxf && fattore ? analizzaPianta(dxf.poligoni.filter((p) => layersSel.includes(p.layer)), dxf.testi, fattore) : [], [tipo, dxf, layersSel, fattore]);
+  const elementi = useMemo(() => tipo === "dxf" && dxf && fattore ? analizzaPianta(poligoniScelti, dxf.testi, fattore) : [], [tipo, dxf, poligoniScelti, fattore]);
   const elementiScelti = elementi.map((e) => { const c = scelte[e.id]; const h = c?.altezza !== undefined ? num(c.altezza) : NaN; return { ...e, ruolo: c?.ruolo ?? e.ruolo, altezza: Number.isFinite(h) && h > 0 ? h : e.altezza }; });
   const contaRuolo = (r: Ruolo) => elementiScelti.filter((e) => e.ruolo === r).length;
   // prospetto o sezione scambiati per una pianta (nome del file o contenuto)
@@ -208,6 +235,7 @@ export function ImportaFile({ onImporta, paginaIntera = false, daAprire }: { onI
       {main && <span className="ml-3 text-sm text-muted-foreground">{main.name}{files.length > 1 ? ` + ${files.length - 1} file collegati` : ""}</span>}
       {errore && <p role="alert" className="border-l-4 border-destructive pl-3 text-sm text-destructive">{errore}</p>}
       {fatto && <p role="status" className="border-l-4 border-accent pl-3 text-sm">{fatto}</p>}
+      {tipo === "dxf" && intero && <ScegliVista lettura={intero} scelta={vistaScelta} conScelta={!!dxf} onScegli={scegliVista} />}
       {tipo === "dxf" && dxf?.approssimato && <p className="border-l-4 border-amber-500 pl-3 text-sm">Nel disegno non ci sono contorni chiusi: ho usato il contorno esterno delle linee di ogni layer. Scegli il layer dell'edificio, controlla l'impronta nell'anteprima e correggila dopo in Edificio 3D se serve.</p>}
       {lps && <section className="rounded-md border border-primary p-4" aria-labelledby="h-ifc-lps">
         <h3 id="h-ifc-lps" className="font-display text-lg font-semibold">File IFC di Progettazione LPS</h3>
@@ -221,13 +249,17 @@ export function ImportaFile({ onImporta, paginaIntera = false, daAprire }: { onI
           <p className={`mt-2 border-l-4 pl-3 text-sm ${proposta.dichiarataSospetta ? "border-destructive" : "border-accent"}`}>{proposta.motivo}</p>
           {tipo === "dxf" && dxf && dxf.layers.length > 1 && (
             <fieldset className="mt-3">
-              <legend className="text-sm font-medium">Layer da importare (polilinee chiuse)</legend>
+              <legend className="text-sm font-medium">Layer da importare (tra parentesi le polilinee chiuse)</legend>
               <div className="mt-1 flex max-h-40 flex-wrap gap-x-4 gap-y-1 overflow-y-auto text-sm">
                 {dxf.layers.map((l) => { const n = dxf.poligoni.filter((p) => p.layer === l).length; return (
                   <label key={l} className={`inline-flex items-center gap-1.5 ${n ? "" : "text-muted-foreground"}`}>
-                    <input type="checkbox" checked={layersSel.includes(l)} disabled={!n} onChange={(e) => { setScelte({}); setLayersSel((v) => e.target.checked ? [...v, l] : v.filter((x) => x !== l)); }} />{l} <span className="text-xs text-muted-foreground">({n})</span>
+                    <input type="checkbox" checked={layersSel.includes(l)} onChange={(e) => { setScelte({}); setLayersSel((v) => e.target.checked ? [...v, l] : v.filter((x) => x !== l)); }} />{l} <span className="text-xs text-muted-foreground">({n})</span>
                   </label>); })}
               </div>
+              {contornoUtile && <label className="mt-2 flex items-start gap-2 border-l-4 border-accent pl-3 text-sm">
+                <input type="checkbox" className="mt-1" checked={conContorno} onChange={(e) => { setScelte({}); setConContorno(e.target.checked); }} />
+                <span><b>Usa il contorno esterno delle linee</b> dei layer scelti come impronta dell'edificio ({contornoLinee.length === 1 ? "un contorno" : `${contornoLinee.length} contorni`}). Serve quando i muri sono disegnati a linee e non c'è una polilinea chiusa. È una proposta: controllala nell'anteprima; i cortili interni restano dentro l'impronta.</span>
+              </label>}
             </fieldset>
           )}
           {tipo === "dxf" && (
@@ -443,4 +475,45 @@ function AnteprimaPianta({ elementi, onRuolo, onAltezza }: { elementi: ElementoV
       </div>
     </div>
   );
+}
+
+/** File con più disegni affiancati: anteprima di tutto il file con i disegni numerati, e scelta di quello da usare. */
+function ScegliVista({ lettura, scelta, conScelta, onScegli }: { lettura: LetturaCad; scelta: number | null; conScelta: boolean; onScegli: (i: number | null) => void }) {
+  const tela = useRef<HTMLCanvasElement>(null);
+  const viste = lettura.viste;
+  const fattore = lettura.unita ? metriUnita(lettura.unita) : null;
+  const misura = (v: Vista) => fattore ? `${((v.x1 - v.x0) * fattore).toFixed(0)} × ${((v.y1 - v.y0) * fattore).toFixed(0)} m` : `${(v.x1 - v.x0).toFixed(0)} × ${(v.y1 - v.y0).toFixed(0)}`;
+  const box = useMemo(() => { const x0 = minimo(viste.map((v) => v.x0)), x1 = massimo(viste.map((v) => v.x1)), y0 = minimo(viste.map((v) => v.y0)), y1 = massimo(viste.map((v) => v.y1)); const m = Math.max(x1 - x0, y1 - y0) * 0.02; return { x0: x0 - m, y0: y0 - m, x1: x1 + m, y1: y1 + m }; }, [viste]);
+  const campione = useMemo(() => campioneTratti(lettura.tratti, 150000), [lettura]);
+  const W = 1400, H = Math.max(200, Math.round((W * (box.y1 - box.y0)) / (box.x1 - box.x0)));
+  useEffect(() => {
+    const c = tela.current, g = c?.getContext("2d"); if (!c || !g) return;
+    const s = W / (box.x1 - box.x0), X = (x: number) => (x - box.x0) * s, Y = (y: number) => H - (y - box.y0) * s;
+    g.fillStyle = "#ffffff"; g.fillRect(0, 0, W, H);
+    g.strokeStyle = "#7a858c"; g.lineWidth = 0.6; g.beginPath();
+    for (const t of campione) { g.moveTo(X(t[0] as number), Y(t[1] as number)); g.lineTo(X(t[2] as number), Y(t[3] as number)); }
+    g.stroke();
+    viste.forEach((v, i) => {
+      const sel = scelta === i;
+      g.lineWidth = sel ? 5 : 2.5; g.strokeStyle = sel ? "#f39b00" : "#1e75c1"; g.fillStyle = sel ? "rgba(243,155,0,.12)" : "rgba(30,117,193,.05)";
+      g.fillRect(X(v.x0), Y(v.y1), (v.x1 - v.x0) * s, (v.y1 - v.y0) * s); g.strokeRect(X(v.x0), Y(v.y1), (v.x1 - v.x0) * s, (v.y1 - v.y0) * s);
+      g.fillStyle = sel ? "#f39b00" : "#1e75c1"; g.fillRect(X(v.x0), Y(v.y1), 44, 44);
+      g.fillStyle = "#ffffff"; g.font = "bold 28px Segoe UI, Arial, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(String(i + 1), X(v.x0) + 22, Y(v.y1) + 23);
+    });
+  }, [campione, viste, scelta, box, H]);
+  const tocco = (e: ReactMouseEvent<HTMLCanvasElement>) => {
+    const r = e.currentTarget.getBoundingClientRect(), s = (box.x1 - box.x0) / r.width;
+    const x = box.x0 + (e.clientX - r.left) * s, y = box.y1 - (e.clientY - r.top) * s;
+    const i = viste.findIndex((v) => x >= v.x0 && x <= v.x1 && y >= v.y0 && y <= v.y1);
+    if (i >= 0) onScegli(i);
+  };
+  return <section className="rounded-md border border-primary p-4" aria-labelledby="h-viste">
+    <h3 id="h-viste" className="font-display text-lg font-semibold">Scegli il disegno da usare</h3>
+    <p className="mt-1 text-sm">In questo file ci sono <b>{viste.length} disegni</b> affiancati (piante, prospetti, particolari…). Tocca nell'anteprima, o premi il pulsante, quello con la <b>pianta delle coperture</b>: i contorni e le misure si leggono solo da lì.</p>
+    <canvas ref={tela} width={W} height={H} onClick={tocco} role="img" aria-label="Anteprima di tutto il file con i disegni numerati" className="mt-3 w-full cursor-pointer rounded-md border bg-white" />
+    <div className="mt-3 flex flex-wrap gap-2">
+      {viste.map((v, i) => <Button key={i} size="sm" variant={scelta === i ? "default" : "outline"} onClick={() => onScegli(i)}>Disegno {i + 1} · {misura(v)}</Button>)}
+      <Button size="sm" variant={conScelta && scelta === null ? "default" : "ghost"} onClick={() => onScegli(null)}>Tutto il file</Button>
+    </div>
+  </section>;
 }
