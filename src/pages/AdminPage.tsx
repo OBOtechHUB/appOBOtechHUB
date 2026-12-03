@@ -31,6 +31,7 @@ function sezioniPerApp(app: string, predefinite: string[]): string[] {
   if (app === "mappa") return ["app_mappa"];
   if (app === "prodotti") return ["app_prodotti"];
   if (app === "zavorra") return ["app_zavorra"];
+  if (app === "torrette") return ["app_torrette"];
   if (app === "lps") { const p = predefinite.filter((x) => !x.startsWith("app_") && x !== "tutte"); return p.length ? p : SEZIONI.filter((s) => !s.id.startsWith("app_")).map((s) => s.id); }
   return [];
 }
@@ -55,6 +56,7 @@ function AppUtente({ ruolo, sezioni }: { ruolo: string; sezioni: string[] }) {
   if (tutte || sezioni.includes("app_mappa")) app.push({ nome: "Mappa carichi" });
   if (tutte || sezioni.includes("app_prodotti")) app.push({ nome: "Prodotti OBO" });
   if (tutte || sezioni.includes("app_zavorra")) app.push({ nome: "Zavorra telai WRR" });
+  if (tutte || sezioni.includes("app_torrette")) app.push({ nome: "Torrette" });
   if (!app.length) return <p className="text-muted-foreground">Nessuna app</p>;
   if (ruolo === "admin") app.push({ nome: "Configuratore torrette" }, { nome: "Manutenzione app" }, { nome: "Amministrazione" });
   return <div>
@@ -74,15 +76,17 @@ function SceltaSezioni({ valore, onChange }: { valore: string[]; onChange: (v: s
     <label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" checked={tutte} onChange={(e) => onChange(e.target.checked ? ["tutte"] : [])} />Tutte le app e sezioni (anche quelle future)</label>
     {!tutte && <>
       <div><p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">App di OBO Hub</p>
+        <label className="mt-1 flex items-center gap-2 text-sm text-muted-foreground"><input type="checkbox" checked disabled />Progetti <span className="text-xs">(sempre attiva per tutti)</span></label>
         <label className="mt-1 flex items-center gap-2 text-sm"><input type="checkbox" checked={valore.includes("app_mappa")} onChange={(e) => cambia("app_mappa", e.target.checked)} />Mappa carichi ufficio tecnico</label>
         <label className="mt-1 flex items-center gap-2 text-sm"><input type="checkbox" checked={valore.includes("app_prodotti")} onChange={(e) => cambia("app_prodotti", e.target.checked)} />Prodotti OBO <span className="text-xs text-muted-foreground">(catalogo di obo.it e novità)</span></label>
         <label className="mt-1 flex items-center gap-2 text-sm"><input type="checkbox" checked={valore.includes("app_zavorra")} onChange={(e) => cambia("app_zavorra", e.target.checked)} />Zavorra telai inverter WRR <span className="text-xs text-muted-foreground">(Magic PV Mount)</span></label>
+        <label className="mt-1 flex items-center gap-2 text-sm"><input type="checkbox" checked={valore.includes("app_torrette")} onChange={(e) => cambia("app_torrette", e.target.checked)} />Configuratore torrette <span className="text-xs text-muted-foreground">(torrette a pavimento UFS)</span></label>
         <label className="mt-1 flex items-center gap-2 text-sm"><input type="checkbox" checked={tutteLps} onChange={(e) => onChange(e.target.checked ? [...new Set([...valore, ...lps.map((x) => x.id)])] : valore.filter((x) => x.startsWith("app_")))} />Progettazione LPS (tutte le sezioni)</label>
       </div>
       <div><p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Progettazione LPS · singole sezioni</p>
         <div className="mt-1 grid gap-1 sm:grid-cols-2">{lps.map((s) => <label key={s.id} className="flex items-center gap-2 text-sm"><input type="checkbox" checked={valore.includes(s.id)} onChange={(e) => cambia(s.id, e.target.checked)} />{s.nome}</label>)}</div>
       </div>
-      <p className="text-xs text-muted-foreground">L'Amministrazione la vede solo chi ha ruolo Amministratore (scheda Utenti).</p>
+      <p className="text-xs text-muted-foreground">Amministrazione e Manutenzione app le vede solo chi ha ruolo Amministratore (scheda Utenti).</p>
     </>}
   </div>;
 }

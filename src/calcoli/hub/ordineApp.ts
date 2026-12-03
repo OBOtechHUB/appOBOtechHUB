@@ -10,7 +10,7 @@ export const APP_HUB_NOTE: { id: string; nome: string; soloAdmin?: boolean }[] =
   { id: "lps", nome: "Progettazione LPS" },
   { id: "mappa", nome: "Mappa carichi ufficio tecnico" },
   { id: "prodotti", nome: "Prodotti OBO" },
-  { id: "torrette", nome: "Configuratore torrette", soloAdmin: true },
+  { id: "torrette", nome: "Configuratore torrette" },
   { id: "zavorra", nome: "Zavorra telai inverter WRR" },
   { id: "manutenzione", nome: "Manutenzione app", soloAdmin: true },
   { id: "admin", nome: "Amministrazione", soloAdmin: true },

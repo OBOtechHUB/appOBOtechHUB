@@ -26,6 +26,7 @@ export const SEZIONI: { id: Sezione; nome: string }[] = [
   { id: "app_mappa", nome: "OBO Hub · Mappa carichi ufficio tecnico" },
   { id: "app_prodotti", nome: "OBO Hub · Prodotti OBO" },
   { id: "app_zavorra", nome: "OBO Hub · Zavorra telai inverter WRR" },
+  { id: "app_torrette", nome: "OBO Hub · Configuratore torrette" },
 ];
 
 /** Indirizzo di OBO Hub (schermata iniziale con tutte le app), sullo stesso sito GitHub Pages. */
