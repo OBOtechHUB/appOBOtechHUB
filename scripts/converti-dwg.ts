@@ -53,7 +53,11 @@ const riepilogo = (st: StatisticheDxf) => {
 const testa = (extra: Record<string, string> = {}) => ({ apikey: CHIAVE, Authorization: `Bearer ${CHIAVE}`, ...extra });
 async function tabella(metodo: "GET" | "PATCH", query: string, corpo?: unknown): Promise<Richiesta[]> {
   const r = await fetch(`${URL_SB}/rest/v1/conversioni_dwg?${query}`, { method: metodo, headers: testa({ "Content-Type": "application/json", Prefer: "return=representation" }), body: corpo ? JSON.stringify(corpo) : undefined });
-  if (!r.ok) throw new Error(`tabella conversioni_dwg: risposta ${r.status}${r.status === 404 ? " (manca l'SQL 23?)" : ""}`);
+  if (!r.ok) {
+    // il motivo detto dal database (senza dati dei progetti) aiuta a capire: chiave sbagliata, SQL 23 mancante, permessi
+    let motivo = ""; try { const j = (await r.json()) as { message?: string; code?: string; hint?: string }; motivo = [j.code, j.message, j.hint].filter(Boolean).join(" · ").slice(0, 200); } catch { /* risposta non leggibile */ }
+    throw new Error(`tabella conversioni_dwg: risposta ${r.status}${r.status === 404 ? " (manca l'SQL 23?)" : r.status === 401 || r.status === 403 ? " (chiave SUPABASE_SERVICE_KEY non valida o non segreta?)" : ""}${motivo ? ` – ${motivo}` : ""}`);
+  }
   return (await r.json()) as Richiesta[];
 }
 const percorsoUrl = (p: string) => p.split("/").map(encodeURIComponent).join("/");
@@ -114,8 +118,10 @@ async function coda(): Promise<void> {
 async function main(): Promise<void> {
   const [modo, file] = process.argv.slice(2);
   if (modo === "conta") {
-    if (!URL_SB || !CHIAVE) { console.log("0"); return; }
-    try { console.log(String((await tabella("GET", "stato=eq.in_attesa&select=id&limit=5")).length)); } catch { console.log("0"); }
+    if (!URL_SB || !CHIAVE) { console.error("Conversione DWG: manca SUPABASE_URL o il segreto SUPABASE_SERVICE_KEY."); console.log("0"); return; }
+    console.error(`Chiave: ${CHIAVE.startsWith("sb_secret_") ? "segreta nuova (sb_secret…)" : CHIAVE.startsWith("sb_publishable_") ? "PUBBLICA (sb_publishable…): serve quella segreta" : CHIAVE.startsWith("eyJ") ? "vecchio formato (JWT)" : "formato non riconosciuto"}, ${CHIAVE.length} caratteri`);
+    try { console.log(String((await tabella("GET", "stato=eq.in_attesa&select=id&limit=5")).length)); }
+    catch (e) { console.error(`Conversione DWG: ${e instanceof Error ? e.message : e}`); console.log("0"); }
   } else if (modo === "prova") {
     if (!file) throw new Error("Uso: bun scripts/converti-dwg.ts prova <file.dwg>");
     const leggero = `${file}.leggero.dxf`;
