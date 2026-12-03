@@ -458,21 +458,28 @@ function AnteprimaPianta({ elementi, onRuolo, onAltezza }: { elementi: ElementoV
   const x0 = minimo(xs), x1 = massimo(xs), y0 = minimo(ys), y1 = massimo(ys), w = x1 - x0 || 1, h = y1 - y0 || 1, m = Math.max(w, h) * 0.04;
   const vista = [...elementi].sort((a, b) => b.area - a.area);
   const num = (e: ElementoVista) => elementi.indexOf(e) + 1;
+  // nei disegni ricchi (centinaia di contorni piccoli) il numero si scrive solo sui contorni che si importano, i 40 più grandi;
+  // quelli segnati «Non importare» restano in grigio chiaro e stanno in fondo all'elenco, da aprire se servono
+  const ignorati = elementi.filter((e) => e.ruolo === "ignora").length, tanti = elementi.length > 40;
+  const conNumero = new Set(vista.filter((e) => !tanti || e.ruolo !== "ignora").slice(0, tanti ? 40 : vista.length).map((e) => e.id));
+  const [tutti, setTutti] = useState(false);
+  const righe = tanti && !tutti ? elementi.filter((e) => e.ruolo !== "ignora") : elementi;
   return (
     <div className="mt-3 space-y-3">
-      <svg viewBox={`${x0 - m} ${-(y1 + m)} ${w + 2 * m} ${h + 2 * m}`} className="max-h-72 w-full rounded-md border bg-white" role="img" aria-label="Anteprima della pianta importata">
+      <svg viewBox={`${x0 - m} ${-(y1 + m)} ${w + 2 * m} ${h + 2 * m}`} className="max-h-[520px] w-full rounded-md border bg-white" role="img" aria-label="Anteprima della pianta importata">
         {vista.map((e) => (
           <g key={e.id}>
-            <polygon points={e.punti.map((p) => `${p[0]},${-p[1]}`).join(" ")} fill={COLORI[e.ruolo]} fillOpacity={e.ruolo === "corpo" ? 0.12 : 0.35} stroke={COLORI[e.ruolo]} strokeWidth={Math.max(w, h) / 400} strokeDasharray={e.ruolo === "ignora" ? `${Math.max(w, h) / 100}` : undefined} />
-            <text x={e.punti.reduce((s, p) => s + p[0], 0) / e.punti.length} y={-e.punti.reduce((s, p) => s + p[1], 0) / e.punti.length} fontSize={Math.max(w, h) / 40} textAnchor="middle" dominantBaseline="middle" fill="#282A31">{num(e)}</text>
+            <polygon points={e.punti.map((p) => `${p[0]},${-p[1]}`).join(" ")} fill={COLORI[e.ruolo]} fillOpacity={e.ruolo === "corpo" ? 0.12 : e.ruolo === "ignora" ? (tanti ? 0.08 : 0.35) : 0.35} stroke={COLORI[e.ruolo]} strokeOpacity={tanti && e.ruolo === "ignora" ? 0.45 : 1} strokeWidth={Math.max(w, h) / (tanti && e.ruolo === "ignora" ? 1200 : 400)} strokeDasharray={e.ruolo === "ignora" && !tanti ? `${Math.max(w, h) / 100}` : undefined} />
+            {conNumero.has(e.id) && <text x={e.punti.reduce((s, p) => s + p[0], 0) / e.punti.length} y={-e.punti.reduce((s, p) => s + p[1], 0) / e.punti.length} fontSize={Math.max(w, h) / (tanti ? 55 : 40)} fontWeight={600} textAnchor="middle" dominantBaseline="middle" fill="#282A31" stroke="#ffffff" strokeWidth={Math.max(w, h) / 500} paintOrder="stroke">{num(e)}</text>}
           </g>
         ))}
       </svg>
+      {tanti && ignorati > 0 && <p className="text-sm text-muted-foreground">Nel disegno ci sono {ignorati} contorni piccoli (dettagli, simboli, pezzi di muro) segnati «Non importare»: nell'anteprima sono in grigio chiaro senza numero. <button type="button" className="text-primary underline" onClick={() => setTutti(!tutti)}>{tutti ? "Nascondili dall'elenco" : "Mostrali nell'elenco"}</button></p>}
       <div className="max-h-96 overflow-auto rounded-md border">
         <table className="w-full text-sm">
           <thead className="sticky top-0 bg-card"><tr className="border-b text-left"><th className="p-1.5">N.</th><th className="p-1.5">Cosa è</th><th className="p-1.5">Altezza (m)</th><th className="p-1.5">Area</th><th className="p-1.5">Layer · testo</th></tr></thead>
           <tbody>
-            {elementi.map((e) => (
+            {righe.map((e) => (
               <tr key={e.id} className="border-b">
                 <td className="p-1.5 font-semibold" style={{ color: COLORI[e.ruolo] }}>{num(e)}</td>
                 <td className="p-1.5"><select aria-label={`Ruolo del contorno ${num(e)}`} className="h-8 rounded border border-input bg-background px-1 text-sm" value={e.ruolo} onChange={(ev) => onRuolo(e.id, ev.target.value as Ruolo)}>{(Object.keys(NOMI_RUOLO) as Ruolo[]).map((r) => <option key={r} value={r}>{NOMI_RUOLO[r]}</option>)}</select></td>
