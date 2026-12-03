@@ -508,16 +508,17 @@ body:has(.ns-piede) .torna-su { bottom: calc(5.25rem + env(safe-area-inset-botto
   /* Come la barra delle fasi del CRM (Dynamics): riquadro blu a sinistra, cerchi ad anello grigio,
      la fase in cui sei = anello blu con il pallino blu al centro, fase completata = cerchio pieno. */
   .crm-fasi-nome { background: #1267b4; }
-  .crm-fase .crm-pallino { width: 20px; height: 20px; border: 3px solid #605e5c; background: #fff; border-radius: 50%; box-shadow: none; box-sizing: border-box; position: relative; }
-  .crm-fase::before { top: 13px; background: #a19f9d; } /* linea alta 2 px: passa per il centro del cerchio (4 + 10 px) */
+  .crm-fase .crm-pallino { width: 22px; height: 22px; border: 3px solid #605e5c; background: #fff; border-radius: 50%; box-shadow: none; box-sizing: border-box; position: relative; }
+  .crm-fase::before { top: 14px; background: #a19f9d; } /* linea alta 2 px: passa per il centro del cerchio (4 + 11 px) */
   .crm-fase[data-stato="fatta"] .crm-pallino { background: #605e5c; border-color: #605e5c; }
   .crm-fase[data-stato="incorso"] .crm-pallino { border-color: #605e5c; background: #fff; }
+  .crm-fase[data-qui] .crm-fase-nome { font-weight: 600; }
   /* pallino al centro disegnato come sfumatura: resta centrato a ogni scala, con l'anello bianco tra pallino e bordo */
-  .crm-fase[data-qui] .crm-pallino, .crm-fase[data-qui][data-stato="fatta"] .crm-pallino { border-color: #0b3a82; background: radial-gradient(circle at center, #1267b4 0 3.6px, #fff 4.2px) #fff; box-shadow: none; }
+  .crm-fase[data-qui] .crm-pallino, .crm-fase[data-qui][data-stato="fatta"] .crm-pallino { border-color: #0b3a82; background: radial-gradient(circle at center, #1267b4 0 4.4px, #fff 5px) #fff; box-shadow: none; }
   .crm-fase[data-qui] .crm-pallino svg { display: none; }
   .dark .crm-fase .crm-pallino { background: var(--card); border-color: #c8c6c4; }
   .dark .crm-fase[data-stato="fatta"] .crm-pallino { background: #c8c6c4; }
-  .dark .crm-fase[data-qui] .crm-pallino, .dark .crm-fase[data-qui][data-stato="fatta"] .crm-pallino { border-color: #6cb8f6; background: radial-gradient(circle at center, #6cb8f6 0 3.6px, var(--card) 4.2px) var(--card); }
+  .dark .crm-fase[data-qui] .crm-pallino, .dark .crm-fase[data-qui][data-stato="fatta"] .crm-pallino { border-color: #6cb8f6; background: radial-gradient(circle at center, #6cb8f6 0 4.4px, var(--card) 5px) var(--card); }
 
   /* linguette */
   .crm-linguette { display: flex; gap: 4px; padding: 0 8px; overflow-x: auto; scrollbar-width: none; }
