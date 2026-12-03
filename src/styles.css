@@ -432,9 +432,6 @@ body:has(.ns-piede) .torna-su { bottom: calc(5.25rem + env(safe-area-inset-botto
 .cod-chip svg { flex: none; color: #7694a4; }
 .cod-chip:hover, .cod-chip:focus-visible { background: #fff; border-color: #f39b00; outline: 0; }
 .cod-chip:hover svg { color: #a45f00; }
-.cod.piccolo .cod-chip { padding: 3px 7px 3px 6px; border-radius: 7px; }
-.cod.piccolo .cod-chip b { font-size: 12px; }
-.cod.piccolo .cod-chip small { font-size: 9px; }
 .cod-ds { display: inline-flex; color: #7694a4; cursor: pointer; background: none; border: 0; padding: 2px; min-height: 0; height: auto; }
 .cod-ds:hover, .cod-ds:focus-visible { color: #a45f00; outline: 0; }
 .cod-vuoto { color: #9aa5ab; font-size: 12px; }

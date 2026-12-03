@@ -3,12 +3,13 @@
  * trascinata o scelta dal dispositivo. I file restano nel progetto (anche per i colleghi con cui è condiviso);
  * un documento si nasconde dall'elenco ma non si cancella.
  */
-import { useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { FileUp, ExternalLink, EyeOff, Eye, Boxes } from "lucide-react";
+import { FileUp, ExternalLink, EyeOff, Eye, Boxes, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { aggiornaEsteso, leggiEsteso, useAttivo, useEsteso, type DocumentoProgetto } from "@/lib/statoProgetto";
 import { caricaDocumento, fileDocumento, linkDocumentoProgetto } from "@/lib/documentazione";
+import { chiediConversione, conversioniProgetto, dwgPesante, fileLeggero, testoStato, MANCA_SQL_23, type ConversioneDwg } from "@/lib/conversioneDwg";
 import { CATEGORIE_DOCUMENTO, dimensioneLeggibile, importabileNelModello, type CategoriaDocumento } from "@/calcoli/progetto/documentazione";
 
 export function DocumentazioneProgetto({ onImportaModello }: { onImportaModello?: (f: File) => void }) {
@@ -38,9 +39,25 @@ export function DocumentazioneProgetto({ onImportaModello }: { onImportaModello?
     }
     const u = await linkDocumentoProgetto(d.percorso); if (u) window.open(u, "_blank", "noopener"); else setMsg("Documento non disponibile.");
   }
+  // DWG troppo pesanti per il browser: conversione esterna in un DXF leggero (SQL 23 + workflow «Conversione DWG»)
+  const [conv, setConv] = useState<Record<string, ConversioneDwg>>({});
+  const pesanti = docs.some((d) => dwgPesante(d)), idProgetto = attivo?.id;
+  const inCorso = Object.values(conv).some((c) => c.stato === "in_attesa" || c.stato === "in_corso");
+  const leggiConversioni = useCallback(async () => {
+    if (!idProgetto) return;
+    try { const r = await conversioniProgetto(idProgetto); if (r) setConv(r); } catch { /* si riprova al prossimo giro */ }
+  }, [idProgetto]);
+  useEffect(() => { if (pesanti) void leggiConversioni(); }, [pesanti, leggiConversioni]);
+  useEffect(() => { if (!inCorso) return; const t = window.setInterval(() => void leggiConversioni(), 20000); return () => window.clearInterval(t); }, [inCorso, leggiConversioni]);
+  async function converti(d: DocumentoProgetto) {
+    if (!attivo) return;
+    setBusy(`Chiedo la conversione di ${d.nome}…`);
+    try { const c = await chiediConversione(attivo.id, d); setConv((v) => ({ ...v, [d.percorso]: c })); setMsg(c.stato === "fatto" ? `${d.nome}: già convertito, premi «Usa per l'edificio».` : `${d.nome}: conversione chiesta. Puoi continuare a lavorare: questa pagina si aggiorna da sola quando è pronta.`); }
+    catch (e) { setMsg(e instanceof Error ? e.message : MANCA_SQL_23); } finally { setBusy(""); }
+  }
   async function importa(d: DocumentoProgetto) {
     setBusy(`Apro ${d.nome}…`);
-    try { const f = await fileDocumento(d); if (!f) throw new Error("Documento non scaricato."); onImportaModello?.(f); setMsg(`${d.nome}: segui l'importazione qui sotto.`); }
+    try { const pronta = conv[d.percorso]?.stato === "fatto" ? conv[d.percorso] : undefined; const f = pronta ? await fileLeggero(pronta, d.nome) : await fileDocumento(d); if (!f) throw new Error("Documento non scaricato."); onImportaModello?.(f); setMsg(`${d.nome}: segui l'importazione qui sotto.`); }
     catch (e) { setMsg(e instanceof Error ? e.message : "Importazione non riuscita."); } finally { setBusy(""); }
   }
   const visibili = docs.filter((d) => nascosti || !d.nascosto), quantiNascosti = docs.filter((d) => d.nascosto).length;
@@ -63,9 +80,11 @@ export function DocumentazioneProgetto({ onImportaModello }: { onImportaModello?
     {msg && <p role="status" className="mt-2 border-l-4 border-accent pl-3 text-sm">{msg}</p>}
     {atex && <p className="mt-3 rounded-md border-l-4 border-primary bg-muted px-3 py-2 text-sm">Ci sono zone ATEX: tienine conto nell'analisi del rischio (<Link to="/rischio" className="text-primary underline">Analisi del rischio</Link>) e nella posizione di aste, conduttori e distanze di separazione.</p>}
     {visibili.length > 0 && <ul className="mt-4 divide-y rounded-md border text-sm">{visibili.map((d) => <li key={d.id} className={`flex flex-wrap items-center gap-2 p-2 ${d.nascosto ? "opacity-60" : ""}`}>
-      <span className="min-w-0 flex-1"><b className="break-all">{d.nome}</b><span className="block text-xs text-muted-foreground">{dimensioneLeggibile(d.dimensione)} · {d.data ? new Date(d.data).toLocaleDateString("it-IT") : ""}{d.autore ? ` · ${d.autore}` : ""}</span></span>
+      <span className="min-w-0 flex-1"><b className="break-all">{d.nome}</b><span className="block text-xs text-muted-foreground">{dimensioneLeggibile(d.dimensione)} · {d.data ? new Date(d.data).toLocaleDateString("it-IT") : ""}{d.autore ? ` · ${d.autore}` : ""}</span>
+        {dwgPesante(d) && <span className={`block text-xs ${conv[d.percorso]?.stato === "errore" ? "text-destructive" : "text-muted-foreground"}`}>{testoStato(conv[d.percorso]) || "DWG pesante: il browser potrebbe non riuscire a leggerlo. Premi «Converti» per prepararne una versione leggera (l'originale resta)."}</span>}</span>
       <select className="h-8 rounded-md border bg-background px-2 text-xs" aria-label={`Tipo di ${d.nome}`} value={d.categoria} onChange={(e) => cambia(d.id, { categoria: e.target.value as CategoriaDocumento })}>{CATEGORIE_DOCUMENTO.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}</select>
       <Button size="sm" variant="outline" onClick={() => void apri(d)}><ExternalLink />Apri</Button>
+      {dwgPesante(d) && (!conv[d.percorso] || conv[d.percorso].stato === "errore") && <Button size="sm" variant="outline" disabled={!!busy} title="Prepara una versione leggera del disegno su un computer esterno (pochi minuti)" onClick={() => void converti(d)}><RefreshCw />{conv[d.percorso] ? "Riprova la conversione" : "Converti"}</Button>}
       {onImportaModello && importabileNelModello(d.nome) && <Button size="sm" variant="outline" disabled={!!busy} title="Ricava l'edificio dal disegno" onClick={() => void importa(d)}><Boxes />Usa per l'edificio</Button>}
       <Button size="sm" variant="ghost" title={d.nascosto ? "Mostra di nuovo" : "Nascondi dall'elenco (il file resta)"} aria-label={d.nascosto ? `Mostra ${d.nome}` : `Nascondi ${d.nome}`} onClick={() => cambia(d.id, { nascosto: !d.nascosto })}>{d.nascosto ? <Eye /> : <EyeOff />}</Button>
     </li>)}</ul>}
