@@ -484,13 +484,13 @@ function ScegliVista({ lettura, scelta, conScelta, onScegli }: { lettura: Lettur
   const fattore = lettura.unita ? metriUnita(lettura.unita) : null;
   const misura = (v: Vista) => fattore ? `${((v.x1 - v.x0) * fattore).toFixed(0)} × ${((v.y1 - v.y0) * fattore).toFixed(0)} m` : `${(v.x1 - v.x0).toFixed(0)} × ${(v.y1 - v.y0).toFixed(0)}`;
   const box = useMemo(() => { const x0 = minimo(viste.map((v) => v.x0)), x1 = massimo(viste.map((v) => v.x1)), y0 = minimo(viste.map((v) => v.y0)), y1 = massimo(viste.map((v) => v.y1)); const m = Math.max(x1 - x0, y1 - y0) * 0.02; return { x0: x0 - m, y0: y0 - m, x1: x1 + m, y1: y1 + m }; }, [viste]);
-  const campione = useMemo(() => campioneTratti(lettura.tratti, 150000), [lettura]);
+  const campione = useMemo(() => campioneTratti(lettura.tratti, 400000), [lettura]);
   const W = 1400, H = Math.max(200, Math.round((W * (box.y1 - box.y0)) / (box.x1 - box.x0)));
   useEffect(() => {
     const c = tela.current, g = c?.getContext("2d"); if (!c || !g) return;
     const s = W / (box.x1 - box.x0), X = (x: number) => (x - box.x0) * s, Y = (y: number) => H - (y - box.y0) * s;
     g.fillStyle = "#ffffff"; g.fillRect(0, 0, W, H);
-    g.strokeStyle = "#7a858c"; g.lineWidth = 0.6; g.beginPath();
+    g.strokeStyle = "#2f3b43"; g.lineWidth = 1.1; g.beginPath();
     for (const t of campione) { g.moveTo(X(t[0] as number), Y(t[1] as number)); g.lineTo(X(t[2] as number), Y(t[3] as number)); }
     g.stroke();
     viste.forEach((v, i) => {
