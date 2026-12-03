@@ -2,6 +2,18 @@
   "nota": "Registro degli aggiornamenti di Progettazione LPS. Una voce per aggiornamento, la più recente per prima (app: lps). Viene mostrato nella barra \"Aggiorna app\", nel riquadro Novità e nella pagina Novità di OBO Hub. Le novità solo grafiche (animazioni, sigle, aspetto) non si mostrano: restano conservate in 'grafica_non_mostrata'.",
   "aggiornamenti": [
     {
+      "id": "2026-12-03-lps-95",
+      "data": "2026-12-03",
+      "app": "lps",
+      "titolo": "Edificio 3D a tutto schermo e guida al prossimo passo",
+      "voci": [
+        "Edificio 3D: il pulsante «Tutto schermo» apre il modello a tutta finestra con tutti i comandi (aste, conduttori, maglia, misura, viste); si esce con Esc o con lo stesso pulsante.",
+        "Le viste (N, S, E, O, dall'alto) cambiano subito e il modello occupa tutta la larghezza del riquadro.",
+        "Sotto le fasi del progetto la riga «Adesso» dice qual è il prossimo passo da fare e porta alla pagina giusta.",
+        "Importazione da pianta: la quota scritta accanto a un impianto sul tetto (es. «+47,00») non viene più presa come altezza dell'impianto. Per i progetti già importati, in Edificio 3D c'è «Correggi le altezze». Impianti e lucernari sul tetto stanno in un elenco chiuso, così la pagina resta veloce anche con centinaia di elementi."
+      ]
+    },
+    {
       "id": "2026-12-03-lps-94",
       "data": "2026-12-03",
       "app": "lps",
