@@ -2,6 +2,17 @@
   "nota": "Registro degli aggiornamenti di Progettazione LPS. Una voce per aggiornamento, la più recente per prima (app: lps). Viene mostrato nella barra \"Aggiorna app\", nel riquadro Novità e nella pagina Novità di OBO Hub. Le novità solo grafiche (animazioni, sigle, aspetto) non si mostrano: restano conservate in 'grafica_non_mostrata'.",
   "aggiornamenti": [
     {
+      "id": "2026-12-03-lps-93",
+      "data": "2026-12-03",
+      "app": "lps",
+      "titolo": "Proposta della captazione: regole dal questionario",
+      "voci": [
+        "Nella proposta «mista» le aste sugli spigoli del tetto sono rientrate di 1 m dal bordo (prima 0,5 m).",
+        "Niente calate lungo i lati con facciata vetrata (tipo di parete «vetro» nei Corpi e superfici): resta quella di spigolo e l'app avvisa se la distanza tra le calate supera quella del livello.",
+        "Nuovo campo «Direzione della maglia»: sui tetti piani la maglia si può orientare secondo campate o travi della struttura; vuoto = lato lungo del tetto, come prima."
+      ]
+    },
+    {
       "id": "2026-12-03-lps-92",
       "data": "2026-12-03",
       "app": "lps",

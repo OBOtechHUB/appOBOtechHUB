@@ -115,6 +115,8 @@ export interface ParametriProposta {
   particolari?: readonly ParticolareLib[] | undefined;
   /** contorno reale dell'edificio (modelli 3D con più coperture): le calate vanno solo lungo questo perimetro */
   perimetroCalate?: Punto2[] | undefined;
+  /** direzione della maglia sui tetti piani, in gradi rispetto all'asse X (campate o travi); assente = lato lungo di ogni tetto */
+  orientamentoMaglia?: number | null | undefined;
 }
 
 export interface PropostaCaptazione {
@@ -172,13 +174,14 @@ function bbox(poli: Punto2[]) {
 type Ruolo = "piano" | "falda" | "colmo";
 interface Linea { punti: Punto3[]; ruolo: Ruolo }
 
-export function magliaTettoPiano(c: Corpo, lato: number, dz: number): Punto3[][] {
+/** `orientamento`: direzione della maglia in gradi rispetto all'asse X (campate o travi della struttura); assente = lato lungo del tetto. */
+export function magliaTettoPiano(c: Corpo, lato: number, dz: number, orientamento?: number | null): Punto3[][] {
   const z = (c.quotaBase ?? 0) + c.altezzaGronda + dz;
   const out: Punto3[][] = [];
   // perimetro chiuso
   out.push([...c.impronta, c.impronta[0]!].map(([x, y]) => [x, y, z] as Punto3));
   // orientamento: rettangolo minimo dell'impronta
-  const th = (rettangoloMinimo(c.impronta).angolo * Math.PI) / 180;
+  const th = ((typeof orientamento === "number" && Number.isFinite(orientamento) ? orientamento : rettangoloMinimo(c.impronta).angolo) * Math.PI) / 180;
   for (const ang of [th, th + Math.PI / 2]) {
     const co = Math.cos(ang), si = Math.sin(ang);
     const vs = c.impronta.map(([x, y]) => -x * si + y * co);
@@ -221,7 +224,10 @@ export function captazioneFalde(c: Corpo, lato: number, dz: number): Punto3[][] 
 }
 
 /** Calate: spigoli + intermedie, distanza ≤ dMax lungo il perimetro, esclusi i lati in comune. */
-export function proponiCalate(corpi: Corpo[], dMax: number): { punto: Punto2; zTesta: number }[] {
+/** Lato di facciata vetrata: lì non si scende con una calata (regola dell'ufficio tecnico, questionario del 12/2026). */
+const vetrata = (c: Corpo, lato: number) => /vetr|glass|curtain/i.test((c as Corpo & { pareti?: Record<string, { tipo?: string }> }).pareti?.[String(lato)]?.tipo ?? "");
+
+export function proponiCalate(corpi: Corpo[], dMax: number, avvisi?: string[]): { punto: Punto2; zTesta: number }[] {
   const out: { punto: Punto2; zTesta: number }[] = [];
   const presente = (p: Punto2) => out.some((q) => Math.hypot(q.punto[0] - p[0], q.punto[1] - p[1]) < 0.5);
   corpi.forEach((c, ci) => {
@@ -238,7 +244,11 @@ export function proponiCalate(corpi: Corpo[], dMax: number): { punto: Punto2; zT
       const esterno = puntoInPoligono(fuori1[0], fuori1[1], c.impronta) ? fuori2 : fuori1;
       if (corpi.some((o, oi) => oi !== ci && puntoInPoligono(esterno[0], esterno[1], o.impronta))) continue;
       const m = Math.ceil(L / dMax - 1e-9);
+      // facciata vetrata: niente calate lungo il lato; resta quella di spigolo, se l'altro lato dello spigolo non è vetrato
+      const vetro = vetrata(c, i), vetroPrima = vetrata(c, (i - 1 + n) % n);
+      if (vetro && m > 1) avvisi?.push(`${c.nome}: lato vetrato di ${L.toFixed(1)} m senza calate intermedie (non si scende davanti alle vetrate): tra le calate ai due spigoli la distanza supera i ${dMax} m del livello. Valutare una calata su un montante o all'interno.`);
       for (let k = 0; k < m; k++) {
+        if (vetro && (k > 0 || vetroPrima)) continue;
         const p: Punto2 = [a[0] + ((b[0] - a[0]) * k) / m, a[1] + ((b[1] - a[1]) * k) / m];
         if (!presente(p)) out.push({ punto: p, zTesta: z });
       }
@@ -318,7 +328,7 @@ export function proponiCaptazione(corpi: Corpo[], par: ParametriProposta): Propo
         falde = true;
         // in captazioneFalde la seconda linea è il colmo
         captazioneFalde(c, par.latoMaglia, dz).forEach((punti, i) => linee.push({ punti, ruolo: i === 1 ? "colmo" : "falda" }));
-      } else magliaTettoPiano(c, par.latoMaglia, dz).forEach((punti) => linee.push({ punti, ruolo: "piano" }));
+      } else magliaTettoPiano(c, par.latoMaglia, dz, par.orientamentoMaglia).forEach((punti) => linee.push({ punti, ruolo: "piano" }));
     }
   }
   const supFalda0 = SUPPORTI_FALDA[par.manto ?? "tegole"] ?? SUPPORTI_FALDA["tegole"]!;
@@ -367,7 +377,9 @@ export function proponiCaptazione(corpi: Corpo[], par: ParametriProposta): Propo
   }
 
   // 3. calate
-  const calate = par.perimetroCalate && par.perimetroCalate.length >= 3 ? calateSuPerimetro(corpi, par.perimetroCalate, par.distanzaCalate) : proponiCalate(corpi, par.distanzaCalate);
+  const avvisiCalate: string[] = [];
+  const calate = par.perimetroCalate && par.perimetroCalate.length >= 3 ? calateSuPerimetro(corpi, par.perimetroCalate, par.distanzaCalate) : proponiCalate(corpi, par.distanzaCalate, avvisiCalate);
+  avvisi.push(...avvisiCalate);
   for (const c of calate) {
     conduttori.push({
       tipo: "calata", materiale: cat.conduttore.materiale, sezione: cat.conduttore.diametroMm,

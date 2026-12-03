@@ -1023,6 +1023,9 @@ export function suggerisciAsteCatalogo(
   return { asteAggiunte: aggiunte.map(({ cat: _c, ...a }) => { void _c; return a; }), risultato: ris, avvisi, ignorate: { zone: minori.zone, area: minori.area } };
 }
 
+/** Rientro dal bordo delle aste messe sugli spigoli delle coperture (m): regola dell'ufficio tecnico, questionario del 12/2026. */
+export const RIENTRO_ASTE = 1;
+
 export function suggerisciAste(
   inp: InputSfera,
   altezzaAsta: number,
@@ -1037,7 +1040,7 @@ export function suggerisciAste(
   const avvisi: string[] = [];
   let ris = calcolaSferaRotolante(inp);
 
-  // Giro 0: aste agli spigoli delle coperture (rientrate di 0,5 m), dove gli spigoli sono esposti
+  // Giro 0: aste agli spigoli delle coperture (rientrate di 1 m, come si agganciano di solito alla struttura), dove gli spigoli sono esposti
   if (ris.areaCoperturaEsposta > 0) {
     const g = ris.griglia;
     for (const c of inp.corpi) {
@@ -1046,8 +1049,8 @@ export function suggerisciAste(
       const cy = c.impronta.reduce((t, p) => t + p[1], 0) / n;
       for (const [vx, vy] of c.impronta) {
         const L = Math.hypot(cx - vx, cy - vy) || 1;
-        const x = vx + ((cx - vx) / L) * 0.5;
-        const y = vy + ((cy - vy) / L) * 0.5;
+        const x = vx + ((cx - vx) / L) * Math.min(RIENTRO_ASTE, L / 2);
+        const y = vy + ((cy - vy) / L) * Math.min(RIENTRO_ASTE, L / 2);
         const i = Math.round((vx - g.x0) / g.passo), j = Math.round((vy - g.y0) / g.passo);
         if (ris.esposta[j * g.nx + i]! !== 1) continue;
         if ([...(inp.aste ?? []), ...aggiunte].some((a) => Math.hypot(a.x - x, a.y - y) < 2)) continue;
