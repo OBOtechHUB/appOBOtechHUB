@@ -168,3 +168,20 @@
 .ml-bdg { border-radius: 8px; }
 .ml-mini button { border-radius: 4px; }
 @media (max-width: 1023.98px) { .ml-voce { height: 44px; } .ml-titolo { height: 40px; } }
+
+/* Recenti e Fissati in cima (come nel CRM) e puntina per fissare una voce */
+.ml-speciale > .ml-titolo { font-weight: 400; margin-top: 0; }
+.ml-largo .ml-speciale > .ml-titolo > svg:first-child { display: block; width: 16px; height: 16px; margin: 0; }
+.ml-speciale .ml-freccia { transform: rotate(90deg); }
+.ml-speciale.aperto .ml-freccia { transform: rotate(-90deg); }
+.ml:not(.ml-largo) .ml-speciale.aperto > .ml-titolo { height: 36px; margin: 0; padding: 0 16px; background: transparent; pointer-events: auto; overflow: visible; }
+.ml:not(.ml-largo) .ml-speciale.aperto > .ml-titolo > svg:first-child { display: block; }
+.ml:not(.ml-largo) .ml-speciale > .ml-voci { display: none; }
+.ml-vuoto { padding: 4px 16px 8px 44px; color: var(--ml-tenue); font-size: 12px; line-height: 16px; white-space: normal; }
+.ml-pin { flex: none; display: none; align-items: center; justify-content: center; width: 24px; height: 24px; margin-right: -8px; border-radius: 4px; color: var(--ml-tenue); cursor: pointer; }
+.ml-pin svg { width: 14px; height: 14px; stroke: currentColor; fill: none; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.ml-pin:hover { background: var(--ml-bordo); color: var(--ml-testo); }
+.ml-pin.ml-pin-si { color: var(--ml-acc); }
+.ml-pin.ml-pin-si svg { fill: currentColor; }
+.ml-largo .ml-voce:hover .ml-pin, .ml-largo .ml-voce:focus-within .ml-pin, .ml-largo .ml-rapida .ml-pin.ml-pin-si { display: inline-flex; }
+@media (hover: none) { .ml-largo .ml-voce .ml-pin { display: inline-flex; } }

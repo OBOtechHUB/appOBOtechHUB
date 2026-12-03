@@ -644,3 +644,7 @@ main table th { color: #616161; font-weight: 600; }
 @media (max-width: 640px) { .crm-cerca-barra { background: transparent; border-color: transparent; } .crm-cerca-barra svg { color: #fff; } }
 .crm-collega { color: #115ea3; }
 .dark .crm-collega { color: #62abf5; }
+
+/* ===== Stesse proporzioni del CRM sul computer: il CRM in ufficio si usa all'80 % (barra 38 px, testo 11 px).
+   Solo con mouse e schermo largo; iPad e iPhone restano al 100 %. Le mappe tornano a scala 1 (Leaflet non regge lo zoom). */
+@media (min-width: 1024px) and (hover: hover) and (pointer: fine) { html { zoom: .8; } .leaflet-container { zoom: 1.25; } }

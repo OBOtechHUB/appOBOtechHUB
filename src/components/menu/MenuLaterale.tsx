@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ComponentType, type MouseEvent as EventoMouse, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
-import { ChevronRight, LayoutGrid, Menu, X } from "lucide-react";
+import { ChevronRight, Clock, LayoutGrid, Menu, Pin, X } from "lucide-react";
 import "./menu-laterale.css";
 
 /**
@@ -32,7 +32,13 @@ export interface VoceMenu {
 }
 export interface GruppoMenu { id: string; titolo: string; icona: IconaMenu; voci: VoceMenu[] }
 
+import { risorsa } from "@/lib/base";
+
 const MQ_LARGO = "(min-width: 1024px)";
+interface Rapida { e: string; h: string; a?: string | undefined; i?: string | undefined }
+function leggiRapide(k: string): Rapida[] {
+  try { const l = JSON.parse(localStorage.getItem(k) ?? "[]") as unknown; return Array.isArray(l) ? (l as Rapida[]).filter((x) => x && typeof x.e === "string" && typeof x.h === "string") : []; } catch { return []; }
+}
 function leggi(k: string): string | null { try { return localStorage.getItem(k); } catch { return null; } }
 function scrivi(k: string, v: string) { try { localStorage.setItem(k, v); } catch { /* niente */ } }
 function useMedia(q: string): boolean {
@@ -82,10 +88,29 @@ export function MenuLaterale({ app, gruppi, piede = [], piedeExtra, percorso, ap
   function cambiaGruppo(id: string, si: boolean) {
     setStatoGruppi((s) => { const n = { ...s, [id]: si }; scrivi(chiaveGruppi, JSON.stringify(n)); return n; });
   }
+  const nomeApp = app === "admin" ? "Amministrazione" : "Progettazione LPS";
+  // Recenti e Fissati, come nel CRM: stessi elenchi di tutte le app di OBO Hub (localStorage obo-menu-recenti / obo-menu-fissati)
+  const [rapide, setRapide] = useState<{ recenti: Rapida[]; fissati: Rapida[] }>(() => ({ recenti: leggiRapide("obo-menu-recenti"), fissati: leggiRapide("obo-menu-fissati") }));
+  useEffect(() => {
+    const s = (e: StorageEvent) => { if (e.key === "obo-menu-recenti" || e.key === "obo-menu-fissati") setRapide({ recenti: leggiRapide("obo-menu-recenti"), fissati: leggiRapide("obo-menu-fissati") }); };
+    window.addEventListener("storage", s); return () => window.removeEventListener("storage", s);
+  }, []);
+  const indirizzo = (v: VoceMenu): string => { try { return v.to ? new URL(risorsa(v.to.replace(/^\//, "")), location.href).href : v.href && !v.href.startsWith("#") ? new URL(v.href, location.href).href : ""; } catch { return ""; } };
+  const eFissata = (h: string) => rapide.fissati.some((x) => x.h === h);
+  function ricorda(v: VoceMenu) {
+    const h = indirizzo(v); if (!h || /privacy|termini/.test(h)) return;
+    setRapide((r) => { const recenti = [{ e: v.etichetta, h, a: nomeApp }, ...r.recenti.filter((x) => x.h !== h)].slice(0, 8); scrivi("obo-menu-recenti", JSON.stringify(recenti)); return { ...r, recenti }; });
+  }
+  function fissa(x: Rapida) {
+    setRapide((r) => { const senza = r.fissati.filter((y) => y.h !== x.h), fissati = (senza.length === r.fissati.length ? [...senza, x] : senza).slice(0, 20); scrivi("obo-menu-fissati", JSON.stringify(fissati)); return { ...r, fissati }; });
+  }
+  const puntina = (x: Rapida) => <span className={`ml-pin${eFissata(x.h) ? " ml-pin-si" : ""}`} role="button" tabIndex={-1} title={eFissata(x.h) ? "Togli dai fissati" : "Fissa nel menu"} aria-label={`${eFissata(x.h) ? "Togli dai fissati" : "Fissa nel menu"}: ${x.e}`}
+    onClick={(e) => { e.preventDefault(); e.stopPropagation(); fissa(x); }}><Pin aria-hidden /></span>;
   function cambiaFisso() { setFisso((f) => { scrivi("obo-menu-fisso", f ? "0" : "1"); return !f; }); }
   function clicVoce(v: VoceMenu, e: EventoMouse) {
     if (v.disabilitata) { e.preventDefault(); return; }
     v.azione?.();
+    ricorda(v);
     if (!v.resta) onChiudi();
   }
 
@@ -94,7 +119,18 @@ export function MenuLaterale({ app, gruppi, piede = [], piedeExtra, percorso, ap
     <span className="ml-nome">{v.etichetta}</span>
     {v.dettaglio ? <span className="ml-dett">{v.dettaglio}</span> : null}
     {v.badge ? <span className="ml-bdg">{v.badge}</span> : null}
+    {indirizzo(v) ? puntina({ e: v.etichetta, h: indirizzo(v), a: nomeApp }) : null}
   </>;
+  const gruppoRapido = (id: "recenti" | "fissati", titolo: string, Icona: IconaMenu, vuoto: string) => {
+    const ap = statoGruppi[id] ?? false, l = rapide[id];
+    return <div className={`ml-gruppo ml-speciale${ap ? " aperto" : ""}`} data-gruppo={id}>
+      <button type="button" className="ml-titolo" aria-expanded={ap} title={titolo} onClick={() => cambiaGruppo(id, !ap)}><Icona aria-hidden strokeWidth={1.5} /><span className="ml-nome">{titolo}</span><ChevronRight className="ml-freccia" aria-hidden /></button>
+      <div className="ml-voci" inert={!ap}><ul className="ml-dentro">
+        {l.length ? l.map((x) => <li key={x.h} className="ml-li"><a className="ml-voce ml-rapida" href={x.h} title={`${x.e}${x.a ? ` · ${x.a}` : ""}`} onClick={onChiudi}><Icona aria-hidden strokeWidth={1.5} /><span className="ml-nome">{x.e}</span>{puntina(x)}</a></li>)
+          : <li className="ml-li ml-vuoto">{vuoto}</li>}
+      </ul></div>
+    </div>;
+  };
   const voce = (v: VoceMenu) => {
     const att = eAttiva(v);
     const comune = { className: "ml-voce", title: v.titolo ?? v.etichetta, "aria-current": att ? ("page" as const) : undefined, onClick: (e: EventoMouse) => clicVoce(v, e) };
@@ -114,6 +150,8 @@ export function MenuLaterale({ app, gruppi, piede = [], piedeExtra, percorso, ap
           <button type="button" className="ml-tasto ml-chiudi" aria-label="Chiudi il menu" onClick={onChiudi}><X aria-hidden /></button>
         </div>
         <div className="ml-corpo">
+          {gruppoRapido("recenti", "Recenti", Clock, "Le pagine aperte dal menu compaiono qui.")}
+          {gruppoRapido("fissati", "Fissati", Pin, "Passa su una voce e tocca la puntina per fissarla qui.")}
           {visibili.map((g, i) => {
             const ap = eAperto(g, i);
             return (

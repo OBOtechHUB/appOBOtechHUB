@@ -1,4 +1,5 @@
-import { useEffect, useState, type ComponentType } from "react";
+import { useCallback, useEffect, useRef, useState, type ComponentType, type ReactNode } from "react";
+import { risorsa } from "@/lib/base";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import {
@@ -38,12 +39,49 @@ function Griglia() {
     <svg viewBox="0 0 24 24" className="size-5" fill="currentColor" aria-hidden>{[5, 12, 19].flatMap((y) => [5, 12, 19].map((x) => <circle key={`${x}-${y}`} cx={x} cy={y} r={1.7} />))}</svg>
   </a>;
 }
-/** Iniziali dell'utente nel cerchio a destra della barra. */
-function Iniziali({ nome, to }: { nome: string; to?: string | undefined }) {
-  const p = nome.split(/[\s.]+/).filter(Boolean);
-  const sigla = ((p[0]?.charAt(0) ?? "") + (p.length > 1 ? p[p.length - 1]!.charAt(0) : "")).toUpperCase() || "?";
-  const cls = "ml-1 flex size-8 shrink-0 items-center justify-center !rounded-full border border-white text-xs text-white sm:ml-2";
-  return to ? <Link to={to as "/"} title={nome} aria-label={`Profilo: ${nome}`} className={cls}>{sigla}</Link> : <span title={nome} className={cls}>{sigla}</span>;
+/** Pannelli della barra, uguali in tutte le app di OBO Hub: li disegna /pannelli-crm.js del sito (comune/pannelli-crm.js del repo hub). */
+type TipoPannello = "assistente" | "nuovo" | "notifiche" | "impostazioni" | "aiuto" | "account";
+interface Pannelli { apri: (t: TipoPannello, el?: Element | null) => void; configura: (o: Record<string, unknown>) => void; nonLette: (cb: (n: number) => void) => void; utente: () => { nome: string; email: string; sigla: string } }
+const pannelli = (): Pannelli | undefined => (window as unknown as { oboPannelli?: Pannelli }).oboPannelli;
+/** «LO VETERE Marco» → «Lo Vetere, Marco» e sigla «LV», come nel CRM. */
+function cognomeNome(nome: string): { nome: string; sigla: string } {
+  const w = nome.split(/\s+/).filter(Boolean), cog: string[] = [], nom: string[] = [];
+  for (const x of w) (x.length > 1 && x === x.toUpperCase() && x !== x.toLowerCase() ? cog : nom).push(x);
+  const cap = (x: string) => x.toLowerCase().replace(/(^|['’-])([^'’-])/g, (_m, a: string, b: string) => a + b.toUpperCase());
+  const testo = cog.length && nom.length ? `${cog.map(cap).join(" ")}, ${nom.join(" ")}` : nome;
+  const p = testo.replace(/,/g, " ").split(/\s+/).filter(Boolean);
+  return { nome: testo, sigla: ((p[0]?.charAt(0) ?? "") + (p[1]?.charAt(0) ?? "")).toUpperCase() || "?" };
+}
+const DISEGNI: Record<Exclude<TipoPannello, "account">, ReactNode> = {
+  assistente: <path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.4.3.6.8.6 1.2h6c0-.4.2-.9.6-1.2A6 6 0 0 0 12 3z" />,
+  nuovo: <path d="M12 5v14M5 12h14" />,
+  notifiche: <path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20a2 2 0 0 0 4 0" />,
+  impostazioni: <><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" /><circle cx="12" cy="12" r="3" /></>,
+  aiuto: <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3M12 17h.01" />,
+};
+const NOMI_ICONE: Record<Exclude<TipoPannello, "account">, string> = { assistente: "Assistente: novità da leggere, pagine fissate e recenti", nuovo: "Nuovo: crea un progetto, un calcolo o un'attività", notifiche: "Notifiche", impostazioni: "Impostazioni: aspetto, testo, lingua e informazioni", aiuto: "Aiuto: istruzioni e guide" };
+/** Le sei icone a destra, come nel CRM: Assistente, Nuovo, Notifiche, Impostazioni, Aiuto e il cerchio con le iniziali. */
+function SeiIcone({ nome, email, esci, riserva }: { nome: string; email: string; esci: () => void; riserva: Record<TipoPannello, () => void> }) {
+  const chi = cognomeNome(nome);
+  const [daLeggere, setDaLeggere] = useState(0);
+  useEffect(() => {
+    const aggiorna = () => { const p = pannelli(); if (!p) return; p.configura({ nome: chi.nome, email, esci, profilo: risorsa("profilo") }); p.nonLette(setDaLeggere); };
+    aggiorna();
+    document.addEventListener("obo-pannelli-pronti", aggiorna); document.addEventListener("obo-notifiche", aggiorna);
+    return () => { document.removeEventListener("obo-pannelli-pronti", aggiorna); document.removeEventListener("obo-notifiche", aggiorna); };
+  }, [chi.nome, email, esci]);
+  const apri = (t: TipoPannello, el: Element) => { const p = pannelli(); if (p) p.apri(t, el); else riserva[t](); };
+  const cls = "relative flex h-12 w-[38px] shrink-0 items-center justify-center text-white hover:bg-primary sm:w-12";
+  return <>
+    {(Object.keys(DISEGNI) as Exclude<TipoPannello, "account">[]).map((t) => <button key={t} type="button" title={NOMI_ICONE[t]} aria-label={NOMI_ICONE[t].split(":")[0]} aria-haspopup="dialog"
+      className={`${cls} ${t === "notifiche" || t === "impostazioni" ? "" : "hidden sm:flex"}`} onClick={(e) => apri(t, e.currentTarget)}>
+      <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth={1.4} strokeLinecap="round" strokeLinejoin="round" aria-hidden>{DISEGNI[t]}</svg>
+      {t === "notifiche" && daLeggere > 0 && <span className="absolute right-[13px] top-3 size-2 !rounded-full border border-[#7694a4] bg-primary" />}
+    </button>)}
+    <button type="button" title={`Account di ${chi.nome}`} aria-label={`Account di ${chi.nome}`} aria-haspopup="dialog" className={cls} onClick={(e) => apri("account", e.currentTarget)}>
+      <span className="flex size-8 items-center justify-center !rounded-full border-[1.5px] border-white text-[13px]">{chi.sigla}</span>
+    </button>
+  </>;
 }
 
 /** Barra superiore bianca (Saetta, nome, stato del progetto · icone con etichetta) con filo di avanzamento e menu laterale a sezioni. */
@@ -183,6 +221,12 @@ export function AppHeader() {
     </div>
   );
   const chiudiMenu = () => setAperto(false);
+  const emailUtente = accesso.email || accesso.profilo?.email || user?.email || "";
+  const esciRif = useRef(esci); esciRif.current = esci;
+  const esciSubito = useCallback(() => { void esciRif.current(); }, []);
+  // senza i pannelli comuni (in sviluppo, fuori dal sito) le icone portano alle pagine dell'app
+  const riserva: Record<TipoPannello, () => void> = { assistente: () => void navigate({ to: "/assistente" }), nuovo: () => void navigate({ to: "/progetti" }), notifiche: () => { window.location.href = `${URL_HUB}novita.html?app=lps`; },
+    impostazioni: cambiaTema, aiuto: () => void navigate({ to: "/guida" }), account: () => void navigate({ to: "/profilo" }) };
   const nomeUtente = abilitato ? formattaNome(accesso.profilo?.nome && !/^amministratore$/i.test(accesso.profilo.nome) ? accesso.profilo.nome : "", accesso.email || accesso.profilo?.email || user?.email) || (visitatore ? accesso.profilo?.nome ?? "Visitatore" : "") : "";
 
   // Amministrazione: è di tutto OBO Hub (accessi di tutte le app), quindi ha la sua barra senza le voci di Progettazione LPS
@@ -208,9 +252,7 @@ export function AppHeader() {
           <a href={URL_HUB} title="OBO Hub: tutte le app" className="hidden shrink-0 whitespace-nowrap pr-3 text-base font-semibold text-white sm:block">OBO Hub</a>
           <span className="min-w-0 truncate whitespace-nowrap text-[15px] font-semibold text-white sm:border-l sm:border-white/55 sm:pl-3 sm:text-sm sm:font-normal">Amministrazione</span>
           <nav aria-label="Accessi rapidi" className="ml-auto flex items-center">
-            <IconaBarra etichetta="Tema" icona={IT} onClick={cambiaTema} titolo={`Aspetto: ${NOMI_TEMA[tema]}`} />
-            {abilitato && <IconaBarra etichetta="Esci" icona={LogOut} onClick={() => void esci()} titolo="Esci da tutte le app di OBO Hub" />}
-            {nomeUtente && <Iniziali nome={nomeUtente} />}
+            {abilitato && nomeUtente ? <SeiIcone nome={nomeUtente} email={emailUtente} esci={esciSubito} riserva={riserva} /> : <IconaBarra etichetta="Tema" icona={IT} onClick={cambiaTema} titolo={`Aspetto: ${NOMI_TEMA[tema]}`} />}
             <span className="flex lg:hidden"><IconaBarra etichetta={aperto ? "Chiudi" : "Menu"} icona={aperto ? X : Menu} onClick={() => setAperto((v) => !v)} espanso={aperto} /></span>
           </nav>
         </div>
@@ -232,12 +274,7 @@ export function AppHeader() {
           </button>
           <nav aria-label="Accessi rapidi" className="flex shrink-0 items-center">
             {abilitato ? <>
-              {visibile("/assistente") && <IconaBarra to="/assistente" etichetta="Assistente" icona={Compass} badge={mancanti.length || undefined} titolo={prossimo ? `Assistente · prossimo passo: ${prossimo.titolo}` : "Assistente · progetto completo"} nascondiMobile />}
-              {visibile("/progetti") && !visitatore && <IconaBarra to="/progetti" etichetta="Progetti" icona={ClipboardList} />}
-              {!visitatore && <IconaBarra to="/sopralluogo" etichetta="Sopralluogo" icona={Camera} titolo="Sopralluogo: foto di particolari e impianti esistenti" />}
-              <IconaBarra etichetta="Tema" icona={IT} onClick={cambiaTema} titolo={`Aspetto: ${NOMI_TEMA[tema]}`} nascondiMobile />
-              <IconaBarra to="/guida" etichetta="Guida" icona={Info} nascondiMobile />
-              {nomeUtente && <Iniziali nome={nomeUtente} to={visitatore ? undefined : "/profilo"} />}
+              {nomeUtente ? <SeiIcone nome={nomeUtente} email={emailUtente} esci={esciSubito} riserva={riserva} /> : <IconaBarra etichetta="Tema" icona={IT} onClick={cambiaTema} titolo={`Aspetto: ${NOMI_TEMA[tema]}`} />}
             </> : accesso.stato === "anonimo" && <IconaBarra to="/auth" etichetta="Accedi" icona={LogIn} />}
             <span className="flex lg:hidden"><IconaBarra etichetta={aperto ? "Chiudi" : "Menu"} icona={aperto ? X : Menu} onClick={() => setAperto((v) => !v)} espanso={aperto} /></span>
           </nav>
