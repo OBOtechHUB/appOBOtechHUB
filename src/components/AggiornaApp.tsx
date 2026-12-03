@@ -77,17 +77,18 @@ export function AggiornaApp() {
   }, []);
 
   return <>
-    {nuova && <div role="status" className="relative z-[60] bg-primary px-4 py-2 text-sm font-semibold text-white" style={{ paddingTop: "max(0.5rem, env(safe-area-inset-top))" }}>
+    {nuova && <div role="status" className="relative z-[60] bg-[#242424] px-4 py-2 text-sm font-semibold text-white" style={{ paddingTop: "max(0.5rem, env(safe-area-inset-top))" }}>
       <div className="flex flex-wrap items-center justify-center gap-3">
         <span>È disponibile una nuova versione dell'app.</span>
         {vociNuova.length > 0 && <button type="button" onClick={() => setAperto(!aperto)} className="rounded-full border border-white/80 px-3 py-1 hover:bg-white/10">Cosa cambia</button>}
-        <button type="button" onClick={() => void aggiorna()} className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-primary hover:bg-white/90">
+        <button type="button" onClick={() => void aggiorna()} className="inline-flex items-center gap-1.5 rounded-full bg-primary px-3 py-1 text-white hover:bg-primary/90">
           <RefreshCw className="size-4" />Aggiorna app
         </button>
       </div>
       {aperto && <div className="mx-auto mt-2 max-w-3xl"><Elenco voci={vociNuova} /></div>}
     </div>}
-    {!nuova && daVedere.length > 0 && <div role="dialog" aria-label="Novità" className="fixed bottom-4 left-4 right-4 z-[70] ml-auto max-h-[70vh] max-w-md overflow-auto rounded-xl border border-primary bg-card p-4 text-sm text-foreground shadow-2xl">
+    {/* riquadro «Novità dell'app» tolto su richiesta di Marco (03/12/2026): le novità stanno nella campanella */}
+    {false && !nuova && daVedere.length > 0 && <div role="dialog" aria-label="Novità" className="fixed bottom-4 left-4 right-4 z-[70] ml-auto max-h-[70vh] max-w-md overflow-auto rounded-xl border border-primary bg-card p-4 text-sm text-foreground shadow-2xl">
       <p className="mb-2 flex items-center gap-2 text-base font-bold text-primary"><Sparkles className="size-5" />Novità dell'app</p>
       <Elenco voci={daVedere} />
       <div className="mt-3 flex justify-end gap-2">
