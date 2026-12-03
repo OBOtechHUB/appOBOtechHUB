@@ -6,7 +6,7 @@ import {locale} from "@/calcoli/edificio/geometria";
 import {unitaDaInsunits,type Unita} from "@/calcoli/importazione/scala";
 import {letturaDaPolilinee,type LetturaCad} from "@/lib/letturaCad";
 import type {PoliCad,TestoCad} from "@/calcoli/importazione/analisiPianta";
-import {spostaEntita,trattiDaEntita,type EntitaCad} from "@/calcoli/importazione/contorni";
+import {spostaEntita,testiDaEntita,trattiDaEntita,type EntitaCad} from "@/calcoli/importazione/contorni";
 /** DXF: polilinee (chiuse = impronte), testi (altezze e nomi) e unità dichiarata; `scala` moltiplica le coordinate dei corpi. */
 /** Tutte le linee e i testi dello spazio modello di un DXF, con l'unità dichiarata (per la pianta e per i prospetti). */
 export async function trattiDXF(file:File):Promise<{tratti:PoliCad[];testi:TestoCad[];unita:Unita|null}>{const {default:DxfParser}=await import("dxf-parser");const data=new DxfParser().parseSync(await file.text());if(!data)throw new Error("DXF non leggibile.");
@@ -15,7 +15,8 @@ export async function trattiDXF(file:File):Promise<{tratti:PoliCad[];testi:Testo
   const blocchi:Record<string,EntitaCad[]>={};for(const [k,b] of Object.entries((data as unknown as {blocks?:Record<string,{entities?:EntitaCad[];position?:{x:number;y:number}}>}).blocks??{})){const bp=b.position;blocchi[k]=(b.entities??[]).map((e)=>bp&&(bp.x||bp.y)?spostaEntita(e,-bp.x,-bp.y):e);}
   const poli:PoliCad[]=trattiDaEntita(ent as unknown as EntitaCad[],blocchi,{rotazioneInGradi:true});
   if(!poli.length)throw new Error("Nel DXF non ci sono linee o polilinee nello spazio modello: forse il disegno è solo nello spazio carta o è un'immagine. Prova a esportarlo di nuovo, oppure importa il PDF della pianta.");
-  const testi:TestoCad[]=ent.filter((e)=>(e.type==="TEXT"||e.type==="MTEXT")&&typeof e.text==="string").flatMap((e)=>{const p=e.startPoint??e.position;return p?[{layer:e.layer||"0",x:p.x,y:p.y,testo:e.text??""}]:[];});
+  // anche i testi dentro i blocchi (nomi e quote dei livelli nei prospetti esportati da Revit)
+  const testi:TestoCad[]=testiDaEntita(ent as unknown as EntitaCad[],blocchi,{rotazioneInGradi:true});
   return {tratti:poli,testi,unita:unitaDaInsunits((data as unknown as {header?:Record<string,unknown>}).header?.["$INSUNITS"])};}
 export async function leggiDXF(file:File,scala:number):Promise<LetturaCad>{
   const {tratti,testi,unita}=await trattiDXF(file);

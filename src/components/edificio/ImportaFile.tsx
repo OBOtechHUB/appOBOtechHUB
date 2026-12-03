@@ -17,6 +17,7 @@ import { SOGLIA_DWG_PESANTE, dwgLeggeroAutomatico } from "@/lib/conversioneDwg";
 import { LAYER_CONTORNO, type LetturaCad } from "@/lib/letturaCad";
 import { campioneTratti, type Vista } from "@/calcoli/importazione/viste";
 import { areaPoligono } from "@/calcoli/importazione/analisiPianta";
+import { altezzeDaProspetti, trovaProspetti, type AltezzeProspetti } from "@/calcoli/importazione/altezzeProspetti";
 import { analizzaPianta, corpiDaPianta, sembraProspetto, type Ruolo } from "@/calcoli/importazione/analisiPianta";
 
 type Tipo = "dxf" | "3d" | "pdf" | "img";
@@ -150,6 +151,12 @@ export function ImportaFile({ onImporta, paginaIntera = false, daAprire }: { onI
   const elementiScelti = elementi.map((e) => { const c = scelte[e.id]; const h = c?.altezza !== undefined ? num(c.altezza) : NaN; return { ...e, ruolo: c?.ruolo ?? e.ruolo, altezza: Number.isFinite(h) && h > 0 ? h : e.altezza }; });
   const contaRuolo = (r: Ruolo) => elementiScelti.filter((e) => e.ruolo === r).length;
   // prospetto o sezione scambiati per una pianta (nome del file o contenuto)
+  // ---------- altezze dai prospetti che stanno nello stesso file (file con più disegni): proposta dei corpi a quote diverse
+  const [conAltezze, setConAltezze] = useState(true);
+  const prospettiFile = useMemo(() => { try { return tipo === "dxf" && intero && vistaScelta !== null && fattore ? trovaProspetti(intero.tratti, intero.testi, intero.viste, vistaScelta, fattore) : []; } catch { return []; } }, [tipo, intero, vistaScelta, fattore]);
+  const principale = useMemo(() => [...elementiScelti].filter((e) => e.ruolo === "corpo").sort((a, b) => b.area - a.area)[0] ?? null, [elementiScelti]);
+  const altezze = useMemo<AltezzeProspetti | null>(() => { try { return prospettiFile.length && principale && fattore ? altezzeDaProspetti(principale.punti, prospettiFile, fattore) : null; } catch { return null; } }, [prospettiFile, principale?.id, principale?.punti, fattore]); // eslint-disable-line react-hooks/exhaustive-deps
+  const usaAltezze = !!altezze && altezze.corpi.length > 0 && conAltezze;
   const avvisoProspetto = tipo === "dxf" && dxf && layersSel.length ? sembraProspetto(files[0]?.name ?? "", elementiScelti, dimFinali) : null;
 
   async function cambiaAsse(z: boolean) {
@@ -171,8 +178,18 @@ export function ImportaFile({ onImporta, paginaIntera = false, daAprire }: { onI
     if (!fattore) return;
     if (tipo === "dxf" && dxf) {
       const h = num(altezzaDxf), hi = num(hImpianti), hl = num(hLucernari);
-      const senzaAltezza = elementiScelti.filter((e) => e.ruolo === "corpo" && !e.altezza).length;
-      const corpi = corpiDaPianta(elementiScelti, fattore, { corpo: h > 0 ? h : 0, impianto: hi > 0 ? hi : 1.5, lucernario: hl > 0 ? hl : 0.6 }).map((c) => corpoSchema.parse({ id: crypto.randomUUID(), ...c }));
+      const senzaAltezza = usaAltezze ? 0 : elementiScelti.filter((e) => e.ruolo === "corpo" && !e.altezza).length;
+      // con le altezze dai prospetti: il corpo principale prende la quota più bassa, le parti più alte diventano corpi in più
+      // e gli impianti sul tetto appoggiano alla quota del punto in cui stanno
+      const A = usaAltezze && altezze && principale ? altezze : null;
+      const elementiImporta = A && principale ? elementiScelti.map((e) => (e.id === principale.id && !(num(scelte[e.id]?.altezza ?? "") > 0) ? { ...e, altezza: A.corpi[0]!.altezza } : e)) : elementiScelti;
+      const daPianta = corpiDaPianta(elementiImporta, fattore, { corpo: h > 0 ? h : 0, impianto: hi > 0 ? hi : 1.5, lucernario: hl > 0 ? hl : 0.6 }).map((c) => {
+        if (!A || !(c.quotaBase > 0)) return c;
+        const q = A.quotaIn(c.impronta.reduce((s, p) => s + p[0], 0) / c.impronta.length / fattore, c.impronta.reduce((s, p) => s + p[1], 0) / c.impronta.length / fattore);
+        return q !== null && q > 0 ? { ...c, quotaBase: q } : c;
+      });
+      const alti = A ? A.corpi.slice(1).map((c, i) => ({ nome: `Corpo alto ${i + 1} (dai prospetti)`, impronta: c.impronta.map((p) => [p[0] * fattore, p[1] * fattore] as [number, number]), quotaBase: 0, altezzaGronda: c.altezza, tipoTetto: "piano" as const, altezzaColmo: c.altezza })) : [];
+      const corpi = [...daPianta, ...alti].map((c) => corpoSchema.parse({ id: crypto.randomUUID(), ...c }));
       if (!corpi.length) { setErrore(elementi.length ? "Niente da importare: tutti i contorni sono su «Non importare». Sono troppo piccoli per essere edifici (probabile prospetto o sezione). Se uno è davvero un corpo, sceglilo nella tabella." : "Nei layer scelti non ci sono polilinee chiuse da importare: scegli i layer con il contorno delle coperture."); return; }
       const parti = ([["corpo", "corpo", "corpi"], ["impianto", "impianto sul tetto", "impianti sul tetto"], ["lucernario", "lucernario", "lucernari"]] as const).map(([r, uno, piu]) => [contaRuolo(r), uno, piu] as const).filter(([n]) => n > 0).map(([n, uno, piu]) => `${n} ${n === 1 ? uno : piu}`);
       onImporta({ corpi }); setFatto(`Importati ${parti.join(", ")} dai layer ${layersSel.join(", ")}${senzaAltezza && !(h > 0) ? `: l'altezza di ${senzaAltezza === 1 ? "un corpo" : `${senzaAltezza} corpi`} si imposta in Edificio 3D` : ". Le altezze si possono correggere in Edificio 3D"}.`); setAltezzaDxf(""); azzera();
@@ -274,6 +291,7 @@ export function ImportaFile({ onImporta, paginaIntera = false, daAprire }: { onI
               </label>}
             </fieldset>
           )}
+          {tipo === "dxf" && altezze && <RiquadroAltezze a={altezze} attive={conAltezze} onAttive={setConAltezze} fattore={fattore ?? 1} />}
           {tipo === "dxf" && (
             <div className="mt-3 grid max-w-xl gap-3 sm:grid-cols-3">
               <Campo etichetta="Altezza di gronda predefinita (m)"><input className={inputCls} inputMode="decimal" placeholder="es. 9 (il DXF è solo in pianta)" value={altezzaDxf} onChange={(e) => setAltezzaDxf(e.target.value)} /></Campo>
@@ -538,3 +556,35 @@ function ScegliVista({ lettura, scelta, conScelta, occupato, onScegli }: { lettu
     {!occupato && conScelta && <p role="status" className="mt-3 border-l-4 border-accent pl-3 text-sm">Uso {scelta === null ? "tutto il file" : `il disegno ${scelta + 1}`}: continua qui sotto con «1. Verifica la scala».</p>}
   </section>;
 }
+
+/** Altezze ricavate dai prospetti dello stesso file: prospetti abbinati ai lati, quote trovate e pianta colorata per quota. */
+function RiquadroAltezze({ a, attive, onAttive, fattore }: { a: AltezzeProspetti; attive: boolean; onAttive: (v: boolean) => void; fattore: number }) {
+  const usati = a.abbinamenti.filter((x) => x.usato);
+  const base = a.corpi[0]?.impronta ?? [];
+  const xs = base.map((p) => p[0]), ys = base.map((p) => p[1]);
+  const x0 = minimo(xs), x1 = massimo(xs), y0 = minimo(ys), y1 = massimo(ys), w = x1 - x0 || 1, h = y1 - y0 || 1, m = Math.max(w, h) * 0.04;
+  const TINTE = ["#E4EBED", "#C5D9DE", "#9FB9C4", "#7694A4", "#41525D", "#F39B00"];
+  const tinta = (i: number) => TINTE[Math.min(TINTE.length - 1, i === a.corpi.length - 1 && a.corpi.length > 1 ? TINTE.length - 1 : i)]!;
+  return <div className="mt-3 rounded-md border border-primary p-3">
+    <label className="flex items-start gap-2 text-sm">
+      <input type="checkbox" className="mt-1" checked={attive} disabled={!a.corpi.length} onChange={(e) => onAttive(e.target.checked)} />
+      <span><b>Altezze dai prospetti di questo file</b>{a.corpi.length ? <> – ho abbinato {usati.length === 1 ? "un prospetto" : `${usati.length} prospetti`} ai lati della pianta e ricavato {a.corpi.length === 1 ? "una quota" : `${a.corpi.length} quote`}: da {a.corpi[0]!.altezza.toLocaleString("it-IT")} a {a.corpi[a.corpi.length - 1]!.altezza.toLocaleString("it-IT")} m. Con la spunta i corpi si importano già con queste altezze.</> : " – non sono riuscito ad abbinarli alla pianta."}</span>
+    </label>
+    <div className="mt-2 grid gap-3 lg:grid-cols-2">
+      <table className="w-full text-sm"><thead><tr className="border-b text-left"><th className="p-1">Prospetto</th><th className="p-1">Visto da</th><th className="p-1">Larghezza: prospetto / pianta</th><th className="p-1">Sommità</th></tr></thead>
+        <tbody>{a.abbinamenti.map((x) => <tr key={x.vista} className={`border-b ${x.usato ? "" : "text-muted-foreground"}`}>
+          <td className="p-1">Disegno {x.vista + 1}{x.etichetta ? ` · ${x.etichetta}` : ""}</td><td className="p-1">{x.lato}</td>
+          <td className="p-1">{x.usato ? `${x.larghezzaProspetto.toLocaleString("it-IT")} / ${x.larghezzaPianta.toLocaleString("it-IT")} m` : "–"}</td><td className="p-1">{x.sommita.toLocaleString("it-IT")} m{x.nota ? <span className="block text-xs text-muted-foreground">{x.nota}</span> : null}</td>
+        </tr>)}</tbody></table>
+      {a.corpi.length > 0 && <div>
+        <svg viewBox={`${x0 - m} ${-(y1 + m)} ${w + 2 * m} ${h + 2 * m}`} className="max-h-64 w-full rounded-md border bg-white" role="img" aria-label="Pianta colorata per quota">
+          {a.corpi.map((c, i) => <polygon key={i} points={c.impronta.map((p) => `${p[0]},${-p[1]}`).join(" ")} fill={tinta(i)} stroke="#282A31" strokeWidth={Math.max(w, h) / 500} />)}
+        </svg>
+        <p className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs">{a.corpi.map((c, i) => <span key={i} className="inline-flex items-center gap-1"><i className="inline-block size-3 border border-[#282A31]" style={{ background: tinta(i) }} />{c.altezza.toLocaleString("it-IT")} m · {(i === 0 ? c.area : c.area).toLocaleString("it-IT", { maximumFractionDigits: 0 })} m²{i === 0 ? " (tutta l'impronta)" : ""}</span>)}</p>
+      </div>}
+    </div>
+    {a.avvisi.map((t) => <p key={t} className="mt-2 border-l-4 border-amber-500 pl-3 text-xs">{t}</p>)}
+    <p className="sr-only">Fattore di scala {fattore}</p>
+  </div>;
+}
+

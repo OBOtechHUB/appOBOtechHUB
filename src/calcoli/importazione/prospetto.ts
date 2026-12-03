@@ -26,6 +26,8 @@ export interface AnalisiProspetto {
   /** da dove viene lo zero: dai numeri scritti, dal livello chiamato 0, oppure dalla y = 0 del disegno */
   zero: "numeri" | "livello" | "disegno";
   avvisi: string[];
+  /** x del disegno (unità del file) a cui corrisponde lo 0 del profilo */
+  xSinistra: number;
 }
 
 /** layer di sole annotazioni: non fanno parte della sagoma dell'edificio */
@@ -51,7 +53,7 @@ const mediana = (a: number[]) => { const s = [...a].sort((x, y) => x - y); retur
  * @param testi   testi del disegno
  * @param fattore metri per unità del disegno (mm → 0,001)
  */
-export function analizzaProspetto(tratti: PoliCad[], testi: TestoCad[], fattore: number): AnalisiProspetto {
+export function analizzaProspetto(tratti: PoliCad[], testi: TestoCad[], fattore: number, opz: { /** altri layer da non contare nella sagoma (es. captazione già disegnata, appunti) */ escludi?: RegExp; /** il prospetto sta in un punto qualsiasi del foglio (file con più disegni): lo zero non è vicino alla y = 0 e i numeri dei livelli sono nell'unità del file */ zeroLibero?: boolean } = {}): AnalisiProspetto {
   const avvisi: string[] = [];
   const f = fattore > 0 ? fattore : 1;
   // ---- sagoma: quota più alta e più bassa per colonna ----
@@ -59,7 +61,7 @@ export function analizzaProspetto(tratti: PoliCad[], testi: TestoCad[], fattore:
   const passo = PASSO / f;
   const segna = (i: number, y: number) => { const a = su.get(i); if (a === undefined || y > a) su.set(i, y); const b = giu.get(i); if (b === undefined || y < b) giu.set(i, y); };
   for (const t of tratti) {
-    if (ANNOTAZIONI.test(t.layer)) continue;
+    if (ANNOTAZIONI.test(t.layer) || opz.escludi?.test(t.layer)) continue;
     const p = t.punti, n = t.chiusa ? p.length : p.length - 1;
     for (let k = 0; k < n; k++) {
       const [x1, y1] = p[k]!, [x2, y2] = p[(k + 1) % p.length]!;
@@ -74,7 +76,7 @@ export function analizzaProspetto(tratti: PoliCad[], testi: TestoCad[], fattore:
     }
   }
   const colonne = [...su.keys()].sort((a, b) => a - b);
-  if (!colonne.length) return { livelli: [], profilo: [], linea: [], larghezza: 0, sommita: 0, fondo: 0, zero: "disegno", avvisi: ["Nel disegno non ci sono linee dell'edificio."] };
+  if (!colonne.length) return { livelli: [], profilo: [], linea: [], larghezza: 0, sommita: 0, fondo: 0, zero: "disegno", avvisi: ["Nel disegno non ci sono linee dell'edificio."], xSinistra: 0 };
   const xMin = colonne[0]! * passo, xMax = (colonne[colonne.length - 1]! + 1) * passo, largo = xMax - xMin;
 
   // ---- livelli: linee orizzontali lunghe ----
@@ -105,9 +107,10 @@ export function analizzaProspetto(tratti: PoliCad[], testi: TestoCad[], fattore:
     // tra le unità che tornano con i numeri (metri, millimetri, centimetri) vale quella con lo zero più vicino alla quota 0 del disegno:
     // serve quando i numeri letti sono tutti dello stesso livello e quindi tornerebbero con qualsiasi unità
     let migliore: { c: number; err: number } | null = null;
-    for (const s of [1, 0.001, 0.01]) {
+    for (const s of opz.zeroLibero ? [f, 1, 0.001, 0.01] : [1, 0.001, 0.01]) {
       const c = mediana(coppie.map((q) => q.y - q.v * s)), err = mediana(coppie.map((q) => Math.abs(q.y - q.v * s - c)));
       if (err >= 0.05) continue;
+      if (opz.zeroLibero) { migliore = { c, err }; break; } // la prima unità che torna: per prima quella del file
       if (!migliore || Math.abs(c) < Math.abs(migliore.c) - 1e-6) migliore = { c, err };
     }
     if (migliore) { zeroY = migliore.c; zero = "numeri"; }
@@ -151,7 +154,7 @@ export function analizzaProspetto(tratti: PoliCad[], testi: TestoCad[], fattore:
   }
   // gradini stretti (antenne, parapetti, comignoli sotto 1 m) uniti al vicino più alto: restano nella linea
   const profilo = gradini.filter((g) => g.x2 - g.x1 >= 1).map(({ x1, x2, quota }) => ({ x1: Math.round(x1 * 100) / 100, x2: Math.round(x2 * 100) / 100, quota }));
-  return { livelli: unici, profilo, linea, larghezza: Math.round(largo * f * 100) / 100, sommita, fondo, zero, avvisi };
+  return { livelli: unici, profilo, linea, larghezza: Math.round(largo * f * 100) / 100, sommita, fondo, zero, avvisi, xSinistra: xMin };
 }
 
 /** La quota del profilo sopra un tratto [x1, x2] (m da sinistra): la più alta e quella che copre più larghezza. */

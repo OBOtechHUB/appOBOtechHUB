@@ -8,10 +8,10 @@ import type { P2, PoliCad } from "./analisiPianta";
 
 export type OpzioniContorno = { /** lato massimo della griglia in celle */ griglia?: number; /** aperture chiuse: frazione del lato maggiore del disegno */ chiusura?: number; /** area minima di un contorno, frazione dell'ingombro */ areaMinima?: number };
 
-function areaConSegno(p: P2[]): number { let a = 0; for (let i = 0; i < p.length; i++) { const q = p[(i + 1) % p.length]!; a += p[i]![0] * q[1] - q[0] * p[i]![1]; } return a / 2; }
+export function areaConSegno(p: P2[]): number { let a = 0; for (let i = 0; i < p.length; i++) { const q = p[(i + 1) % p.length]!; a += p[i]![0] * q[1] - q[0] * p[i]![1]; } return a / 2; }
 
 /** Douglas–Peucker su un anello chiuso. */
-function semplifica(anello: P2[], tol: number): P2[] {
+export function semplificaAnello(anello: P2[], tol: number): P2[] {
   if (anello.length < 5) return anello;
   // si parte dai due punti più lontani, così l'anello si divide in due catene aperte
   let ia = 0, ib = 0, dm = -1;
@@ -32,6 +32,37 @@ function semplifica(anello: P2[], tol: number): P2[] {
   };
   const uno = dp(catena(ia, ib)), due = dp(catena(ib, ia));
   return [...uno.slice(0, -1), ...due.slice(0, -1)];
+}
+
+/**
+ * Bordi di una maschera a celle (1 = dentro): anelli chiusi con il dentro a sinistra, quindi area positiva per i
+ * contorni esterni e negativa per i buchi. Coordinate reali: origine (ox, oy), lato della cella `cella`.
+ */
+export function anelliDaMaschera(dentro: Uint8Array, nx: number, ny: number, ox: number, oy: number, cella: number): P2[][] {
+  const W = nx + 1, prossimo = new Map<number, number[]>();
+  const lato2 = (ax: number, ay: number, bx: number, by: number) => { const k = ay * W + ax; const l = prossimo.get(k); if (l) l.push(by * W + bx); else prossimo.set(k, [by * W + bx]); };
+  const d = (i: number, j: number) => i >= 0 && j >= 0 && i < nx && j < ny && dentro[j * nx + i] === 1;
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+    if (!dentro[j * nx + i]) continue;
+    if (!d(i, j - 1)) lato2(i, j, i + 1, j);
+    if (!d(i + 1, j)) lato2(i + 1, j, i + 1, j + 1);
+    if (!d(i, j + 1)) lato2(i + 1, j + 1, i, j + 1);
+    if (!d(i - 1, j)) lato2(i, j + 1, i, j);
+  }
+  const anelli: P2[][] = [];
+  for (const [inizio, lista] of prossimo) {
+    while (lista.length) {
+      const anello: P2[] = []; let v = inizio, sicurezza = 0;
+      for (;;) {
+        const l = prossimo.get(v); if (!l || !l.length || sicurezza++ > 8e6) break;
+        anello.push([ox + (v % W) * cella, oy + Math.floor(v / W) * cella]);
+        v = l.pop()!;
+        if (v === inizio) break;
+      }
+      if (anello.length >= 4) anelli.push(anello);
+    }
+  }
+  return anelli;
 }
 
 /**
@@ -75,35 +106,12 @@ export function contornoEsterno(poli: PoliCad[], opz: OpzioniContorno = {}): P2[
   }
   // l'impronta torna alla sua misura: si toglie l'allargamento (il fuori si allarga di r celle)
   const dentro = allarga(fuori, 1).map((v) => (v ? 0 : 1)) as Uint8Array;
-  // bordo dell'impronta: lati di cella tra dentro e fuori, orientati con il dentro a sinistra, uniti in anelli
-  const W = nx + 1, prossimo = new Map<number, number[]>();
-  const lato2 = (ax: number, ay: number, bx: number, by: number) => { const k = ay * W + ax; const l = prossimo.get(k); if (l) l.push(by * W + bx); else prossimo.set(k, [by * W + bx]); };
-  const d = (i: number, j: number) => i >= 0 && j >= 0 && i < nx && j < ny && dentro[j * nx + i] === 1;
-  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
-    if (!dentro[j * nx + i]) continue;
-    if (!d(i, j - 1)) lato2(i, j, i + 1, j);
-    if (!d(i + 1, j)) lato2(i + 1, j, i + 1, j + 1);
-    if (!d(i, j + 1)) lato2(i + 1, j + 1, i, j + 1);
-    if (!d(i - 1, j)) lato2(i, j + 1, i, j);
-  }
-  const anelli: P2[][] = [];
-  for (const [inizio, lista] of prossimo) {
-    while (lista.length) {
-      const anello: P2[] = []; let v = inizio, sicurezza = 0;
-      for (;;) {
-        const l = prossimo.get(v); if (!l || !l.length || sicurezza++ > 8e6) break;
-        anello.push([ox + (v % W) * cella, oy + Math.floor(v / W) * cella]);
-        v = l.pop()!;
-        if (v === inizio) break;
-      }
-      if (anello.length >= 4) anelli.push(anello);
-    }
-  }
+  const anelli = anelliDaMaschera(dentro, nx, ny, ox, oy, cella);
   const ingombro = (x1 - x0) * (y1 - y0), minima = (opz.areaMinima ?? 0.01) * ingombro;
   return anelli
     .map((a) => ({ a, area: areaConSegno(a) }))
     .filter((x) => x.area > minima) // solo i contorni esterni (verso positivo), non i buchi
     .sort((p, q) => q.area - p.area)
-    .map((x) => semplifica(x.a, cella * 1.6))
+    .map((x) => semplificaAnello(x.a, cella * 1.6))
     .filter((a) => a.length >= 3);
 }

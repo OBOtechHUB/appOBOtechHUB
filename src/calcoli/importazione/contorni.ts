@@ -139,6 +139,33 @@ export function trattiDaEntita(entita: EntitaCad[], blocchi: Record<string, Enti
   return out;
 }
 
+/**
+ * Testi (TEXT, MTEXT) di un elenco di entità, compresi quelli dentro i blocchi inseriti (fino a 6 livelli): nei disegni
+ * esportati da Revit i nomi e le quote dei livelli stanno dentro blocchi.
+ */
+export function testiDaEntita(entita: EntitaCad[], blocchi: Record<string, EntitaCad[]> = {}, opz: { rotazioneInGradi?: boolean | "auto" } = {}): { layer: string; x: number; y: number; testo: string }[] {
+  const out: { layer: string; x: number; y: number; testo: string }[] = [];
+  const visita = (lista: EntitaCad[], tr: (p: P2) => P2, livello: number, layerBlocco?: string) => {
+    for (const e of lista) {
+      if (e.isInPaperSpace || e.inPaperSpace || e.paperSpace) continue;
+      const layer = (e.layer && e.layer !== "0") || !layerBlocco ? e.layer || "0" : layerBlocco;
+      const t = (e.type ?? "").toUpperCase();
+      if (t === "TEXT" || t === "MTEXT") {
+        const testo = (e as EntitaCad & { text?: unknown }).text, p = xy(e.startPoint ?? e.position ?? e.insertionPoint);
+        if (typeof testo === "string" && testo && p) { const q = tr(p); out.push({ layer, x: q[0], y: q[1], testo }); }
+      } else if (t === "INSERT" && livello < 6) {
+        const nome = e.name ?? e.blockName ?? "", def = blocchi[nome]; if (!def) continue;
+        const p0 = xy(e.position ?? e.insertionPoint) ?? [0, 0], sx = n(e.xScale) ?? 1, sy = n(e.yScale) ?? sx;
+        const rotG = opz.rotazioneInGradi ?? "auto", rot = rad(e.rotation, rotG === "auto" ? Math.abs(e.rotation ?? 0) > 6.3 : rotG);
+        const cs = Math.cos(rot), sn = Math.sin(rot);
+        visita(def, (p) => tr([p0[0] + (p[0] * sx) * cs - (p[1] * sy) * sn, p0[1] + (p[0] * sx) * sn + (p[1] * sy) * cs]), livello + 1, layer);
+      }
+    }
+  };
+  visita(entita, (p) => p, 0);
+  return out;
+}
+
 /** Entità spostata di (dx, dy): serve per riportare i blocchi al loro punto base. */
 export function spostaEntita(e: EntitaCad, dx: number, dy: number): EntitaCad {
   const m = (p: Pt): Pt => (p && typeof p.x === "number" && typeof p.y === "number" ? { ...p, x: p.x + dx, y: p.y + dy } : p);
