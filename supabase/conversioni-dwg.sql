@@ -31,6 +31,8 @@ create index if not exists conversioni_dwg_progetto on public.conversioni_dwg (p
 alter table public.conversioni_dwg enable row level security;
 revoke all on public.conversioni_dwg from anon, authenticated;
 grant select on public.conversioni_dwg to authenticated;
+-- il computer di conversione (chiave segreta) legge la coda e segna l'esito: niente inserimenti, niente cancellazioni
+grant select, update on public.conversioni_dwg to service_role;
 
 -- la vede chi lavora sul progetto (proprietario e colleghi con condivisione attiva) e l'amministratore;
 -- nessuna regola di inserimento, modifica o cancellazione: si chiede solo con la funzione qui sotto
