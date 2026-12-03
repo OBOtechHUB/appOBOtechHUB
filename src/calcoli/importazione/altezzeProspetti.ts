@@ -62,6 +62,8 @@ export function trovaProspetti(tratti: PoliCad[], testi: TestoCad[], viste: Vist
   viste.forEach((v, i) => {
     if (i === pianta) return;
     const e = etichette.get(i), etichetta = e?.testo ?? null, versoPianta = e?.verso ?? null;
+    // con un'unità sbagliata (es. millimetri letti come metri) il profilo avrebbe milioni di colonne: si salta
+    if ((v.x1 - v.x0) * fattore > 3000 || (v.x1 - v.x0) * fattore < 2) return;
     const d = nellaZona(tratti, testi, v);
     // i testi dei livelli possono sporgere di poco dal disegno
     const testiVicini = testi.filter((t) => dentroZona(allarga(v, 0.05), t.x, t.y));

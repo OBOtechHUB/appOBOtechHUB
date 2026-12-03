@@ -77,18 +77,27 @@ export function analizzaPianta(poli: PoliCad[], testi: TestoCad[], fattore: numb
   const ord = chiuse.map((p, i) => ({ ...p, i })).sort((a, b) => b.area - a.area);
   const el: ElementoPianta[] = [];
   const doppio = (a: (typeof ord)[number], b: (typeof ord)[number]) => Math.abs(a.area - b.area) <= Math.max(0.05, a.area * 0.01) && Math.hypot(a.c[0] - b.c[0], a.c[1] - b.c[1]) * fattore < 0.2;
+  // Con migliaia di contorni (piante esplose dai blocchi) i confronti a tappeto costano decine di secondi: l'ingombro di
+  // ogni contorno scarta subito quasi tutte le coppie, e «è una copia di uno più grande» si calcola una volta sola.
+  const ing = ord.map((p) => { let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity; for (const q of p.punti) { if (q[0] < x0) x0 = q[0]; if (q[0] > x1) x1 = q[0]; if (q[1] < y0) y0 = q[1]; if (q[1] > y1) y1 = q[1]; } return { x0, y0, x1, y1 }; });
+  const nellIngombro = (i: number, x: number, y: number) => { const b = ing[i]!; return x >= b.x0 && x <= b.x1 && y >= b.y0 && y <= b.y1; };
+  // i contorni sono in ordine di area: una copia può stare solo tra i vicini con area quasi uguale
+  const copie = ord.map((p, k) => { for (let j = k - 1; j >= 0; j--) { const g = ord[j]!; if (g.area - p.area > Math.max(0.05, g.area * 0.01)) break; if (doppio(g, p)) return true; } return false; });
   ord.forEach((p, k) => {
     let genitore: number | null = null;
     for (let j = k - 1; j >= 0; j--) {
       const g = ord[j]!;
-      if (doppio(g, p) || ord.slice(0, j).some((x) => doppio(x, g))) continue; // i doppioni non fanno da genitore
+      if (!nellIngombro(j, p.c[0], p.c[1])) continue; // fuori dall'ingombro: non può contenerlo
+      if (doppio(g, p) || copie[j]) continue; // i doppioni non fanno da genitore
+      if (!dentroPoligono(p.c, g.punti)) continue;
       const dentro = p.punti.filter((q) => dentroPoligono(q, g.punti)).length / p.punti.length;
-      if (dentro >= 0.9 && dentroPoligono(p.c, g.punti)) { genitore = j; break; }
+      if (dentro >= 0.9) { genitore = j; break; }
     }
-    const copia = ord.slice(0, k).some((g) => doppio(g, p));
+    const copia = copie[k]!;
     // testi dentro il contorno ma non dentro un contorno figlio (più piccolo che lo contiene)
-    const figli = ord.slice(k + 1).filter((f) => !doppio(p, f) && f.area >= 0.2 && dentroPoligono(f.c, p.punti));
-    const miei = testi.filter((t) => dentroPoligono([t.x, t.y], p.punti) && !figli.some((f) => dentroPoligono([t.x, t.y], f.punti)));
+    const testiMiei = testi.filter((t) => nellIngombro(k, t.x, t.y) && dentroPoligono([t.x, t.y], p.punti));
+    const figli = testiMiei.length ? ord.slice(k + 1).filter((f) => !doppio(p, f) && f.area >= 0.2 && nellIngombro(k, f.c[0], f.c[1]) && dentroPoligono(f.c, p.punti)) : [];
+    const miei = testiMiei.filter((t) => !figli.some((f) => dentroPoligono([t.x, t.y], f.punti)));
     const conAltezza = miei.map((t) => ({ t, h: altezzaDaTesto(t.testo) })).find((x) => x.h !== null);
     const testo = miei.map((t) => t.testo.replace(/\\[A-Za-z][^;]*;|[{}]/g, "").trim()).filter(Boolean).join(" · ").slice(0, 80);
     let ruolo: Ruolo = "corpo";
