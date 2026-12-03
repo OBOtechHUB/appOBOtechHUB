@@ -79,7 +79,14 @@ export async function trattiDWG(file: File, cartellaWasm?: string): Promise<{ tr
   if (file.size > 500 * 1024 * 1024) throw new Error("DWG oltre 500 MB.");
   let lettore: { lib: Libreria; tipoDwg: number };
   try { lettore = await caricaLibreria(cartellaWasm); } catch { throw new Error("Lettore DWG non disponibile in questo momento: riprova, oppure salva il disegno come DXF."); }
-  const ptr = lettore.lib.dwg_read_data(await file.arrayBuffer(), lettore.tipoDwg);
+  let ptr: number | undefined;
+  try { ptr = lettore.lib.dwg_read_data(await file.arrayBuffer(), lettore.tipoDwg); }
+  catch (e) {
+    // il lettore DWG del browser non ha memoria per i disegni molto pesanti (provato con una pianta da 93 MB)
+    if (/memory|memoria|alloc/i.test(String((e as Error)?.message ?? e)))
+      throw new Error(`Questo DWG è troppo pesante per essere letto nel browser (${Math.round(file.size / 1048576)} MB). Nel CAD seleziona solo la pianta che serve e salvala in un file nuovo con il comando MBLOCCO (WBLOCK), poi importa quello; in alternativa importa il PDF della pianta.`);
+    throw new Error("DWG non leggibile (versione non supportata o file danneggiato): salvalo come DXF dal CAD.");
+  }
   if (ptr === undefined || ptr === 0) throw new Error("DWG non leggibile (versione non supportata o file danneggiato): salvalo come DXF dal CAD.");
   try {
     const db = lettore.lib.convert(ptr);
