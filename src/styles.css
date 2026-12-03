@@ -505,6 +505,20 @@ body:has(.ns-piede) .torna-su { bottom: calc(5.25rem + env(safe-area-inset-botto
   .crm-fase[data-qui][data-stato="fatta"] .crm-pallino { background: var(--primary); }
   .crm-fase[data-qui] .crm-fase-nome { font-weight: 700; }
   .crm-fase-nome { white-space: nowrap; }
+  /* Come la barra delle fasi del CRM (Dynamics): riquadro blu a sinistra, cerchi ad anello grigio,
+     la fase in cui sei = anello blu con il pallino blu al centro, fase completata = cerchio pieno. */
+  .crm-fasi-nome { background: #1267b4; }
+  .crm-fase .crm-pallino { width: 20px; height: 20px; border: 3px solid #605e5c; background: #fff; border-radius: 50%; box-shadow: none; box-sizing: border-box; position: relative; }
+  .crm-fase::before { top: 14px; background: #a19f9d; }
+  .crm-fase[data-stato="fatta"] .crm-pallino { background: #605e5c; border-color: #605e5c; }
+  .crm-fase[data-stato="incorso"] .crm-pallino { border-color: #605e5c; background: #fff; }
+  .crm-fase[data-qui] .crm-pallino, .crm-fase[data-qui][data-stato="fatta"] .crm-pallino { border-color: #0b3a82; background: #fff; box-shadow: none; }
+  .crm-fase[data-qui] .crm-pallino::after { content: ""; position: absolute; inset: 2px; border-radius: 50%; background: #1267b4; }
+  .crm-fase[data-qui] .crm-pallino svg { display: none; }
+  .dark .crm-fase .crm-pallino { background: var(--card); border-color: #c8c6c4; }
+  .dark .crm-fase[data-stato="fatta"] .crm-pallino { background: #c8c6c4; }
+  .dark .crm-fase[data-qui] .crm-pallino { border-color: #6cb8f6; background: var(--card); }
+  .dark .crm-fase[data-qui] .crm-pallino::after { background: #6cb8f6; }
 
   /* linguette */
   .crm-linguette { display: flex; gap: 4px; padding: 0 8px; overflow-x: auto; scrollbar-width: none; }

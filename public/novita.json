@@ -2,6 +2,17 @@
   "nota": "Registro degli aggiornamenti di Progettazione LPS. Una voce per aggiornamento, la più recente per prima (app: lps). Viene mostrato nella barra \"Aggiorna app\", nel riquadro Novità e nella pagina Novità di OBO Hub. Le novità solo grafiche (animazioni, sigle, aspetto) non si mostrano: restano conservate in 'grafica_non_mostrata'.",
   "aggiornamenti": [
     {
+      "id": "2026-12-03-lps-94",
+      "data": "2026-12-03",
+      "app": "lps",
+      "titolo": "Altezze dei corpi dai prospetti dello stesso file",
+      "voci": [
+        "Se nel file CAD, oltre alla pianta, ci sono i prospetti (con i livelli quotati o con il nome della via scritto anche accanto alla pianta), l'app li riconosce, li abbina ai lati della pianta e ricava le altezze: l'impronta viene divisa in corpi a quote diverse e gli impianti sul tetto appoggiano alla quota giusta.",
+        "Nell'importazione compare il riquadro «Altezze dai prospetti di questo file» con i prospetti abbinati, le quote trovate e la pianta colorata per quota. È una proposta da controllare: cortili interni e volumi nascosti dietro altri non si vedono nei prospetti.",
+        "La lettura del disegno scelto è molto più veloce con le piante ricche di dettagli (da oltre un minuto a pochi secondi)."
+      ]
+    },
+    {
       "id": "2026-12-03-lps-93",
       "data": "2026-12-03",
       "app": "lps",
