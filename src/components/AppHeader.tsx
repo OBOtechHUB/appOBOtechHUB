@@ -73,12 +73,12 @@ function SeiIcone({ nome, email, esci, riserva }: { nome: string; email: string;
   const apri = (t: TipoPannello, el: Element) => { const p = pannelli(); if (p) p.apri(t, el); else riserva[t](); };
   const cls = "relative flex h-12 w-[38px] shrink-0 items-center justify-center text-white hover:bg-primary sm:w-12";
   return <>
-    {(Object.keys(DISEGNI) as Exclude<TipoPannello, "account">[]).map((t) => <button key={t} type="button" title={NOMI_ICONE[t]} aria-label={NOMI_ICONE[t].split(":")[0]} aria-haspopup="dialog"
+    {(Object.keys(DISEGNI) as Exclude<TipoPannello, "account">[]).map((t) => <button key={t} type="button" data-st={NOMI_ICONE[t].split(":")[0]} data-sd={NOMI_ICONE[t].split(": ")[1]} aria-label={NOMI_ICONE[t].split(":")[0]} aria-haspopup="dialog"
       className={`${cls} ${t === "notifiche" || t === "impostazioni" ? "" : "hidden sm:flex"}`} onClick={(e) => apri(t, e.currentTarget)}>
       <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth={1.4} strokeLinecap="round" strokeLinejoin="round" aria-hidden>{DISEGNI[t]}</svg>
       {t === "notifiche" && daLeggere > 0 && <span className="absolute right-[13px] top-3 size-2 !rounded-full border border-[#7694a4] bg-primary" />}
     </button>)}
-    <button type="button" title={`Account di ${chi.nome}`} aria-label={`Account di ${chi.nome}`} aria-haspopup="dialog" className={cls} onClick={(e) => apri("account", e.currentTarget)}>
+    <button type="button" data-st={`Account di ${chi.nome}`} aria-label={`Account di ${chi.nome}`} aria-haspopup="dialog" className={cls} onClick={(e) => apri("account", e.currentTarget)}>
       <span className="flex size-8 items-center justify-center !rounded-full border-[1.5px] border-white text-[13px]">{chi.sigla}</span>
     </button>
   </>;
