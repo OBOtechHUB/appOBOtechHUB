@@ -51,14 +51,14 @@ function AppUtente({ ruolo, sezioni }: { ruolo: string; sezioni: string[] }) {
   const lps = SEZIONI.filter((s) => !s.id.startsWith("app_"));
   const tutte = ruolo === "admin" || sezioni.includes("tutte");
   const mieLps = lps.filter((s) => tutte || sezioni.includes(s.id));
-  const app: { nome: string; nota?: string }[] = [];
+  // Progetti è sempre attiva per tutti: compare per prima
+  const app: { nome: string; nota?: string }[] = [{ nome: "Progetti" }];
   if (mieLps.length) app.push({ nome: "Progettazione LPS", nota: mieLps.length === lps.length ? "tutte le sezioni" : mieLps.map((s) => s.nome).join(", ") });
   if (tutte || sezioni.includes("app_mappa")) app.push({ nome: "Mappa carichi" });
   if (tutte || sezioni.includes("app_prodotti")) app.push({ nome: "Prodotti OBO" });
   if (tutte || sezioni.includes("app_zavorra")) app.push({ nome: "Zavorra telai WRR" });
-  if (tutte || sezioni.includes("app_torrette")) app.push({ nome: "Torrette" });
-  if (!app.length) return <p className="text-muted-foreground">Nessuna app</p>;
-  if (ruolo === "admin") app.push({ nome: "Configuratore torrette" }, { nome: "Manutenzione app" }, { nome: "Amministrazione" });
+  if (tutte || sezioni.includes("app_torrette")) app.push({ nome: "Configuratore torrette" });
+  if (ruolo === "admin") app.push({ nome: "Manutenzione app" }, { nome: "Amministrazione" });
   return <div>
     {tutte && ruolo !== "admin" && <p className="mb-1 font-semibold">Tutte le app, anche quelle future</p>}
     {ruolo === "admin" && <p className="mb-1 font-semibold">Amministratore: tutte le app</p>}
