@@ -1,17 +1,9 @@
 /**
- * Entrata morbida delle pagine (Motion): dissolvenza breve a ogni cambio di pagina.
- * Solo opacità, così gli elementi fissi (barre, finestre) restano al loro posto;
- * con "riduci movimento" del sistema l'animazione è spenta.
+ * Regola di Marco (03/12/2026): niente animazioni nelle app, resta solo la sigla d'apertura.
+ * Prima qui c'era la dissolvenza a ogni cambio pagina; il componente resta per non cambiare chi lo usa.
  */
 import type { ReactNode } from "react";
-import { MotionConfig, motion } from "motion/react";
 
-export function EntrataPagina({ chiave, children }: { chiave: string; children: ReactNode }) {
-  return (
-    <MotionConfig reducedMotion="user">
-      <motion.div key={chiave} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.28, ease: "easeOut" }}>
-        {children}
-      </motion.div>
-    </MotionConfig>
-  );
+export function EntrataPagina({ children }: { chiave: string; children: ReactNode }) {
+  return <>{children}</>;
 }

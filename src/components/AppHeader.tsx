@@ -257,7 +257,7 @@ export function AppHeader() {
           </nav>
         </div>
       </header>
-      <MenuLaterale app="admin" etichetta="Sezioni di Amministrazione" gruppi={gruppiAdmin} piede={piedeComune} percorso={percorso} aperto={aperto} onChiudi={chiudiMenu} hub={{ href: URL_HUB }} tuttiAperti />
+      <MenuLaterale app="admin" etichetta="Sezioni di Amministrazione" gruppi={gruppiAdmin} piede={abilitato && nomeUtente ? [] : piedeComune} percorso={percorso} aperto={aperto} onChiudi={chiudiMenu} hub={{ href: URL_HUB }} tuttiAperti />
       </>
     );
   }
@@ -286,7 +286,7 @@ export function AppHeader() {
       </header>
       <FasiProgetto visibile={visibile} />
       <RicercaGlobale aperta={ricerca} onChiudi={() => setRicerca(false)} />
-      <MenuLaterale app="lps" etichetta="Sezioni di Progettazione LPS" gruppi={gruppiVisibili} piede={piede} piedeExtra={rigaTesto} percorso={percorso} aperto={aperto} onChiudi={chiudiMenu} hub={{ href: URL_HUB }} />
+      <MenuLaterale app="lps" etichetta="Sezioni di Progettazione LPS" gruppi={gruppiVisibili} piede={abilitato && nomeUtente ? [] : piede} piedeExtra={abilitato && nomeUtente ? undefined : rigaTesto} percorso={percorso} aperto={aperto} onChiudi={chiudiMenu} hub={{ href: URL_HUB }} />
     </>
   );
 }

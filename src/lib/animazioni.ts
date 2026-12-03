@@ -8,6 +8,8 @@ import { useCallback } from "react";
 import autoAnimate from "@formkit/auto-animate";
 
 export function animazioniAttive(): boolean {
+  // regola di Marco 03/12/2026: niente animazioni nelle app, resta solo la sigla d'apertura (?fx le riaccende per le prove)
+  if (typeof window === "undefined" || !/[?&]fx\b/.test(window.location.search)) return false;
   if (typeof window === "undefined" || typeof document === "undefined") return false;
   if (!("ResizeObserver" in window) || !("MutationObserver" in window) || typeof Element.prototype.animate !== "function") return false;
   const q = window.location.search;

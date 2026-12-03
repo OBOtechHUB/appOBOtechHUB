@@ -650,3 +650,11 @@ main table th { color: #616161; font-weight: 600; }
 @media (hover: hover) and (pointer: fine) { html { zoom: .8; } .leaflet-container { zoom: 1.25; } }
 /* contenuto a tutta larghezza come nel CRM (prima si fermava a 1600 px) */
 main[class*="max-w-"]:not(.crm-accesso) { max-width: none; }
+
+/* ---- Niente animazioni (regola di Marco, 03/12/2026): resta solo l'inizio (sigla e saluto di OBO Hub).
+   Restano le rotelline di caricamento. ---- */
+*:not(#obo-sigla):not(#obo-sigla *):not(#obo-bv):not(#obo-bv *):not(.animate-spin),
+*:not(#obo-sigla):not(#obo-sigla *):not(#obo-bv):not(#obo-bv *)::before,
+*:not(#obo-sigla):not(#obo-sigla *):not(#obo-bv):not(#obo-bv *)::after {
+  animation: none !important; transition: none !important; scroll-behavior: auto !important;
+}

@@ -138,7 +138,8 @@ function PortalShell(){
       if(event==="SIGNED_OUT"){impostaAttivo(null);ripristinaLocale();queryClient.clear();}else {void queryClient.invalidateQueries();if(session)libreria(session.user.id);}
     });return()=>data.subscription.unsubscribe();
   },[router,queryClient,setUser,setPronto]);
-  useEffect(()=>avviaEffetti(),[]);
+  // niente effetti grafici (regola di Marco 03/12/2026): avviaEffetti resta nel codice ma non parte
+  void avviaEffetti;
   useEffect(()=>avviaAnnulla(),[]);
   return <><AggiornaApp/><AppHeader/><AvvisoVersioneCAD/><AvvisoEmissione/><ProjectSync/><AvvisoUscita/><AvvisoSpecifiche/><ControlloAccesso/><AppFooter/></>;
 }
