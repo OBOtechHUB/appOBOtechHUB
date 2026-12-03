@@ -297,6 +297,13 @@
 .viewer-pieno > * { margin-top: 8px; }
 .viewer-pieno .viewer-canvas { height: calc(100vh - 150px); max-height: none; min-height: 300px; }
 html.viewer-pieno-aperto { overflow: hidden; }
+/* Guida ai clic: il prossimo passo del progetto, sotto le fasi */
+.crm-prossimo { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 0; padding: 6px 12px; border-left: 3px solid #1267b4; background: #eff6fc; color: #201f1e; font-size: 13px; }
+.crm-prossimo b { font-size: 11px; letter-spacing: .04em; text-transform: uppercase; color: #1267b4; }
+.crm-prossimo span { flex: 1 1 240px; min-width: 0; }
+.crm-prossimo i { font-style: normal; color: #605e5c; }
+.crm-prossimo-vai { flex: none; border-radius: 2px; background: #1267b4; padding: 3px 10px; color: #fff; font-weight: 600; }
+.dark .crm-prossimo { background: #1b2a38; color: #f3f2f1; } .dark .crm-prossimo i { color: #c8c6c4; } .dark .crm-prossimo b { color: #6cb8f6; }
 
 @layer base {
   * {
@@ -665,7 +672,8 @@ main table th { color: #616161; font-weight: 600; }
 /* ===== Stesse proporzioni del CRM sul computer: il CRM in ufficio si usa all'80 % (barra 38 px, testo 11 px).
    Solo con mouse e schermo largo; iPad e iPhone restano al 100 %. Le mappe tornano a scala 1 (Leaflet non regge lo zoom). */
 @media (hover: hover) and (pointer: fine) { html { zoom: .8; } .leaflet-container { zoom: 1.25; } }
-@media (hover: hover) and (pointer: fine) { .viewer-pieno .viewer-canvas { height: calc(125vh - 190px); } }
+/* con la scala 80 % il 3D si disegnava largo solo l'80 % del suo riquadro: dentro il riquadro la scala torna 1 (come per le mappe) */
+@media (hover: hover) and (pointer: fine) { .viewer-canvas > div { zoom: 1.25; } .viewer-pieno .viewer-canvas { height: calc(125vh - 250px); } }
 /* contenuto a tutta larghezza come nel CRM (prima si fermava a 1600 px) */
 main[class*="max-w-"]:not(.crm-accesso) { max-width: none; }
 

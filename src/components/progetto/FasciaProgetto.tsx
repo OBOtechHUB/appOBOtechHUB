@@ -146,7 +146,7 @@ const LINGUETTE_ANTENNE: [string, string][] = [["/antenne", "Antenne"], ["/palo"
 export function FasiProgetto({ visibile }: { visibile: (to: string) => boolean }) {
   const accesso = useAccesso();
   const attivo = useAttivo(), s = useEsteso();
-  const { passi } = useAvanzamentoProgetto();
+  const { passi, prossimo } = useAvanzamentoProgetto();
   const percorso = useRouterState({ select: (r) => r.location.pathname });
   const pagina = paginaProgetto(percorso);
   if (accesso.stato !== "abilitato" || !pagina) return null;
@@ -172,6 +172,14 @@ export function FasiProgetto({ visibile }: { visibile: (to: string) => boolean }
         </li>)}
       </ol>
     </nav>
+    {/* guida: il prossimo clic da fare, sempre nello stesso punto di ogni pagina del progetto */}
+    {!antenne && !emesso && prossimo && <p className="crm-prossimo" role="status">
+      <b>Adesso</b>
+      <span>{prossimo.titolo}: {prossimo.motivo}</span>
+      {prossimo.to && prossimo.to !== pagina
+        ? <Link to={prossimo.to as "/"} className="crm-prossimo-vai">Vai a {(LINGUETTE_EDIFICIO.find(([to]) => to === prossimo.to)?.[1]) ?? "questa pagina"}</Link>
+        : prossimo.to && <i>Si fa in questa pagina</i>}
+    </p>}
     <nav aria-label="Pagine del progetto" className="crm-linguette">
       {linguette.map(([to, nome]) => <Link key={to} to={to as "/"} className="crm-linguetta" aria-current={to === pagina ? "page" : undefined}>{nome}</Link>)}
     </nav>

@@ -174,7 +174,7 @@ export default function ViewerEdificio(props:Props){
   return <div>
   <div className="relative" data-scene-ready={ready?"true":undefined}>
     <div className="viewer-canvas overflow-hidden rounded-md" style={{background:`linear-gradient(180deg, ${c.cieloAlto} 0%, ${c.cieloBasso} 100%)`}}>
-    <Canvas shadows={!semplice} dpr={[1,2]} gl={{antialias:true,alpha:true}} onPointerUp={fine} onPointerLeave={fine} onPointerMissed={()=>{fine();}} frameloop={props.anima?"always":"demand"} camera={{position:[40,35,40],near:.1,far:20000,fov:50}} onCreated={(st)=>{st.gl.localClippingEnabled=true;st.gl.toneMapping=THREE.ACESFilmicToneMapping;camRef.current=st.camera;setReady(true);}}>
+    <Canvas shadows={!semplice} dpr={[1,props.modello.corpi.length>60?1.25:2]} gl={{antialias:true,alpha:true}} onPointerUp={fine} onPointerLeave={fine} onPointerMissed={()=>{fine();}} frameloop={props.anima?"always":"demand"} camera={{position:[40,35,40],near:.1,far:20000,fov:50}} onCreated={(st)=>{st.gl.localClippingEnabled=true;st.gl.toneMapping=THREE.ACESFilmicToneMapping;camRef.current=st.camera;setReady(true);}}>
       <fog attach="fog" args={[c.cieloBasso,fogNear,fogNear*5]}/>
       <Luci b={b} sole={sole} ombre={ombre} c={c}/>
       <OrbitControls makeDefault enabled={!trascina&&!deltaCorpo} enableDamping={false} ref={(o)=>{targetRef.current=o?o.target:null;ctrlRef.current=o;}}/>
