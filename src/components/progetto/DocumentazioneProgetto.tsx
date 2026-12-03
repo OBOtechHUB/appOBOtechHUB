@@ -49,6 +49,14 @@ export function DocumentazioneProgetto({ onImportaModello }: { onImportaModello?
   }, [idProgetto]);
   useEffect(() => { if (pesanti) void leggiConversioni(); }, [pesanti, leggiConversioni]);
   useEffect(() => { if (!inCorso) return; const t = window.setInterval(() => void leggiConversioni(), 20000); return () => window.clearInterval(t); }, [inCorso, leggiConversioni]);
+  // documento pesante che l'utente ha chiesto di usare: si importa da solo quando la conversione è pronta
+  const [daUsare, setDaUsare] = useState("");
+  useEffect(() => {
+    if (!daUsare) return;
+    const c = conv[daUsare], d = docs.find((x) => x.percorso === daUsare);
+    if (!d || c?.stato === "errore") { setDaUsare(""); return; }
+    if (c?.stato === "fatto") { setDaUsare(""); void importa(d); }
+  }, [daUsare, conv]); // eslint-disable-line react-hooks/exhaustive-deps
   async function converti(d: DocumentoProgetto) {
     if (!attivo) return;
     setBusy(`Chiedo la conversione di ${d.nome}…`);
@@ -61,7 +69,11 @@ export function DocumentazioneProgetto({ onImportaModello }: { onImportaModello?
       // per un DWG pesante si guarda sempre prima se c'è la versione leggera già pronta (anche se l'elenco non è ancora arrivato)
       let stato = conv[d.percorso];
       if (dwgPesante(d) && stato?.stato !== "fatto" && attivo) { const r = await conversioniProgetto(attivo.id).catch(() => null); if (r) { setConv(r); stato = r[d.percorso]; } }
-      if (dwgPesante(d) && stato?.stato !== "fatto") throw new Error(stato && stato.stato !== "errore" ? `${d.nome}: la versione leggera non è ancora pronta. ${testoStato(stato)}` : `${d.nome} è troppo pesante per il browser: premi prima «Converti» e aspetta che sia pronto.`);
+      if (dwgPesante(d) && stato?.stato !== "fatto") {
+        // troppo pesante per il browser: la conversione parte da sola e, appena è pronta, l'importazione continua da sola
+        if (!stato || stato.stato === "errore") { const c = await chiediConversione(attivo?.id ?? "", d); setConv((v) => ({ ...v, [d.percorso]: c })); stato = c; }
+        if (stato.stato !== "fatto") { setDaUsare(d.percorso); setMsg(`${d.nome} è troppo pesante per il browser: lo sto convertendo in una versione leggera. Lascia aperta la pagina: appena è pronto l'importazione parte da sola.`); return; }
+      }
       const pronta = stato?.stato === "fatto" ? stato : undefined; const f = pronta ? await fileLeggero(pronta, d.nome) : await fileDocumento(d); if (!f) throw new Error("Documento non scaricato."); onImportaModello?.(f); setMsg(`${d.nome}: segui l'importazione qui sotto.`); }
     catch (e) { setMsg(e instanceof Error ? e.message : "Importazione non riuscita."); } finally { setBusy(""); }
   }

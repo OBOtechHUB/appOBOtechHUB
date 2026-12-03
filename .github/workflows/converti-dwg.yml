@@ -2,14 +2,14 @@ name: Conversione DWG
 
 # Converte i DWG troppo pesanti per il browser (richieste della tabella conversioni_dwg, SQL 23):
 # DWG → DXF con LibreDWG → DXF leggero salvato accanto all'originale nello spazio dei documenti del progetto.
-# Parte quando l'app lo chiede (se nel Vault di Supabase c'è il token), a mano, e comunque ogni ora.
+# Parte quando l'app lo chiede (se nel Vault di Supabase c'è il token), a mano, e comunque ogni 10 minuti.
 # Nel registro non compaiono mai nomi di file o percorsi. Serve il segreto SUPABASE_SERVICE_KEY.
 # Su un ramo «converti-dwg…» fa solo la prova con i disegni di esempio di LibreDWG (senza Supabase).
 
 on:
   workflow_dispatch:
   schedule:
-    - cron: "23 * * * *"
+    - cron: "3,13,23,33,43,53 * * * *"
   push:
     branches: ["converti-dwg", "converti-dwg-*"]
     paths: [".github/workflows/converti-dwg.yml", "scripts/converti-dwg.ts", "src/calcoli/importazione/dxfLeggero.ts"]

@@ -13,6 +13,7 @@ import {
 import { ESTENSIONI_3D, applicaQuota0, dimensioniCorpo, fuoriInvolucro, leggiDXF, leggiMesh, quota0Proposta, scalaCorpo, unitaDichiarata3D, verticaleZProposto, type Corpo3D } from "@/lib/importEdificio";
 import { leggiImmagine, leggiPdf, type PianoImportato } from "@/lib/leggiPdf";
 import { leggiDWG } from "@/lib/leggiDwg";
+import { SOGLIA_DWG_PESANTE, dwgLeggeroAutomatico } from "@/lib/conversioneDwg";
 import { LAYER_CONTORNO, type LetturaCad } from "@/lib/letturaCad";
 import { campioneTratti, type Vista } from "@/calcoli/importazione/viste";
 import { areaPoligono } from "@/calcoli/importazione/analisiPianta";
@@ -34,6 +35,7 @@ export function ImportaFile({ onImporta, paginaIntera = false, daAprire }: { onI
   const [trascina, setTrascina] = useState(false), [lps, setLps] = useState<ModelloIfcLps | null>(null);
   const [tipo, setTipo] = useState<Tipo | null>(null);
   const [files, setFiles] = useState<File[]>([]);
+  const [attesa, setAttesa] = useState("");
   const [busy, setBusy] = useState(false), [errore, setErrore] = useState(""), [fatto, setFatto] = useState("");
   // CAD e 3D
   // file con più disegni affiancati: la lettura intera resta qui finché non si sceglie il disegno da usare
@@ -80,8 +82,17 @@ export function ImportaFile({ onImporta, paginaIntera = false, daAprire }: { onI
     void esegui(async () => { await new Promise((ok) => window.setTimeout(ok, 80)); usaLettura(i === null ? intero : intero.zona(intero.viste[i] as Vista)); });
   }
 
-  async function scegli(lista: File[]) {
+  async function scegli(lista0: File[]) {
     azzera(); setFatto("");
+    let lista = lista0;
+    // DWG troppo pesante per il browser: si converte da solo in una versione leggera (documentazione del progetto + conversione esterna)
+    const pesante = lista.find((f) => /\.dwg$/i.test(f.name) && f.size > SOGLIA_DWG_PESANTE);
+    if (pesante) {
+      setFiles(lista); setBusy(true); setErrore("");
+      try { const leggero = await dwgLeggeroAutomatico(pesante, setAttesa); lista = lista.map((f) => (f === pesante ? leggero : f)); }
+      catch (e) { setErrore(e instanceof Error ? e.message : "Conversione non riuscita."); setBusy(false); setAttesa(""); return; }
+      setAttesa(""); setBusy(false);
+    }
     const main = lista.find((f) => /\.(dxf|dwg|pdf|png|jpe?g|webp)$/i.test(f.name) || ESTENSIONI_3D.test(f.name));
     if (!main) { setErrore("Formato non riconosciuto. Puoi importare DWG, DXF, PDF, immagini (PNG, JPG), OBJ, STL, PLY, GLB/GLTF, IFC, STEP e IGES."); return; }
     setFiles(lista);
@@ -233,6 +244,7 @@ export function ImportaFile({ onImporta, paginaIntera = false, daAprire }: { onI
         <input type="file" className="sr-only" multiple accept={ACCETTA} disabled={busy} onChange={(e) => { const l = [...(e.target.files ?? [])]; e.target.value = ""; if (l.length) void scegli(l); }} />
       </label>
       {main && <span className="ml-3 text-sm text-muted-foreground">{main.name}{files.length > 1 ? ` + ${files.length - 1} file collegati` : ""}</span>}
+      {attesa && <p role="status" className="border-l-4 border-primary pl-3 text-sm font-semibold">{attesa}</p>}
       {errore && <p role="alert" className="border-l-4 border-destructive pl-3 text-sm text-destructive">{errore}</p>}
       {fatto && <p role="status" className="border-l-4 border-accent pl-3 text-sm">{fatto}</p>}
       {tipo === "dxf" && intero && <ScegliVista lettura={intero} scelta={vistaScelta} conScelta={!!dxf} occupato={busy} onScegli={scegliVista} />}
