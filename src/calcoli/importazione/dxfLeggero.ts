@@ -101,10 +101,14 @@ export async function alleggerisci(coppie: AsyncIterable<Coppia>, usati: Set<str
   const righe = async (dati: Coppia[]) => { for (const [c, v] of dati) pezzo += `${c}\n${v}\n`; if (pezzo.length > 1 << 20) { const p = pezzo; pezzo = ""; await scrivi(p); } };
   let sezioneAperta = "", attesaUnita = false, bloccoTenuto = false, bloccoAperto = false, inPoli = false;
   const apri = async (s: string) => { if (sezioneAperta === s) return; if (sezioneAperta) await righe([[0, "ENDSEC"]]); sezioneAperta = s; if (s) await righe([[0, "SECTION"], [2, s]]); };
-  const chiudiBlocco = async () => { if (bloccoAperto && bloccoTenuto) await righe([[0, "ENDBLK"], [8, "0"]]); bloccoAperto = false; bloccoTenuto = false; inPoli = false; };
+  // una polilinea a vertici deve sempre finire con SEQEND: senza, il lettore DXF dell'app non ne esce più
+  const chiudiPoli = async () => { if (inPoli) { inPoli = false; await righe([[0, "SEQEND"], [8, "0"]]); } };
+  const chiudiBlocco = async () => { if (!bloccoAperto) return; if (bloccoTenuto) { await chiudiPoli(); await righe([[0, "ENDBLK"], [8, "0"]]); } bloccoAperto = false; bloccoTenuto = false; inPoli = false; };
   const geometria = async (tipo: string, dati: Coppia[]) => {
-    if (!TIPI.has(tipo) || inCarta(dati)) { st.scartate++; if (tipo !== "VERTEX" && tipo !== "SEQEND") inPoli = false; return; }
-    if (tipo === "VERTEX" || tipo === "SEQEND") { if (!inPoli) { st.scartate++; return; } if (tipo === "SEQEND") inPoli = false; }
+    const diPoli = tipo === "VERTEX" || tipo === "SEQEND";
+    if (!diPoli) await chiudiPoli();
+    if (!TIPI.has(tipo) || inCarta(dati)) { st.scartate++; return; }
+    if (diPoli) { if (!inPoli) { st.scartate++; return; } if (tipo === "SEQEND") inPoli = false; }
     else inPoli = tipo === "POLYLINE";
     await righe([[0, tipo], ...pulita(tipo, dati)]);
     if (tipo !== "VERTEX" && tipo !== "SEQEND") st.tenute[tipo] = (st.tenute[tipo] ?? 0) + 1;
@@ -136,11 +140,11 @@ export async function alleggerisci(coppie: AsyncIterable<Coppia>, usati: Set<str
       continue;
     }
     await chiudiBlocco();
-    if (sezioneAperta !== "ENTITIES") inPoli = false;
     await apri("ENTITIES");
     await geometria(e.tipo, e.dati);
   }
   await chiudiBlocco();
+  await chiudiPoli();
   if (!sezioneAperta) { await righe([[0, "SECTION"], [2, "ENTITIES"]]); sezioneAperta = "ENTITIES"; }
   await apri("");
   await righe([[0, "EOF"]]);

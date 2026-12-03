@@ -58,6 +58,12 @@ describe("DXF leggero", () => {
     expect(out.trimEnd().endsWith("0\nEOF")).toBe(true);
   });
 
+  it("una polilinea rimasta senza SEQEND viene chiusa", async () => {
+    const { out } = await leggero(dxf([0, "SECTION", 2, "ENTITIES", 0, "POLYLINE", 8, "A", 66, 1, 0, "VERTEX", 8, "A", 10, 0, 20, 0, 0, "VERTEX", 8, "A", 10, 1, 20, 1, 0, "LINE", 8, "A", 10, 0, 20, 0, 11, 1, 21, 1, 0, "POLYLINE", 8, "A", 66, 1, 0, "VERTEX", 8, "A", 10, 0, 20, 0, 0, "ENDSEC", 0, "EOF"]));
+    expect(out.match(/\nSEQEND\n/g)?.length).toBe(2);
+    expect(out.indexOf("SEQEND")).toBeLessThan(out.indexOf("LINE\n8"));
+  });
+
   it("il risultato si rilegge con il lettore DXF dell'app e resta uguale se alleggerito di nuovo", async () => {
     const { out } = await leggero(PROVA);
     const { default: DxfParser } = await import("dxf-parser");
@@ -75,6 +81,10 @@ describe("DXF leggero", () => {
     const conta = (t: string) => { const c: Record<string, number> = {}; for (const e of (new DxfParser().parseSync(t) as unknown as { entities: { type: string }[] }).entities) c[e.type] = (c[e.type] ?? 0) + 1; return c; };
     const prima = conta(vero), dopo = conta(out);
     for (const t of ["LINE", "LWPOLYLINE", "POLYLINE", "ARC", "CIRCLE", "INSERT", "TEXT"]) expect(dopo[t] ?? 0).toBe(prima[t] ?? 0);
+    // i vertici delle polilinee restano tutti (senza, il lettore DXF non uscirebbe più dalla polilinea)
+    const vertici = (t: string) => t.split(/\r?\n/).filter((r) => r.trim() === "VERTEX").length;
+    expect(vertici(out)).toBe(vertici(vero));
+    expect(vertici(out)).toBeGreaterThan(100);
     expect(out.length).toBeLessThanOrEqual(vero.length);
     expect(Object.values(st.tenute).reduce((a, b) => a + b, 0)).toBeGreaterThan(10);
   });
