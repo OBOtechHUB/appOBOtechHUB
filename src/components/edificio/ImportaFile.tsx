@@ -75,9 +75,9 @@ export function ImportaFile({ onImporta, paginaIntera = false, daAprire }: { onI
   }
   function scegliVista(i: number | null) {
     if (!intero) return;
-    setVistaScelta(i); setErrore("");
-    try { usaLettura(i === null ? intero : intero.zona(intero.viste[i] as Vista)); }
-    catch (e) { setErrore(e instanceof Error ? e.message : "Disegno non leggibile."); }
+    setVistaScelta(i); setDxf(null);
+    // la lettura del disegno scelto tiene occupata la pagina per qualche decina di secondi: prima si mostra l'avviso
+    void esegui(async () => { await new Promise((ok) => window.setTimeout(ok, 80)); usaLettura(i === null ? intero : intero.zona(intero.viste[i] as Vista)); });
   }
 
   async function scegli(lista: File[]) {
@@ -235,7 +235,7 @@ export function ImportaFile({ onImporta, paginaIntera = false, daAprire }: { onI
       {main && <span className="ml-3 text-sm text-muted-foreground">{main.name}{files.length > 1 ? ` + ${files.length - 1} file collegati` : ""}</span>}
       {errore && <p role="alert" className="border-l-4 border-destructive pl-3 text-sm text-destructive">{errore}</p>}
       {fatto && <p role="status" className="border-l-4 border-accent pl-3 text-sm">{fatto}</p>}
-      {tipo === "dxf" && intero && <ScegliVista lettura={intero} scelta={vistaScelta} conScelta={!!dxf} onScegli={scegliVista} />}
+      {tipo === "dxf" && intero && <ScegliVista lettura={intero} scelta={vistaScelta} conScelta={!!dxf} occupato={busy} onScegli={scegliVista} />}
       {tipo === "dxf" && dxf?.approssimato && <p className="border-l-4 border-amber-500 pl-3 text-sm">Nel disegno non ci sono contorni chiusi: ho usato il contorno esterno delle linee di ogni layer. Scegli il layer dell'edificio, controlla l'impronta nell'anteprima e correggila dopo in Edificio 3D se serve.</p>}
       {lps && <section className="rounded-md border border-primary p-4" aria-labelledby="h-ifc-lps">
         <h3 id="h-ifc-lps" className="font-display text-lg font-semibold">File IFC di Progettazione LPS</h3>
@@ -478,7 +478,7 @@ function AnteprimaPianta({ elementi, onRuolo, onAltezza }: { elementi: ElementoV
 }
 
 /** File con più disegni affiancati: anteprima di tutto il file con i disegni numerati, e scelta di quello da usare. */
-function ScegliVista({ lettura, scelta, conScelta, onScegli }: { lettura: LetturaCad; scelta: number | null; conScelta: boolean; onScegli: (i: number | null) => void }) {
+function ScegliVista({ lettura, scelta, conScelta, occupato, onScegli }: { lettura: LetturaCad; scelta: number | null; conScelta: boolean; occupato: boolean; onScegli: (i: number | null) => void }) {
   const tela = useRef<HTMLCanvasElement>(null);
   const viste = lettura.viste;
   const fattore = lettura.unita ? metriUnita(lettura.unita) : null;
@@ -505,15 +505,17 @@ function ScegliVista({ lettura, scelta, conScelta, onScegli }: { lettura: Lettur
     const r = e.currentTarget.getBoundingClientRect(), s = (box.x1 - box.x0) / r.width;
     const x = box.x0 + (e.clientX - r.left) * s, y = box.y1 - (e.clientY - r.top) * s;
     const i = viste.findIndex((v) => x >= v.x0 && x <= v.x1 && y >= v.y0 && y <= v.y1);
-    if (i >= 0) onScegli(i);
+    if (i >= 0 && !occupato) onScegli(i);
   };
   return <section className="rounded-md border border-primary p-4" aria-labelledby="h-viste">
     <h3 id="h-viste" className="font-display text-lg font-semibold">Scegli il disegno da usare</h3>
     <p className="mt-1 text-sm">In questo file ci sono <b>{viste.length} disegni</b> affiancati (piante, prospetti, particolari…). Tocca nell'anteprima, o premi il pulsante, quello con la <b>pianta delle coperture</b>: i contorni e le misure si leggono solo da lì.</p>
     <canvas ref={tela} width={W} height={H} onClick={tocco} role="img" aria-label="Anteprima di tutto il file con i disegni numerati" className="mt-3 w-full cursor-pointer rounded-md border bg-white" />
     <div className="mt-3 flex flex-wrap gap-2">
-      {viste.map((v, i) => <Button key={i} size="sm" variant={scelta === i ? "default" : "outline"} onClick={() => onScegli(i)}>Disegno {i + 1} · {misura(v)}</Button>)}
-      <Button size="sm" variant={conScelta && scelta === null ? "default" : "ghost"} onClick={() => onScegli(null)}>Tutto il file</Button>
+      {viste.map((v, i) => <Button key={i} size="sm" disabled={occupato} variant={scelta === i ? "default" : "outline"} onClick={() => onScegli(i)}>Disegno {i + 1} · {misura(v)}</Button>)}
+      <Button size="sm" disabled={occupato} variant={conScelta && scelta === null ? "default" : "ghost"} onClick={() => onScegli(null)}>Tutto il file</Button>
     </div>
+    {occupato && <p role="status" className="mt-3 border-l-4 border-primary pl-3 text-sm font-semibold">Leggo {scelta === null ? "tutto il file" : `il disegno ${scelta + 1}`}: può servire anche mezzo minuto, la pagina resta ferma finché non ha finito. Poi qui sotto compare «1. Verifica la scala».</p>}
+    {!occupato && conScelta && <p role="status" className="mt-3 border-l-4 border-accent pl-3 text-sm">Uso {scelta === null ? "tutto il file" : `il disegno ${scelta + 1}`}: continua qui sotto con «1. Verifica la scala».</p>}
   </section>;
 }

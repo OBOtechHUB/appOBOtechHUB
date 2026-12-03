@@ -84,7 +84,7 @@ export async function trattiDWG(file: File, cartellaWasm?: string): Promise<{ tr
   catch (e) {
     // il lettore DWG del browser non ha memoria per i disegni molto pesanti (provato con una pianta da 93 MB)
     if (/memory|memoria|alloc/i.test(String((e as Error)?.message ?? e)))
-      throw new Error(`Questo DWG è troppo pesante per essere letto nel browser (${Math.round(file.size / 1048576)} MB). Nel CAD seleziona solo la pianta che serve e salvala in un file nuovo con il comando MBLOCCO (WBLOCK), poi importa quello; in alternativa importa il PDF della pianta.`);
+      throw new Error(`Questo DWG è troppo pesante per essere letto nel browser (${Math.round(file.size / 1048576)} MB). Caricalo in Dati edificio → «Documentazione del progetto» e premi «Converti»: quando è pronto, «Usa per l'edificio» apre la versione leggera. In alternativa, nel CAD salva solo la pianta che serve in un file nuovo con il comando MBLOCCO (WBLOCK).`);
     throw new Error("DWG non leggibile (versione non supportata o file danneggiato): salvalo come DXF dal CAD.");
   }
   if (ptr === undefined || ptr === 0) throw new Error("DWG non leggibile (versione non supportata o file danneggiato): salvalo come DXF dal CAD.");

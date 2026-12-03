@@ -57,7 +57,12 @@ export function DocumentazioneProgetto({ onImportaModello }: { onImportaModello?
   }
   async function importa(d: DocumentoProgetto) {
     setBusy(`Apro ${d.nome}…`);
-    try { const pronta = conv[d.percorso]?.stato === "fatto" ? conv[d.percorso] : undefined; const f = pronta ? await fileLeggero(pronta, d.nome) : await fileDocumento(d); if (!f) throw new Error("Documento non scaricato."); onImportaModello?.(f); setMsg(`${d.nome}: segui l'importazione qui sotto.`); }
+    try {
+      // per un DWG pesante si guarda sempre prima se c'è la versione leggera già pronta (anche se l'elenco non è ancora arrivato)
+      let stato = conv[d.percorso];
+      if (dwgPesante(d) && stato?.stato !== "fatto" && attivo) { const r = await conversioniProgetto(attivo.id).catch(() => null); if (r) { setConv(r); stato = r[d.percorso]; } }
+      if (dwgPesante(d) && stato?.stato !== "fatto") throw new Error(stato && stato.stato !== "errore" ? `${d.nome}: la versione leggera non è ancora pronta. ${testoStato(stato)}` : `${d.nome} è troppo pesante per il browser: premi prima «Converti» e aspetta che sia pronto.`);
+      const pronta = stato?.stato === "fatto" ? stato : undefined; const f = pronta ? await fileLeggero(pronta, d.nome) : await fileDocumento(d); if (!f) throw new Error("Documento non scaricato."); onImportaModello?.(f); setMsg(`${d.nome}: segui l'importazione qui sotto.`); }
     catch (e) { setMsg(e instanceof Error ? e.message : "Importazione non riuscita."); } finally { setBusy(""); }
   }
   const visibili = docs.filter((d) => nascosti || !d.nascosto), quantiNascosti = docs.filter((d) => d.nascosto).length;
