@@ -112,6 +112,7 @@ function Prospetto({ scelto, bloccoAperto, baseBlocco, onQuota }: { scelto: Corp
   async function apri(file: File) {
     setBusy(true); setErrore("");
     try {
+      setCad(null); setQuotaCad(null); setImg(null);
       if (/\.(dwg|dxf)$/i.test(file.name)) {
         // prospetto in CAD: livelli e profilo si leggono da soli, senza calibrare
         const { leggiProspetto } = await import("@/lib/leggiProspetto");
@@ -180,6 +181,9 @@ function ProspettoCad({ p, nomeFile, scelta, onScelta }: { p: ProspettoLetto; no
   const principali = sopra.filter((l, i) => i === sopra.length - 1 || sopra[i + 1]!.quota - l.quota > 1);
   const livelli = tutti || p.livelli.length <= 14 ? p.livelli : principali;
   const tratti = p.profilo.filter((t) => t.quota > 1);
+  // nel disegno si scrive il nome solo dei livelli abbastanza distanti tra loro (dall'alto), gli altri restano come linea
+  const scritti = new Set<(typeof livelli)[number]>(); let ultimo = Infinity;
+  for (const l of [...livelli].reverse()) if (ultimo - l.quota >= m) { scritti.add(l); ultimo = l.quota; }
   return <div className="mt-3">
     <p className="text-sm"><b>{nomeFile}</b> · larghezza {f2(p.larghezza)} m · punto più alto +{f2(p.sommita)} m{p.fondo < -0.5 ? ` · interrato fino a ${f2(p.fondo)} m` : ""} · unità del disegno: {p.nomeUnita}{p.unitaDichiarata ? "" : " (non dichiarata: stimata)"} · quota zero {p.zero === "numeri" ? "dalle quote scritte" : p.zero === "livello" ? "dal livello 0" : "dalla quota 0 del disegno"}</p>
     {p.avvisi.map((a) => <p key={a} role="alert" className="mt-1 text-sm text-[#7a1f16]">{a}</p>)}
@@ -189,7 +193,7 @@ function ProspettoCad({ p, nomeFile, scelta, onScelta }: { p: ProspettoLetto; no
         <line x1={-m} x2={W + m} y1={y(0)} y2={y(0)} stroke="#41525d" strokeWidth={m / 10} />
         {livelli.map((l) => <g key={l.nome + l.quota} className="cursor-pointer" onClick={() => onScelta(l.quota)}>
           <line x1={0} x2={W + m / 2} y1={y(l.quota)} y2={y(l.quota)} stroke={scelta === l.quota ? "#e2001a" : "#7694a4"} strokeWidth={scelta === l.quota ? m / 8 : m / 22} strokeDasharray={scelta === l.quota ? undefined : `${m / 3}`} />
-          <text x={W + m * 0.7} y={y(l.quota) + m / 3.2} fontSize={m * 0.8} fill={scelta === l.quota ? "#e2001a" : "#242424"}>{l.quota >= 0 ? "+" : ""}{f2(l.quota)} {l.nome.slice(0, 22)}</text>
+          {(scritti.has(l) || scelta === l.quota) && <text x={W + m * 0.7} y={y(l.quota) + m / 3.2} fontSize={m * 0.8} fill={scelta === l.quota ? "#e2001a" : "#242424"}>{l.quota >= 0 ? "+" : ""}{f2(l.quota)} {l.nome.slice(0, 22)}</text>}
         </g>)}
         {scelta != null && !livelli.some((l) => l.quota === scelta) && <line x1={0} x2={W + m / 2} y1={y(scelta)} y2={y(scelta)} stroke="#e2001a" strokeWidth={m / 8} />}
       </svg>
