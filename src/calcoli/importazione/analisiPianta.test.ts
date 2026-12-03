@@ -60,4 +60,14 @@ describe("prospetti scambiati per piante", () => {
     expect(sembraProspetto("disegno.dwg", [{ ruolo: "ignora", area: 0.4 }, { ruolo: "ignora", area: 0.2 }], [71.3, 41.4])).toMatch(/non sembra una pianta/);
     expect(sembraProspetto("disegno.dwg", [], [10, 10])).toBeNull();
   });
+  it("accanto a un impianto un numero grande è la quota a cui arriva, non la sua altezza", () => {
+    const base = { layer: "A", area: 1, testo: "" };
+    const el = [
+      { ...base, id: 0, punti: [[0, 0], [30, 0], [30, 20], [0, 20]] as [number, number][], area: 600, genitore: null, ruolo: "corpo" as const, altezza: 45.5 },
+      { ...base, id: 1, punti: [[5, 5], [7, 5], [7, 7], [5, 7]] as [number, number][], genitore: 0, ruolo: "impianto" as const, altezza: 47 },
+      { ...base, id: 2, punti: [[9, 5], [11, 5], [11, 7], [9, 7]] as [number, number][], genitore: 0, ruolo: "impianto" as const, altezza: 80 },
+    ];
+    const corpi = corpiDaPianta(el, 1, { corpo: 10, impianto: 1.5, lucernario: 0.6 });
+    expect(corpi.map((c) => [c.quotaBase, c.altezzaGronda])).toEqual([[0, 45.5], [45.5, 1.5], [45.5, 1.5]]);
+  });
 });

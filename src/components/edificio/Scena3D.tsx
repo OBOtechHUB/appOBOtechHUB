@@ -246,19 +246,11 @@ type Controlli = { target: THREE.Vector3; update: () => void } | null;
 /** Sposta la telecamera con un movimento morbido (0,7 s) verso la vista richiesta. */
 export function ControlloCamera({ richiesta }: { richiesta: RichiestaCamera | null }) {
   const camera = useThree((s) => s.camera), controls = useThree((s) => s.controls) as unknown as Controlli, invalidate = useThree((s) => s.invalidate);
-  const anim = useRef<{ p0: THREE.Vector3; t0: THREE.Vector3; p1: THREE.Vector3; t1: THREE.Vector3; t: number } | null>(null);
+  // la vista cambia subito (niente animazioni): con modelli pesanti il passaggio animato andava a scatti
   useEffect(() => {
     if (!richiesta || !controls) return;
-    const p1 = new THREE.Vector3(...richiesta.posizione), t1 = new THREE.Vector3(...richiesta.obiettivo);
-    if (richiesta.subito) { camera.position.copy(p1); controls.target.copy(t1); controls.update(); anim.current = null; invalidate(); return; }
-    anim.current = { p0: camera.position.clone(), t0: controls.target.clone(), p1, t1, t: 0 }; invalidate();
+    camera.position.set(...richiesta.posizione); controls.target.set(...richiesta.obiettivo); controls.update(); invalidate();
   }, [richiesta?.n, controls]); // eslint-disable-line react-hooks/exhaustive-deps
-  useFrame((_, dt) => {
-    const a = anim.current; if (!a || !controls) return;
-    a.t = Math.min(1, a.t + dt / 0.7); const k = 1 - Math.pow(1 - a.t, 3);
-    camera.position.lerpVectors(a.p0, a.p1, k); controls.target.lerpVectors(a.t0, a.t1, k); controls.update();
-    if (a.t >= 1) anim.current = null; invalidate();
-  });
   return null;
 }
 

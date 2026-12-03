@@ -121,6 +121,9 @@ export interface CorpoDaPianta { nome: string; impronta: P2[]; quotaBase: number
  * Corpi del modello dagli elementi scelti: i corpi partono da terra con la loro altezza (o quella predefinita),
  * impianti e lucernari stanno sopra il tetto del corpo che li contiene, con la loro altezza sopra il tetto.
  */
+/** Oltre questa altezza un numero scritto accanto a un impianto o a un lucernario è una quota, non la sua altezza. */
+export const ALTEZZA_MAX_SUL_TETTO = 8;
+
 export function corpiDaPianta(el: ElementoPianta[], fattore: number, predefinite: { corpo: number; impianto: number; lucernario: number }): CorpoDaPianta[] {
   const scelti = el.filter((e) => e.ruolo !== "ignora");
   const quota = new Map<number, number>(); // quota del tetto per id
@@ -130,10 +133,15 @@ export function corpiDaPianta(el: ElementoPianta[], fattore: number, predefinite
   const ordine = [...scelti].sort((a, b) => (a.ruolo === "corpo" ? 0 : 1) - (b.ruolo === "corpo" ? 0 : 1) || b.area - a.area);
   for (const e of ordine) {
     const r = e.ruolo as Exclude<Ruolo, "ignora">;
-    const h = e.altezza ?? predefinite[r];
+    let h = e.altezza ?? predefinite[r];
     // il tetto su cui appoggia: il genitore più vicino già calcolato che è un corpo
     let base = 0;
-    if (r !== "corpo") { let g = e.genitore; while (g !== null && !quota.has(g)) g = el.find((x) => x.id === g)?.genitore ?? null; base = g !== null ? quota.get(g)! : 0; }
+    if (r !== "corpo") {
+      let g = e.genitore; while (g !== null && !quota.has(g)) g = el.find((x) => x.id === g)?.genitore ?? null; base = g !== null ? quota.get(g)! : 0;
+      // accanto a un impianto il disegno riporta di solito la quota a cui arriva («+47,00»), non la sua altezza:
+      // oltre 8 m si legge come quota; se non torna con il tetto sotto vale l'altezza predefinita
+      if (e.altezza !== null && e.altezza > ALTEZZA_MAX_SUL_TETTO) { const sopra = e.altezza - base; h = base > 0 && sopra > 0 && sopra <= ALTEZZA_MAX_SUL_TETTO ? sopra : predefinite[r]; }
+    }
     quota.set(e.id, base + h);
     conta[r]++;
     const nome = r === "corpo" ? (e.testo && !altezzaDaTesto(e.testo) ? e.testo.slice(0, 40) : `Corpo ${conta.corpo}`) : r === "lucernario" ? `Lucernario ${conta.lucernario}` : `Impianto sul tetto ${conta.impianto}`;

@@ -291,6 +291,12 @@
 .google-auth { background: var(--google-background); color: var(--google-foreground); border-color: var(--google-border); }
 .viewer-canvas { min-height: 480px; height: 62vh; max-height: 800px; }
 @media (max-width: 640px) { .viewer-canvas { min-height: 350px; height: 52vh; } }
+/* Edificio 3D a tutto schermo: comandi in alto, modello che riempie il resto (z sotto le finestre di dialogo) */
+.viewer-pieno { position: fixed; inset: 0; z-index: 49; overflow: auto; background: var(--background); padding: 8px 12px 12px; }
+.viewer-pieno > :first-child { margin-top: 0; }
+.viewer-pieno > * { margin-top: 8px; }
+.viewer-pieno .viewer-canvas { height: calc(100vh - 150px); max-height: none; min-height: 300px; }
+html.viewer-pieno-aperto { overflow: hidden; }
 
 @layer base {
   * {
@@ -659,6 +665,7 @@ main table th { color: #616161; font-weight: 600; }
 /* ===== Stesse proporzioni del CRM sul computer: il CRM in ufficio si usa all'80 % (barra 38 px, testo 11 px).
    Solo con mouse e schermo largo; iPad e iPhone restano al 100 %. Le mappe tornano a scala 1 (Leaflet non regge lo zoom). */
 @media (hover: hover) and (pointer: fine) { html { zoom: .8; } .leaflet-container { zoom: 1.25; } }
+@media (hover: hover) and (pointer: fine) { .viewer-pieno .viewer-canvas { height: calc(125vh - 190px); } }
 /* contenuto a tutta larghezza come nel CRM (prima si fermava a 1600 px) */
 main[class*="max-w-"]:not(.crm-accesso) { max-width: none; }
 
