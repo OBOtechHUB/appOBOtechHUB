@@ -30,7 +30,7 @@ const righeDi = (file: string) => createInterface({ input: createReadStream(file
 async function converti(dwg: string, leggero: string): Promise<{ st: StatisticheDxf; dxf: number; fuori: number }> {
   const dxf = `${dwg}.dxf`;
   rmSync(dxf, { force: true });
-  const r = spawnSync(DWG2DXF, ["-y", "-o", dxf, dwg], { stdio: ["ignore", "ignore", "pipe"], timeout: 45 * 60 * 1000, maxBuffer: 64 * 1024 * 1024 });
+  const r = spawnSync(DWG2DXF, ["-y", "-o", dxf, dwg], { stdio: "ignore", timeout: Number(process.env.DWG_MINUTI ?? 45) * 60 * 1000 });
   if (r.error && (r.error as NodeJS.ErrnoException).code === "ENOENT") throw new Error("lettore DWG non installato sul computer di conversione");
   // dwg2dxf esce spesso con un codice di avviso anche quando il DXF è completo: conta il file scritto
   if (!existsSync(dxf) || statSync(dxf).size < 200) throw new Error(r.signal ? "lettura del DWG interrotta (troppo lunga o memoria finita)" : "il DWG non si legge (versione non supportata o file danneggiato)");

@@ -67,8 +67,12 @@ jobs:
           export DWG2DXF="$HOME/libredwg/bin/dwg2dxf"
           mkdir -p /tmp/esempi && cd /tmp/esempi
           for f in example_2000.dwg example_2018.dwg; do curl -sSfL -o "$f" "https://raw.githubusercontent.com/LibreDWG/libredwg/master/test/test-data/$f"; done
+          ls -la /tmp/esempi
+          # prima il lettore da solo, con un limite di tempo: così si vede se è lui a fermarsi
+          for f in /tmp/esempi/*.dwg; do echo "dwg2dxf $(basename "$f")"; timeout 300 "$DWG2DXF" -y -o "$f.solo.dxf" "$f" > /dev/null 2>&1; echo "  uscita $? · $(stat -c %s "$f.solo.dxf" 2>/dev/null || echo 0) byte"; done
           cd "$GITHUB_WORKSPACE"
-          for f in /tmp/esempi/*.dwg; do /usr/bin/time -f "tempo %e s, memoria %M kB" bun scripts/converti-dwg.ts prova "$f"; done
+          export DWG_MINUTI=5
+          for f in /tmp/esempi/*.dwg; do echo "conversione $(basename "$f")"; timeout 600 bun scripts/converti-dwg.ts prova "$f"; done
           bun install --frozen-lockfile > /dev/null 2>&1 || bun install > /dev/null
           bun -e 'import P from "dxf-parser"; import { readFileSync } from "node:fs"; for (const f of ["example_2000","example_2018"]) { const d = new P().parseSync(readFileSync(`/tmp/esempi/${f}.dwg.leggero.dxf`,"utf8")); const c = {}; for (const e of d.entities) c[e.type] = (c[e.type]||0)+1; console.log(f, "riletto dal lettore DXF dell app:", JSON.stringify(c), "blocchi", Object.keys(d.blocks||{}).length); if (!d.entities.length) process.exit(1); }'
       - name: Converte le richieste in attesa
