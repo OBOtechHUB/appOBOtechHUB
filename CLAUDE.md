@@ -16,7 +16,8 @@ App di progettazione della protezione contro i fulmini (CEI EN IEC 62305:2026-10
 - Percorsi dei file di `public/` sempre con `risorsa()` di `src/lib/base.ts`.
 
 ## Database (Supabase, progetto `qzfosidvjsyivaibnadf`)
-- Le modifiche sono file `supabase/<nome>.sql` che **Marco esegue a mano** nel SQL Editor: mandargli sempre il file, idempotente, con controllo finale. Numerarli nel recap (oggi fino a SQL 22: 21 `richieste-app.sql`, 22 `ordine-app.sql`).
+- Le modifiche sono file `supabase/<nome>.sql` che **Marco esegue a mano** nel SQL Editor: mandargli sempre il file, idempotente, con controllo finale. Numerarli nel recap (oggi fino a SQL 23: 21 `richieste-app.sql`, 22 `ordine-app.sql`, 23 `conversioni-dwg.sql`).
+- **DWG pesanti**: il lettore DWG del browser non supera 4 GB di memoria (una pianta da 93 MB non si apre). Conversione esterna: richiesta nella tabella `conversioni_dwg` (SQL 23) → workflow `converti-dwg.yml` (LibreDWG compilato sul computer di GitHub, `scripts/converti-dwg.ts`, `src/calcoli/importazione/dxfLeggero.ts`) → DXF leggero `.dxf.gz` accanto all'originale; in app `src/lib/conversioneDwg.ts` e pulsante «Converti» in Documentazione. Serve il segreto GitHub `SUPABASE_SERVICE_KEY` (mai nel repository); nel registro delle run mai nomi di file.
 - Provare ogni SQL su Postgres locale **con `set role authenticated`** e l'utente simulato, non da superutente (guasto del 25/11: policy con subquery su una tabella revocata agli utenti; risolto con funzione security definer).
 
 ## Versioni CAD e istruzioni
