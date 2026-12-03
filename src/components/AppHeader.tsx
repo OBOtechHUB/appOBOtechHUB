@@ -57,10 +57,13 @@ const DISEGNI: Record<Exclude<TipoPannello, "account">, ReactNode> = {
   nuovo: <path d="M12 5v14M5 12h14" />,
   notifiche: <path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20a2 2 0 0 0 4 0" />,
   impostazioni: <><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" /><circle cx="12" cy="12" r="3" /></>,
-  aiuto: <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3M12 17h.01" />,
+  aiuto: <path d="M8 8.6a4 4 0 1 1 6.3 3.3c-1.4 1-2.3 1.8-2.3 3.3M12 19.2h.01" />,
 };
 const NOMI_ICONE: Record<Exclude<TipoPannello, "account">, string> = { assistente: "Assistente: novità da leggere, pagine fissate e recenti", nuovo: "Nuovo: crea un progetto, un calcolo o un'attività", notifiche: "Notifiche", impostazioni: "Impostazioni: aspetto, testo, lingua e informazioni", aiuto: "Aiuto: istruzioni e guide" };
 /** Le sei icone a destra, come nel CRM: Assistente, Nuovo, Notifiche, Impostazioni, Aiuto e il cerchio con le iniziali. */
+/** nome scritto dalle altre app di OBO Hub all'accesso: riserva quando il profilo non lo dà */
+function nomeSalvato(): string { try { return (JSON.parse(localStorage.getItem("obo-utente") || "{}") as { nome?: string }).nome || localStorage.getItem("obo-nome") || ""; } catch { return ""; } }
+
 function SeiIcone({ nome, email, esci, riserva }: { nome: string; email: string; esci: () => void; riserva: Record<TipoPannello, () => void> }) {
   const chi = cognomeNome(nome);
   const [daLeggere, setDaLeggere] = useState(0);
@@ -227,7 +230,7 @@ export function AppHeader() {
   // senza i pannelli comuni (in sviluppo, fuori dal sito) le icone portano alle pagine dell'app
   const riserva: Record<TipoPannello, () => void> = { assistente: () => void navigate({ to: "/assistente" }), nuovo: () => void navigate({ to: "/progetti" }), notifiche: () => { window.location.href = `${URL_HUB}novita.html?app=lps`; },
     impostazioni: cambiaTema, aiuto: () => void navigate({ to: "/guida" }), account: () => void navigate({ to: "/profilo" }) };
-  const nomeUtente = abilitato ? formattaNome(accesso.profilo?.nome && !/^amministratore$/i.test(accesso.profilo.nome) ? accesso.profilo.nome : "", accesso.email || accesso.profilo?.email || user?.email) || (visitatore ? accesso.profilo?.nome ?? "Visitatore" : "") : "";
+  const nomeUtente = abilitato ? formattaNome(accesso.profilo?.nome && !/^amministratore$/i.test(accesso.profilo.nome) ? accesso.profilo.nome : "", accesso.email || accesso.profilo?.email || user?.email) || (visitatore ? accesso.profilo?.nome ?? "Visitatore" : "") || nomeSalvato() || "Utente" : "";
 
   // Amministrazione: è di tutto OBO Hub (accessi di tutte le app), quindi ha la sua barra senza le voci di Progettazione LPS
   if (/\/admin(\/|$)/.test(percorso)) {
@@ -257,7 +260,7 @@ export function AppHeader() {
           </nav>
         </div>
       </header>
-      <MenuLaterale app="admin" etichetta="Sezioni di Amministrazione" gruppi={gruppiAdmin} piede={abilitato && nomeUtente ? [] : piedeComune} percorso={percorso} aperto={aperto} onChiudi={chiudiMenu} hub={{ href: URL_HUB }} tuttiAperti />
+      <MenuLaterale app="admin" etichetta="Sezioni di Amministrazione" gruppi={gruppiAdmin} piede={abilitato ? [] : piedeComune} percorso={percorso} aperto={aperto} onChiudi={chiudiMenu} hub={{ href: URL_HUB }} tuttiAperti />
       </>
     );
   }
@@ -286,7 +289,7 @@ export function AppHeader() {
       </header>
       <FasiProgetto visibile={visibile} />
       <RicercaGlobale aperta={ricerca} onChiudi={() => setRicerca(false)} />
-      <MenuLaterale app="lps" etichetta="Sezioni di Progettazione LPS" gruppi={gruppiVisibili} piede={abilitato && nomeUtente ? [] : piede} piedeExtra={abilitato && nomeUtente ? undefined : rigaTesto} percorso={percorso} aperto={aperto} onChiudi={chiudiMenu} hub={{ href: URL_HUB }} />
+      <MenuLaterale app="lps" etichetta="Sezioni di Progettazione LPS" gruppi={gruppiVisibili} piede={abilitato ? [] : piede} piedeExtra={abilitato ? undefined : rigaTesto} percorso={percorso} aperto={aperto} onChiudi={chiudiMenu} hub={{ href: URL_HUB }} />
     </>
   );
 }
