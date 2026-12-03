@@ -74,8 +74,8 @@ async function caricaLibreria(cartellaWasm?: string) {
   return libreria;
 }
 
-/** Legge un DWG (AutoCAD R14–2018 e successivi supportati da LibreDWG). */
-export async function leggiDWG(file: File, cartellaWasm?: string): Promise<LetturaCad> {
+/** Tutte le linee e i testi dello spazio modello di un DWG, con l'unità dichiarata (per la pianta e per i prospetti). */
+export async function trattiDWG(file: File, cartellaWasm?: string): Promise<{ tratti: PoliCad[]; testi: TestoCad[]; unita: Unita | null }> {
   if (file.size > 500 * 1024 * 1024) throw new Error("DWG oltre 500 MB.");
   let lettore: { lib: Libreria; tipoDwg: number };
   try { lettore = await caricaLibreria(cartellaWasm); } catch { throw new Error("Lettore DWG non disponibile in questo momento: riprova, oppure salva il disegno come DXF."); }
@@ -84,10 +84,16 @@ export async function leggiDWG(file: File, cartellaWasm?: string): Promise<Lettu
   try {
     const db = lettore.lib.convert(ptr);
     // tutte le linee del disegno: polilinee, linee, archi, cerchi, spline, blocchi (non solo polilinee chiuse)
-    const poli = trattiDaEntita((db.entities ?? []) as EntitaCad[], blocchiDaDatabase(db));
-    if (!poli.length) throw new Error("Nel DWG non ci sono linee nello spazio modello: forse il disegno è solo nello spazio carta. Prova a salvarlo di nuovo dal CAD, oppure importa il PDF della pianta.");
-    return letturaDaPolilinee(poli, unitaDaInsunits(db.header?.INSUNITS), "DWG", testiDaDatabase(db));
+    const tratti = trattiDaEntita((db.entities ?? []) as EntitaCad[], blocchiDaDatabase(db));
+    if (!tratti.length) throw new Error("Nel DWG non ci sono linee nello spazio modello: forse il disegno è solo nello spazio carta. Prova a salvarlo di nuovo dal CAD, oppure importa il PDF della pianta.");
+    return { tratti, testi: testiDaDatabase(db), unita: unitaDaInsunits(db.header?.INSUNITS) };
   } finally {
     try { lettore.lib.dwg_free(ptr); } catch { /* memoria già liberata */ }
   }
+}
+
+/** Legge un DWG (AutoCAD R14–2018 e successivi supportati da LibreDWG). */
+export async function leggiDWG(file: File, cartellaWasm?: string): Promise<LetturaCad> {
+  const { tratti, testi, unita } = await trattiDWG(file, cartellaWasm);
+  return letturaDaPolilinee(tratti, unita, "DWG", testi);
 }

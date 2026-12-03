@@ -8,15 +8,18 @@ import {letturaDaPolilinee,type LetturaCad} from "@/lib/letturaCad";
 import type {PoliCad,TestoCad} from "@/calcoli/importazione/analisiPianta";
 import {spostaEntita,trattiDaEntita,type EntitaCad} from "@/calcoli/importazione/contorni";
 /** DXF: polilinee (chiuse = impronte), testi (altezze e nomi) e unità dichiarata; `scala` moltiplica le coordinate dei corpi. */
-export async function leggiDXF(file:File,scala:number):Promise<LetturaCad>{const {default:DxfParser}=await import("dxf-parser");const data=new DxfParser().parseSync(await file.text());if(!data)throw new Error("DXF non leggibile.");
+/** Tutte le linee e i testi dello spazio modello di un DXF, con l'unità dichiarata (per la pianta e per i prospetti). */
+export async function trattiDXF(file:File):Promise<{tratti:PoliCad[];testi:TestoCad[];unita:Unita|null}>{const {default:DxfParser}=await import("dxf-parser");const data=new DxfParser().parseSync(await file.text());if(!data)throw new Error("DXF non leggibile.");
   type Ent={type:string;layer?:string;shape?:boolean;vertices?:{x:number;y:number}[];text?:string;startPoint?:{x:number;y:number};position?:{x:number;y:number}};
   const ent=data.entities as unknown as Ent[];
   const blocchi:Record<string,EntitaCad[]>={};for(const [k,b] of Object.entries((data as unknown as {blocks?:Record<string,{entities?:EntitaCad[];position?:{x:number;y:number}}>}).blocks??{})){const bp=b.position;blocchi[k]=(b.entities??[]).map((e)=>bp&&(bp.x||bp.y)?spostaEntita(e,-bp.x,-bp.y):e);}
   const poli:PoliCad[]=trattiDaEntita(ent as unknown as EntitaCad[],blocchi,{rotazioneInGradi:true});
   if(!poli.length)throw new Error("Nel DXF non ci sono linee o polilinee nello spazio modello: forse il disegno è solo nello spazio carta o è un'immagine. Prova a esportarlo di nuovo, oppure importa il PDF della pianta.");
   const testi:TestoCad[]=ent.filter((e)=>(e.type==="TEXT"||e.type==="MTEXT")&&typeof e.text==="string").flatMap((e)=>{const p=e.startPoint??e.position;return p?[{layer:e.layer||"0",x:p.x,y:p.y,testo:e.text??""}]:[];});
-  const header=(data as unknown as {header?:Record<string,unknown>}).header??{};
-  const base=letturaDaPolilinee(poli,unitaDaInsunits(header["$INSUNITS"]),"DXF",testi);
+  return {tratti:poli,testi,unita:unitaDaInsunits((data as unknown as {header?:Record<string,unknown>}).header?.["$INSUNITS"])};}
+export async function leggiDXF(file:File,scala:number):Promise<LetturaCad>{
+  const {tratti,testi,unita}=await trattiDXF(file);
+  const base=letturaDaPolilinee(tratti,unita,"DXF",testi);
   return scala===1?base:{...base,corpi:(layer:string)=>base.corpi(layer).map((c)=>({...c,impronta:c.impronta.map((p)=>[p[0]*scala,p[1]*scala] as [number,number])}))};
 }
 export async function leggiKML(file:File):Promise<ModelloEdificio>{const xml=new DOMParser().parseFromString(await file.text(),"application/xml");if(xml.querySelector("parsererror"))throw new Error("KML non valido.");const polygons=[...xml.getElementsByTagName("Polygon")];let origine:{lat:number;lon:number}|undefined;

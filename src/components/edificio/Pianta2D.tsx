@@ -12,6 +12,7 @@ import type { Corpo, Punto2 } from "@/calcoli/edificio/tipi";
 import { applicaQuota, bloccoDaPunti, centroide, corpoSotto, improntaDaPunti, quotaDaProspetto, quotaGronda, scalaDaDuePunti, sommita, type P } from "@/calcoli/edificio/pianta2D";
 import { massimo, minimo } from "@/lib/estremi";
 import type { PianoImportato } from "@/lib/leggiPdf";
+import type { ProspettoLetto } from "@/lib/leggiProspetto";
 
 const f2 = (v: number) => v.toLocaleString("it-IT", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 type Modo = "seleziona" | "rettangolo" | "poligono";
@@ -104,12 +105,20 @@ function Prospetto({ scelto, bloccoAperto, baseBlocco, onQuota }: { scelto: Corp
   const [fase, setFase] = useState<"calibra" | "terra" | "leggi">("calibra"), [cal, setCal] = useState<P[]>([]), [metri, setMetri] = useState<number | null>(null);
   const [terra, setTerra] = useState<number | null>(null), [letto, setLetto] = useState<P | null>(null), [zoom, setZoom] = useState(1);
   const svg = useRef<SVGSVGElement | null>(null);
+  const [cad, setCad] = useState<ProspettoLetto | null>(null), [quotaCad, setQuotaCad] = useState<number | null>(null);
   const mpp = cal.length === 2 && metri ? scalaDaDuePunti(cal[0]!, cal[1]!, metri) : null;
-  const quota = letto && terra != null && mpp ? quotaDaProspetto(terra, letto.y, mpp) : null;
+  const quota = cad ? quotaCad : letto && terra != null && mpp ? quotaDaProspetto(terra, letto.y, mpp) : null;
 
   async function apri(file: File) {
     setBusy(true); setErrore("");
     try {
+      if (/\.(dwg|dxf)$/i.test(file.name)) {
+        // prospetto in CAD: livelli e profilo si leggono da soli, senza calibrare
+        const { leggiProspetto } = await import("@/lib/leggiProspetto");
+        const p = await leggiProspetto(file);
+        setCad(p); setQuotaCad(null); setImg(null); setNomeFile(file.name); return;
+      }
+      setCad(null); setQuotaCad(null);
       const { leggiPdf, leggiImmagine } = await import("@/lib/leggiPdf");
       const p = /\.pdf$/i.test(file.name) ? await leggiPdf(file, 1) : await leggiImmagine(file);
       setImg(p); setNomeFile(file.name); setCal([]); setTerra(null); setLetto(null); setFase("calibra"); setZoom(1);
@@ -125,10 +134,11 @@ function Prospetto({ scelto, bloccoAperto, baseBlocco, onQuota }: { scelto: Corp
   const r = img ? Math.max(img.larghezzaPx, img.altezzaPx) / 150 : 1;
 
   return <details className="mt-5 rounded-md border p-4">
-    <summary className="cursor-pointer font-semibold"><FileImage className="mr-1 inline size-4" />Altezze da un prospetto o da una sezione (PDF o immagine)</summary>
-    <p className="mt-2 text-sm text-muted-foreground">1) Calibra: tocca due punti di cui conosci la distanza (una quota scritta, una campata) e scrivi i metri. 2) Tocca la linea di terra (±0,00). 3) Tocca il punto più alto del corpo o del blocco: la quota si applica al corpo scelto in pianta o al nuovo blocco.</p>
-    <input type="file" accept=".pdf,.png,.jpg,.jpeg,.webp" className="mt-2 text-sm" aria-label="Prospetto o sezione" disabled={busy} onChange={(e) => { const f = e.target.files?.[0]; e.currentTarget.value = ""; if (f) void apri(f); }} />
-    {busy && <p className="mt-2 text-sm">Apro il file…</p>}{errore && <p role="alert" className="mt-2 text-sm text-destructive">{errore}</p>}
+    <summary className="cursor-pointer font-semibold"><FileImage className="mr-1 inline size-4" />Altezze da un prospetto o da una sezione (DWG, DXF, PDF o immagine)</summary>
+    <p className="mt-2 text-sm text-muted-foreground"><b>DWG o DXF:</b> l'app legge da sola i livelli con il nome e la quota e il profilo dell'edificio; tocca un livello o un tratto del profilo e applica la quota al corpo scelto in pianta. <b>PDF o immagine:</b> si calibra a mano, come spiegato qui sotto.</p>
+    <p className="mt-1 text-sm text-muted-foreground">1) Calibra: tocca due punti di cui conosci la distanza (una quota scritta, una campata) e scrivi i metri. 2) Tocca la linea di terra (±0,00). 3) Tocca il punto più alto del corpo o del blocco: la quota si applica al corpo scelto in pianta o al nuovo blocco.</p>
+    <input type="file" accept=".dwg,.dxf,.pdf,.png,.jpg,.jpeg,.webp" className="mt-2 text-sm" aria-label="Prospetto o sezione" disabled={busy} onChange={(e) => { const f = e.target.files?.[0]; e.currentTarget.value = ""; if (f) void apri(f); }} />
+    {busy && <p className="mt-2 text-sm">Apro il file… (un DWG grande può richiedere fino a un minuto)</p>}{errore && <p role="alert" className="mt-2 text-sm text-destructive">{errore}</p>}
     {img && <>
       <div className="mt-3 flex flex-wrap items-end gap-2">
         {(["calibra", "terra", "leggi"] as const).map((f, i) => <Button key={f} size="sm" variant={fase === f ? "default" : "outline"} aria-pressed={fase === f} disabled={f !== "calibra" && !mpp} onClick={() => setFase(f)}>{i + 1}. {f === "calibra" ? "Calibra" : f === "terra" ? "Linea di terra" : "Leggi quota"}</Button>)}
@@ -145,15 +155,57 @@ function Prospetto({ scelto, bloccoAperto, baseBlocco, onQuota }: { scelto: Corp
           {letto && <><line x1={0} x2={img.larghezzaPx} y1={letto.y} y2={letto.y} stroke="#e2001a" strokeWidth={r / 2} /><circle cx={letto.x} cy={letto.y} r={r} fill="#e2001a" /></>}
         </svg>
       </div>
-      {quota != null && <div className="mt-3 flex flex-wrap items-center gap-2 rounded-md bg-muted p-3 text-sm">
-        <b>Quota letta: +{f2(quota)} m</b>
+    </>}
+    {cad && <ProspettoCad p={cad} nomeFile={nomeFile} scelta={quotaCad} onScelta={setQuotaCad} />}
+    {quota != null && <div className="mt-3 flex flex-wrap items-center gap-2 rounded-md bg-muted p-3 text-sm">
+        <b>Quota letta: {quota >= 0 ? "+" : ""}{f2(quota)} m</b>
         {scelto && <><span>· {scelto.nome}:</span>
           <Button size="sm" variant="outline" onClick={() => onQuota(quota, "gronda")}>Usa come gronda</Button>
           <Button size="sm" variant="outline" onClick={() => onQuota(quota, "colmo")}>Usa come colmo</Button>
           <Button size="sm" variant="outline" onClick={() => onQuota(quota, "base")}>Usa come quota base</Button></>}
         {bloccoAperto && <Button size="sm" onClick={() => onQuota(quota, "blocco")}>Sommità del nuovo blocco (altezza {f2(Math.max(0, quota - baseBlocco))} m)</Button>}
         {!scelto && !bloccoAperto && <span className="text-muted-foreground">Scegli un corpo in pianta o punta un nuovo blocco per applicare la quota.</span>}
-      </div>}
-    </>}
+    </div>}
   </details>;
+}
+
+/** Prospetto letto da un DWG / DXF: profilo dell'edificio disegnato con i livelli, elenco dei livelli e dei tratti del profilo. */
+function ProspettoCad({ p, nomeFile, scelta, onScelta }: { p: ProspettoLetto; nomeFile: string; scelta: number | null; onScelta: (q: number) => void }) {
+  const [tutti, setTutti] = useState(false);
+  const basso = Math.min(p.fondo, 0), alto = Math.max(p.sommita, 1), H = alto - basso, W = Math.max(p.larghezza, 1);
+  const m = Math.max(W, H) / 40, y = (q: number) => alto - q;
+  const sagoma = p.linea.length ? `M0,${y(basso)} ` + p.linea.map(([x, q]) => `L${x},${y(q)} L${x + 0.25},${y(q)}`).join(" ") + ` L${W},${y(basso)} Z` : "";
+  // livelli da mostrare: se sono tanti, prima quelli sopra terra più alti di ogni gruppo vicino (entro 1 m)
+  const sopra = p.livelli.filter((l) => l.quota >= -0.01);
+  const principali = sopra.filter((l, i) => i === sopra.length - 1 || sopra[i + 1]!.quota - l.quota > 1);
+  const livelli = tutti || p.livelli.length <= 14 ? p.livelli : principali;
+  const tratti = p.profilo.filter((t) => t.quota > 1);
+  return <div className="mt-3">
+    <p className="text-sm"><b>{nomeFile}</b> · larghezza {f2(p.larghezza)} m · punto più alto +{f2(p.sommita)} m{p.fondo < -0.5 ? ` · interrato fino a ${f2(p.fondo)} m` : ""} · unità del disegno: {p.nomeUnita}{p.unitaDichiarata ? "" : " (non dichiarata: stimata)"} · quota zero {p.zero === "numeri" ? "dalle quote scritte" : p.zero === "livello" ? "dal livello 0" : "dalla quota 0 del disegno"}</p>
+    {p.avvisi.map((a) => <p key={a} role="alert" className="mt-1 text-sm text-[#7a1f16]">{a}</p>)}
+    <div className="mt-2 overflow-auto rounded-md border bg-white">
+      <svg viewBox={`${-m} ${-m} ${W + 2 * m + W * 0.22} ${H + 2 * m}`} className="h-auto w-full" style={{ maxHeight: "60vh" }} role="img" aria-label="Profilo dell'edificio letto dal prospetto">
+        <path d={sagoma} fill="#e4ebed" stroke="#41525d" strokeWidth={m / 12} />
+        <line x1={-m} x2={W + m} y1={y(0)} y2={y(0)} stroke="#41525d" strokeWidth={m / 10} />
+        {livelli.map((l) => <g key={l.nome + l.quota} className="cursor-pointer" onClick={() => onScelta(l.quota)}>
+          <line x1={0} x2={W + m / 2} y1={y(l.quota)} y2={y(l.quota)} stroke={scelta === l.quota ? "#e2001a" : "#7694a4"} strokeWidth={scelta === l.quota ? m / 8 : m / 22} strokeDasharray={scelta === l.quota ? undefined : `${m / 3}`} />
+          <text x={W + m * 0.7} y={y(l.quota) + m / 3.2} fontSize={m * 0.8} fill={scelta === l.quota ? "#e2001a" : "#242424"}>{l.quota >= 0 ? "+" : ""}{f2(l.quota)} {l.nome.slice(0, 22)}</text>
+        </g>)}
+        {scelta != null && !livelli.some((l) => l.quota === scelta) && <line x1={0} x2={W + m / 2} y1={y(scelta)} y2={y(scelta)} stroke="#e2001a" strokeWidth={m / 8} />}
+      </svg>
+    </div>
+    <div className="mt-3 grid gap-4 lg:grid-cols-2">
+      <div>
+        <h4 className="text-sm font-semibold">Livelli ({p.livelli.length}){p.livelli.length > 14 && <button type="button" className="ml-2 text-xs font-normal text-[#115ea3] underline" onClick={() => setTutti((v) => !v)}>{tutti ? "solo i principali" : "mostra tutti"}</button>}</h4>
+        <div className="mt-1 flex flex-wrap gap-1.5">{[...livelli].reverse().map((l) => <Button key={l.nome + l.quota} size="sm" variant={scelta === l.quota ? "default" : "outline"} aria-pressed={scelta === l.quota} onClick={() => onScelta(l.quota)}>{l.nome} · {l.quota >= 0 ? "+" : ""}{f2(l.quota)}</Button>)}</div>
+        {!p.livelli.length && <p className="mt-1 text-sm text-muted-foreground">Nessun livello con il nome nel disegno.</p>}
+      </div>
+      <div>
+        <h4 className="text-sm font-semibold">Profilo: quota più alta lungo il prospetto</h4>
+        <p className="text-xs text-muted-foreground">Da sinistra a destra. Comprende parapetti, volumi tecnici e impianti in copertura.</p>
+        <div className="mt-1 max-h-56 overflow-auto"><table className="w-full text-sm"><thead><tr className="text-left"><th>Da (m)</th><th>A (m)</th><th>Larghezza</th><th>Quota</th><th /></tr></thead>
+          <tbody>{tratti.map((t) => <tr key={t.x1} className={scelta === t.quota ? "bg-muted" : ""}><td>{f2(t.x1)}</td><td>{f2(t.x2)}</td><td>{f2(t.x2 - t.x1)} m</td><td><b>+{f2(t.quota)}</b></td><td className="text-right"><Button size="sm" variant="outline" onClick={() => onScelta(t.quota)}>Usa</Button></td></tr>)}</tbody></table></div>
+      </div>
+    </div>
+  </div>;
 }

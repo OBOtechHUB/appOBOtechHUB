@@ -2,6 +2,16 @@
   "nota": "Registro degli aggiornamenti di Progettazione LPS. Una voce per aggiornamento, la più recente per prima (app: lps). Viene mostrato nella barra \"Aggiorna app\", nel riquadro Novità e nella pagina Novità di OBO Hub. Le novità solo grafiche (animazioni, sigle, aspetto) non si mostrano: restano conservate in 'grafica_non_mostrata'.",
   "aggiornamenti": [
     {
+      "id": "2026-12-03-lps-91",
+      "data": "2026-12-03",
+      "app": "lps",
+      "titolo": "Altezze dal prospetto in DWG o DXF",
+      "voci": [
+        "Edificio 3D → «Altezze da un prospetto o da una sezione»: ora si può caricare anche il prospetto in DWG o DXF. L'app legge da sola i livelli con il loro nome e la quota (es. ROOF LEVEL +45,20) e il profilo dell'edificio, cioè la quota più alta lungo il prospetto: tocchi un livello o un tratto del profilo e la quota va al corpo scelto in pianta (gronda, colmo, base) o al nuovo blocco sul tetto. Non serve calibrare.",
+        "Con PDF e immagini resta la lettura a mano con i due punti e la linea di terra."
+      ]
+    },
+    {
       "id": "2026-12-02-lps-90",
       "data": "2026-12-02",
       "app": "lps",
