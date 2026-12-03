@@ -648,3 +648,5 @@ main table th { color: #616161; font-weight: 600; }
 /* ===== Stesse proporzioni del CRM sul computer: il CRM in ufficio si usa all'80 % (barra 38 px, testo 11 px).
    Solo con mouse e schermo largo; iPad e iPhone restano al 100 %. Le mappe tornano a scala 1 (Leaflet non regge lo zoom). */
 @media (min-width: 1024px) and (hover: hover) and (pointer: fine) { html { zoom: .8; } .leaflet-container { zoom: 1.25; } }
+/* contenuto a tutta larghezza come nel CRM (prima si fermava a 1600 px) */
+main[class*="max-w-"]:not(.crm-accesso) { max-width: none; }
