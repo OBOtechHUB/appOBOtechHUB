@@ -135,7 +135,7 @@
   --google-background: #ffffff;
   --google-border: #747775;
   --google-foreground: #1f1f1f;
-  --background: #f5f5f5;
+  --background: #fafafa;
   --foreground: #242424;
   --card: #ffffff;
   --card-foreground: #212529;
@@ -633,3 +633,14 @@ main h2:not(.crm-libero) { line-height: 16px; }
 main p, main li, main td, main label { line-height: 20px; }
 main table th { color: #616161; font-weight: 600; }
 .dark main table th { color: inherit; }
+
+/* ===== IDENTICO AL CRM AZIENDALE (misure e colori dalle schermate di Marco del 03/12/2026) =====
+   barra #7694A4 a tutta larghezza sopra il menu; ricerca chiara; iniziali nel cerchio bianco; fondo #FAFAFA. */
+.crm-barra, .dark .crm-barra { background: #7694a4; position: relative; z-index: 40; }
+@media (min-width: 1024px) { html.ml-attivo .crm-barra { margin-left: calc(-1 * var(--ml-spazio, 0px)); } }
+.crm-cerca-barra { background: #e1e8eb; border: 1px solid #616161; color: #424242; }
+.crm-cerca-barra svg { color: #1e75c1; }
+.crm-cerca-barra:hover { background: #fff; color: #242424; }
+@media (max-width: 640px) { .crm-cerca-barra { background: transparent; border-color: transparent; } .crm-cerca-barra svg { color: #fff; } }
+.crm-collega { color: #115ea3; }
+.dark .crm-collega { color: #62abf5; }

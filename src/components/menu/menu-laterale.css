@@ -129,3 +129,42 @@
 .ml-mini button:disabled { opacity: .4; cursor: default; }
 .ml-mini svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .ml-mini span { min-width: 38px; text-align: center; font-size: 12px; color: var(--ml-tenue); font-variant-numeric: tabular-nums; }
+
+
+/* ===== Come il CRM aziendale (03/12/2026): colonna grigio chiaro sotto la barra in alto, aperta con i nomi (220 px)
+   o chiusa con le sole icone (48 px); si apre e si chiude solo con le tre righette in cima, non passando il mouse.
+   Voce scelta: fondo bianco con barretta blu a sinistra. Titoli dei gruppi in grassetto, senza icona. ===== */
+.ml {
+  --ml-stretto: 48px; --ml-largo: 220px;
+  --ml-sfondo: #f0f0f0; --ml-testo: #242424; --ml-tenue: #616161; --ml-bordo: #e1e1e1; --ml-sotto: #e6e6e6;
+  --ml-acc: #1e75c1; --ml-acc-testo: #242424; --ml-scelto: #ffffff; --ml-ombra: 0 0 2px rgba(0,0,0,.12), 0 8px 16px rgba(0,0,0,.14);
+}
+:root.dark .ml, :root[data-theme="dark"] .ml, :root[data-tema="scuro"] .ml { --ml-acc: #62abf5; --ml-acc-testo: #ffffff; --ml-scelto: #343e46; }
+@media (min-width: 1024px) {
+  html.ml-attivo { --ml-spazio: 48px; }
+  html.ml-attivo.ml-fissato { --ml-spazio: 220px; }
+  html.ml-attivo body { transition: none; }
+  .ml-barra { top: var(--ml-cima, 48px); z-index: 30; box-shadow: none !important; transition: none; }
+  .ml-testa { min-height: 40px; padding: 0; border-bottom: 0; }
+  .ml-testa .ml-voce { display: none; }
+  .ml .ml-fissa { display: flex; width: 48px; height: 40px; margin: 0; border-radius: 0; color: var(--ml-testo); }
+  .ml .ml-fissa[aria-pressed="true"] { color: var(--ml-testo); }
+  .ml-corpo { padding-top: 0; }
+}
+.ml-voce { height: 36px; margin: 0; width: 100%; padding: 0 16px; gap: 12px; border-radius: 0; font-weight: 400; }
+.ml-voce > svg { width: 16px; height: 16px; }
+.ml-voce:hover { background: var(--ml-sotto); color: inherit; }
+.ml-voce[aria-current="page"], .ml-voce.ml-attiva { background: var(--ml-scelto); color: var(--ml-testo); font-weight: 400; }
+.ml-voce[aria-current="page"]::before, .ml-voce.ml-attiva::before { left: 4px; top: 7px; bottom: 7px; width: 3px; border-radius: 2px; }
+.ml-hub { color: inherit; font-weight: 400; }
+.ml-titolo { width: 100%; height: 36px; margin: 6px 0 0; padding: 0 16px; border-radius: 0; color: var(--ml-testo); font-size: 14px; font-weight: 600; letter-spacing: 0; text-transform: none; }
+.ml-titolo.ml-con-attiva { color: var(--ml-testo); }
+.ml-largo .ml-titolo > svg:first-child { display: none; }
+.ml-gruppo { margin: 0; }
+.ml:not(.ml-largo) .ml-gruppo.aperto > .ml-titolo { margin: 6px 12px; }
+.ml:not(.ml-largo) .ml-titolo > svg:first-child { width: 16px; height: 16px; }
+.ml:not(.ml-largo) .ml-bdg { left: 24px; }
+.ml-tasto { border-radius: 0; }
+.ml-bdg { border-radius: 8px; }
+.ml-mini button { border-radius: 4px; }
+@media (max-width: 1023.98px) { .ml-voce { height: 44px; } .ml-titolo { height: 40px; } }

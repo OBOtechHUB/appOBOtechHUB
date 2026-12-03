@@ -34,7 +34,7 @@ function IconaBarra({ etichetta, icona: I, to, onClick, badge, titolo, nascondiM
 
 /** Griglia delle app (come nel CRM): torna a OBO Hub. */
 function Griglia() {
-  return <a href={URL_HUB} title="OBO Hub: tutte le app" aria-label="OBO Hub: tutte le app" className="-ml-3 flex size-12 shrink-0 items-center justify-center text-white hover:bg-white/10 sm:-ml-4">
+  return <a href={URL_HUB} title="OBO Hub: tutte le app" aria-label="OBO Hub: tutte le app" className="-ml-3 flex size-12 shrink-0 items-center justify-center text-white hover:bg-primary sm:-ml-4">
     <svg viewBox="0 0 24 24" className="size-5" fill="currentColor" aria-hidden>{[5, 12, 19].flatMap((y) => [5, 12, 19].map((x) => <circle key={`${x}-${y}`} cx={x} cy={y} r={1.7} />))}</svg>
   </a>;
 }
@@ -42,7 +42,7 @@ function Griglia() {
 function Iniziali({ nome, to }: { nome: string; to?: string | undefined }) {
   const p = nome.split(/[\s.]+/).filter(Boolean);
   const sigla = ((p[0]?.charAt(0) ?? "") + (p.length > 1 ? p[p.length - 1]!.charAt(0) : "")).toUpperCase() || "?";
-  const cls = "ml-1 flex size-8 shrink-0 items-center justify-center !rounded-full bg-primary text-xs font-semibold text-white sm:ml-2";
+  const cls = "ml-1 flex size-8 shrink-0 items-center justify-center !rounded-full border border-white text-xs text-white sm:ml-2";
   return to ? <Link to={to as "/"} title={nome} aria-label={`Profilo: ${nome}`} className={cls}>{sigla}</Link> : <span title={nome} className={cls}>{sigla}</span>;
 }
 
@@ -205,7 +205,8 @@ export function AppHeader() {
       <header className="sticky top-0 z-40 bg-card shadow-[0_2px_14px_rgba(0,0,0,0.07)]">
         <div className="crm-barra flex h-12 items-center gap-3 px-3 sm:px-4">
           <Griglia />
-          <span className="min-w-0 truncate whitespace-nowrap text-[15px] font-semibold sm:text-base">Amministrazione<span className="hidden text-primary sm:inline"> OBO Hub</span></span>
+          <a href={URL_HUB} title="OBO Hub: tutte le app" className="hidden shrink-0 whitespace-nowrap pr-3 text-base font-semibold text-white sm:block">OBO Hub</a>
+          <span className="min-w-0 truncate whitespace-nowrap text-[15px] font-semibold text-white sm:border-l sm:border-white/55 sm:pl-3 sm:text-sm sm:font-normal">Amministrazione</span>
           <nav aria-label="Accessi rapidi" className="ml-auto flex items-center">
             <IconaBarra etichetta="Tema" icona={IT} onClick={cambiaTema} titolo={`Aspetto: ${NOMI_TEMA[tema]}`} />
             {abilitato && <IconaBarra etichetta="Esci" icona={LogOut} onClick={() => void esci()} titolo="Esci da tutte le app di OBO Hub" />}
@@ -224,7 +225,8 @@ export function AppHeader() {
       <header className="sticky top-0 z-40 bg-card shadow-[0_2px_14px_rgba(0,0,0,0.07)]">
         <div className="crm-barra flex h-12 items-center gap-1 px-3 sm:gap-2 sm:px-4">
           <Griglia />
-          <Link to="/" aria-label="Progettazione LPS – home" className="shrink-0 whitespace-nowrap text-[15px] font-semibold sm:text-base"><span className="hidden sm:inline">Progettazione </span><span className="text-primary">LPS</span></Link>
+          <a href={URL_HUB} title="OBO Hub: tutte le app" className="hidden shrink-0 whitespace-nowrap pr-3 text-base font-semibold text-white sm:block">OBO Hub</a>
+          <Link to="/" aria-label="Progettazione LPS – home" className="shrink-0 whitespace-nowrap text-[15px] font-semibold text-white sm:border-l sm:border-white/55 sm:pl-3 sm:text-sm sm:font-normal"><span className="hidden sm:inline">Progettazione </span>LPS</Link>
           <button type="button" onClick={() => setRicerca(true)} title="Cerca nell'app (pagine, strumenti, prodotti)" className="crm-cerca-barra">
             <Search className="size-4 shrink-0" strokeWidth={2} /><span>Cerca</span>
           </button>

@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState, type ComponentType, type MouseEvent as EventoMouse, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
-import { ChevronRight, LayoutGrid, Pin, X } from "lucide-react";
+import { ChevronRight, LayoutGrid, Menu, X } from "lucide-react";
 import "./menu-laterale.css";
 
 /**
  * Menu laterale comune di OBO Hub (29/11/2026): stesso aspetto e comportamento di comune/menu-laterale.js
  * (Mappa carichi) e stesso stile (menu-laterale.css, file identico nei due repository).
- * Da computer (da 1024 px) colonna di icone che si allarga passandoci sopra (la puntina la tiene aperta,
+ * Da computer (da 1024 px) colonna sotto la barra in alto, aperta con i nomi o chiusa con le sole icone: come nel CRM si apre e si chiude
+ * solo con le tre righette in cima (
  * localStorage obo-menu-fisso, uguale per tutte le app); da telefono e tablet entra da sinistra sopra la pagina
  * (aperto/onChiudi, il pulsante «Menu» sta nella barra in alto). Gruppi che si aprono sul posto, ricordati per app.
  */
@@ -50,19 +51,16 @@ export function MenuLaterale({ app, gruppi, piede = [], piedeExtra, percorso, ap
   hub?: { href: string; etichetta?: string } | null; etichetta?: string; tuttiAperti?: boolean;
 }) {
   const computer = useMedia(MQ_LARGO);
-  const passaggio = useMedia("(hover: hover)");
-  const [sopra, setSopra] = useState(false);
-  const [fisso, setFisso] = useState(() => leggi("obo-menu-fisso") === "1");
+  const [fisso, setFisso] = useState(() => leggi("obo-menu-fisso") !== "0");
   const chiaveGruppi = `obo-menu-${app}`;
   const [statoGruppi, setStatoGruppi] = useState<Record<string, boolean>>(() => { try { return JSON.parse(leggi(chiaveGruppi) ?? "{}") ?? {}; } catch { return {}; } });
-  const timer = useRef<number | undefined>(undefined);
   const barra = useRef<HTMLElement>(null);
 
   const visibili = gruppi.filter((g) => g.voci.length);
   const eAttiva = (v: VoceMenu) => v.attiva ?? (!!v.to && percorso.replace(/\/+$/, "") === v.to.replace(/\/+$/, ""));
   const gruppoAttivo = visibili.find((g) => g.voci.some(eAttiva))?.id;
   const eAperto = (g: GruppoMenu, i: number) => statoGruppi[g.id] ?? (g.id === gruppoAttivo || tuttiAperti || i === 0);
-  const largo = fisso && computer || sopra && computer || aperto && !computer;
+  const largo = fisso && computer || aperto && !computer;
 
   // spazio per la colonna (classi su <html>, lette da menu-laterale.css)
   useEffect(() => {
@@ -80,7 +78,6 @@ export function MenuLaterale({ app, gruppi, piede = [], piedeExtra, percorso, ap
     const t = window.setTimeout(() => barra.current?.focus({ preventScroll: true }), 60);
     return () => { window.removeEventListener("keydown", esc); window.clearTimeout(t); };
   }, [aperto, computer, onChiudi]);
-  useEffect(() => () => window.clearTimeout(timer.current), []);
 
   function cambiaGruppo(id: string, si: boolean) {
     setStatoGruppi((s) => { const n = { ...s, [id]: si }; scrivi(chiaveGruppi, JSON.stringify(n)); return n; });
@@ -110,14 +107,10 @@ export function MenuLaterale({ app, gruppi, piede = [], piedeExtra, percorso, ap
   return (
     <div className={`ml ml-classe${largo ? " ml-largo" : ""}${fisso ? " ml-fisso" : ""}${aperto && !computer ? " ml-aperto" : ""}`}>
       <div className="ml-velo" aria-hidden="true" onClick={onChiudi} />
-      <nav ref={barra} tabIndex={-1} className="ml-barra" aria-label={etichetta} aria-hidden={chiuso} inert={chiuso}
-        onMouseEnter={() => { if (!computer || !passaggio) return; window.clearTimeout(timer.current); timer.current = window.setTimeout(() => setSopra(true), 120); }}
-        onMouseLeave={() => { window.clearTimeout(timer.current); setSopra(false); }}
-        onKeyUp={(e) => { if (e.key === "Tab" && computer) setSopra(true); }}
-        onBlur={(e) => { if (computer && !e.currentTarget.contains(e.relatedTarget as Node | null) && !e.currentTarget.matches(":hover")) setSopra(false); }}>
+      <nav ref={barra} tabIndex={-1} className="ml-barra" aria-label={etichetta} aria-hidden={chiuso} inert={chiuso}>
         <div className="ml-testa">
           {hub ? <a className="ml-voce ml-hub" href={hub.href} title="Torna a OBO Hub (tutte le app)"><LayoutGrid aria-hidden strokeWidth={2} /><span className="ml-nome">{hub.etichetta ?? "OBO Hub"}</span></a> : <span className="ml-voce" aria-hidden="true" />}
-          <button type="button" className="ml-tasto ml-fissa" aria-pressed={fisso} title={fisso ? "Rimpicciolisci il menu" : "Tieni il menu aperto"} onClick={cambiaFisso}><Pin aria-hidden /></button>
+          <button type="button" className="ml-tasto ml-fissa" aria-pressed={fisso} title={fisso ? "Chiudi il menu (restano le icone)" : "Apri il menu"} onClick={cambiaFisso}><Menu aria-hidden /></button>
           <button type="button" className="ml-tasto ml-chiudi" aria-label="Chiudi il menu" onClick={onChiudi}><X aria-hidden /></button>
         </div>
         <div className="ml-corpo">
