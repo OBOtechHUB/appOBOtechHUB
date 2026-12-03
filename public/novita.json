@@ -2,6 +2,17 @@
   "nota": "Registro degli aggiornamenti di Progettazione LPS. Una voce per aggiornamento, la più recente per prima (app: lps). Viene mostrato nella barra \"Aggiorna app\", nel riquadro Novità e nella pagina Novità di OBO Hub. Le novità solo grafiche (animazioni, sigle, aspetto) non si mostrano: restano conservate in 'grafica_non_mostrata'.",
   "aggiornamenti": [
     {
+      "id": "2026-12-03-lps-92",
+      "data": "2026-12-03",
+      "app": "lps",
+      "titolo": "Disegni CAD pesanti e file con più disegni",
+      "voci": [
+        "Documentazione del progetto: i DWG molto pesanti (sopra 40 MB), che il browser non riesce ad aprire, hanno il pulsante «Converti»: in pochi minuti viene preparata una versione leggera con sole linee, blocchi e testi, e «Usa per l'edificio» prende quella. L'originale resta.",
+        "Importazione: se nel file ci sono più disegni affiancati (piante, prospetti, particolari) l'app li mostra numerati in un'anteprima e chiede quale usare; contorni e misure si leggono solo da quello.",
+        "Se i muri sono disegnati a linee e non c'è una polilinea chiusa, l'app ricava il contorno esterno dell'edificio dalle linee dei layer scelti e lo propone come impronta, da controllare nell'anteprima."
+      ]
+    },
+    {
       "id": "2026-12-03-lps-91",
       "data": "2026-12-03",
       "app": "lps",
