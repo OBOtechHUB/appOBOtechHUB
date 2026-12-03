@@ -7,7 +7,7 @@ export const db = () => supabase as unknown as SupabaseClient;
 import { BASE } from "@/lib/base";
 import { soloNome } from "./nomi";
 
-export type Sezione = "assistente" | "progetti" | "edificio" | "rischio" | "captazione" | "calate" | "terra" | "spd" | "computo" | "particolari" | "verifiche" | "prodotti" | "modelli3d" | "cad" | "app_mappa" | "app_prodotti" | "app_zavorra";
+export type Sezione = "assistente" | "progetti" | "edificio" | "rischio" | "captazione" | "calate" | "terra" | "spd" | "computo" | "particolari" | "verifiche" | "prodotti" | "modelli3d" | "cad" | "app_mappa" | "app_prodotti" | "app_zavorra" | "app_torrette";
 export const SEZIONI: { id: Sezione; nome: string }[] = [
   { id: "assistente", nome: "Assistente di progetto" },
   { id: "progetti", nome: "Progetti salvati" },
