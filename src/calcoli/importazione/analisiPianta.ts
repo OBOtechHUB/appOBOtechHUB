@@ -67,7 +67,7 @@ export function sembraProspetto(nomeFile: string, elementi: { ruolo: Ruolo; area
   const areaDisegno = (ingombro[0] ?? 0) * (ingombro[1] ?? 0);
   const vuoto = elementi.length > 0 && (!corpi.length || (areaDisegno > 0 && areaCorpi < 0.02 * areaDisegno));
   if (!daNome && !vuoto) return null;
-  return `${daNome ? "Dal nome, questo file sembra un prospetto o una sezione" : "Questo disegno non sembra una pianta"}: ${!corpi.length ? "nei layer scelti non c'è nessun contorno chiuso grande come un edificio" : `i contorni trovati coprono solo ${areaCorpi.toLocaleString("it-IT", { maximumFractionDigits: 1 })} m²`}. Da qui si importa la pianta delle coperture (contorni chiusi visti dall'alto). Un prospetto serve per le altezze: importa prima la pianta, poi in Edificio 3D usa «Altezze da un prospetto o da una sezione» (PDF o immagine del prospetto).`;
+  return `${daNome ? "Dal nome, questo file sembra un prospetto o una sezione" : "Questo disegno non sembra una pianta"}: ${!corpi.length ? "nei layer scelti non c'è nessun contorno chiuso grande come un edificio" : `i contorni trovati coprono solo ${areaCorpi.toLocaleString("it-IT", { maximumFractionDigits: 1 })} m²`}. Da qui si importa la pianta delle coperture (contorni chiusi visti dall'alto). Un prospetto serve per le altezze: importa prima la pianta, poi in Edificio 3D usa «Altezze da un prospetto o da una sezione»: lì il prospetto si carica anche in DWG o DXF e le quote si leggono da sole.`;
 }
 
 /** Riconosce il ruolo di ogni contorno e ne propone l'altezza. `fattore` = metri per unità del file. */
