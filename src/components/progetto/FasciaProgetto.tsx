@@ -3,7 +3,7 @@
  * lavorando (numero CRM, nome), i suoi dati principali e lo stato del salvataggio; sotto, le fasi del progetto.
  * Senza progetto aperto la fascia lo dice chiaramente (lavoro locale, uno solo per dispositivo).
  */
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { Check, FolderOpen, Lock, TriangleAlert } from "lucide-react";
 import { formattaNome } from "@/lib/nomi";
@@ -49,14 +49,17 @@ export function FasciaProgetto() {
   const { comp } = useAvanzamentoProgetto();
   const abilitato = accesso.stato === "abilitato", visitatore = abilitato && !!accesso.profilo?.visitatore;
   const nome = (attivo ? d.nomeProgetto || attivo.nome : d.nomeProgetto) || "Senza nome";
+  const baseRif = useRef(""), scrittoRif = useRef("");
   const titolo = attivo ? `${attivo.codice ? `${attivo.codice} · ` : ""}${nome}` : "";
 
-  // anche la scheda del browser dice il progetto: «P-2026-0142 · Arese | Dati edificio – Progettazione LPS»
+  // come la finestra del CRM, il titolo dice dove sei: «Progettazione LPS: Dati edificio: P-2026-0142 · Arese - OBO Hub»
   useEffect(() => {
     if (typeof document === "undefined" || typeof MutationObserver === "undefined") return;
     const applica = () => {
-      const base = document.title.replace(/^.* \| /, "");
-      const vuole = titolo ? `${titolo} | ${base}` : base;
+      if (document.title !== scrittoRif.current) baseRif.current = document.title;
+      const pagina = baseRif.current.replace(/\s*–\s*Progettazione LPS.*$/, "").replace(/^Progettazione LPS.*$/, "").trim();
+      const vuole = `${["Progettazione LPS", pagina, titolo].filter(Boolean).join(": ")} - OBO Hub`;
+      scrittoRif.current = vuole;
       if (document.title !== vuole) document.title = vuole;
     };
     applica();

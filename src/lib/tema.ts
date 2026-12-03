@@ -16,7 +16,7 @@ export function applicaTema(t: Tema = leggiTema()) {
   const r = document.documentElement;
   r.classList.toggle("dark", !!scuro(t));
   r.style.colorScheme = scuro(t) ? "dark" : "light";
-  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", scuro(t) ? "#1b1f23" : "#ffffff");
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", "#000000"); // fascia del titolo nera come il CRM
 }
 export function impostaTema(t: Tema) {
   try { if (t === "auto") localStorage.removeItem(CHIAVE); else localStorage.setItem(CHIAVE, t); } catch { /* niente */ }
