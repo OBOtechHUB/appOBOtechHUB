@@ -1,7 +1,6 @@
 // @ts-nocheck -- componente del registro Bklit UI (codice esterno, non adattato alle regole strette del progetto)
 "use client";
 
-import NumberFlow from "@number-flow/react";
 import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { cn } from "@/lib/utils";
 
@@ -102,18 +101,8 @@ export function ChartStatFlow({
         </div>
       ) : null}
       <span className={cn("text-foreground tabular-nums", valueClassName)}>
-        {numberFlowReady ? (
-          <NumberFlow
-            format={formatOptions}
-            isolate
-            prefix={prefix}
-            suffix={suffix}
-            value={value}
-            willChange
-          />
-        ) : (
-          staticValue
-        )}
+        {/* niente cifre che scorrono (regola «niente animazioni»): sempre il valore scritto */}
+        {staticValue}
       </span>
       <span className={cn("mt-0.5 text-chart-label", labelClassName)}>
         {label}

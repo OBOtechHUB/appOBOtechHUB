@@ -5,7 +5,6 @@
  * in quei casi i numeri sono testo normale e gli elenchi restano fermi.
  */
 import { useCallback } from "react";
-import autoAnimate from "@formkit/auto-animate";
 
 export function animazioniAttive(): boolean {
   // regola di Marco 03/12/2026: niente animazioni nelle app, resta solo la sigla d'apertura (?fx le riaccende per le prove)
@@ -26,6 +25,6 @@ export function useElencoAnimato<T extends HTMLElement>(durata = 220): (el: T | 
   return useCallback((el: T | null) => {
     if (!el || (el as T & { __oboElenco?: boolean }).__oboElenco || !animazioniAttive()) return;
     (el as T & { __oboElenco?: boolean }).__oboElenco = true;
-    try { autoAnimate(el, { duration: durata, easing: "ease-out" }); } catch { /* senza animazione l'elenco resta com'è */ }
+    // la libreria auto-animate è stata tolta (niente animazioni): l'elenco resta com'è anche con ?fx
   }, [durata]);
 }
