@@ -102,7 +102,7 @@ export function unisciLetture(letture: LetturaCad[], prefisso = "DXF"): LetturaC
     const sue = vistePulite(l.tratti);
     const x0 = Math.min(...sue.map((v) => v.x0)), x1 = Math.max(...sue.map((v) => v.x1)), y0 = Math.min(...sue.map((v) => v.y0)), y1 = Math.max(...sue.map((v) => v.y1));
     const dentro = (x: number, y: number) => x >= x0 && x <= x1 && y >= y0 && y <= y1;
-    const dx = xLibero === null ? -x0 * k : xLibero - x0 * k, dy = -y0 * k;
+    const dx: number = xLibero === null ? -x0 * k : xLibero - x0 * k, dy = -y0 * k;
     for (const p of l.tratti) if (p.punti.some((q) => dentro(q[0], q[1]))) poli.push({ ...p, punti: p.punti.map((q) => [q[0] * k + dx, q[1] * k + dy] as [number, number]) });
     for (const t of l.testi) if (dentro(t.x, t.y)) testi.push({ ...t, x: t.x * k + dx, y: t.y * k + dy });
     for (const v of sue) viste.push({ ...v, x0: v.x0 * k + dx, x1: v.x1 * k + dx, y0: v.y0 * k + dy, y1: v.y1 * k + dy });
