@@ -70,7 +70,7 @@ export function passiAssistente(p: RiassuntoProgetto): Passo[] {
     {
       id: "rischio", titolo: "Analisi del rischio", descrizione: "Valutazione R1–R4 secondo CEI EN IEC 62305-2 per stabilire se e come proteggere.",
       stato: p.rischioValutato ? "completo" : "da fare", motivo: p.rischioValutato ? "Rischio R1 valutato e LPL impostato" : "Calcola R1 e il livello di protezione minimo.", to: "/rischio", obbligatorio: false,
-      clic: p.rischioValutato ? undefined : { testo: "compila linee e zone, poi clicca in fondo «Usa LPL … nel progetto» (o «Salva l'esito nel progetto»).", guida: ["rischio-salva"] },
+      clic: p.rischioValutato ? undefined : { testo: "se la valutazione c'è già, spunta la casella in cima e scegli il livello; altrimenti compila linee e zone, poi clicca in fondo «Usa LPL … nel progetto» (o «Salva l'esito nel progetto»).", guida: ["rischio-salva"] },
     },
     {
       id: "modello", titolo: "Modello 3D", descrizione: "Corpi dell'edificio, coperture e superfici (manuale, DXF, IFC, mappa).",

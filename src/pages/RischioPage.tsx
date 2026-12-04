@@ -54,6 +54,15 @@ export function RischioPage() {
   const linea = (i: number, p: Partial<Linea>) => salva({ linee: stato.linee.map((x, k) => (k === i ? { ...x, ...p } : x)) });
   const za = stato.zone.find((z) => z.id === aperta) ?? stato.zone[0]!;
 
+  const est = stato.esterna ?? { fatta: false, lpl: null, nota: "" };
+  /** valutazione già fatta fuori dall'app: si usa il livello indicato, senza calcolo */
+  function usaEsterna() {
+    if (!est.lpl) return;
+    aggiornaDati({ lplProgetto: est.lpl });
+    aggiornaEsteso({ lpl: est.lpl, datiRischio: { ...stato, esterna: est } as unknown as Record<string, unknown> });
+    aggiornaComputo({ risultati: { ...c.risultati, rischio: { esito: `Valutazione del rischio già eseguita fuori dall'app${est.nota.trim() ? ` (${est.nota.trim()})` : ""}: livello di protezione minimo LPL ${est.lpl}`, lpl: est.lpl } } });
+    setMsg(`LPL ${est.lpl} impostato nel progetto: captazione, calate e SPD useranno questo livello.`);
+  }
   function usaLivello() {
     const riepilogoZone = (e: typeof senza) => e.zone.map((z) => `${z.zona.nome}: R = ${sci(z.R)}, F = ${sci(z.F)}, SPD ${z.spd === "nessuno" ? "nessuno" : z.spd}`).join("; ");
     if (!minima || minima.protezione.lps === "nessuno") {
@@ -74,6 +83,17 @@ export function RischioPage() {
       <p className="mt-2 max-w-3xl text-white/90">Rischio R (vite umane L1 + danni materiali L2) e frequenza del danno agli impianti interni F, per una o più zone della struttura, con il livello di protezione minimo (CEI EN IEC 62305-2:2026-10).</p>
     </div></section>
     <main className="mx-auto max-w-5xl px-4 py-8">
+      {/* prima domanda (Marco 04/12/2026): la valutazione del rischio c'è già? */}
+      <section aria-label="Valutazione del rischio già fatta" className="mb-4 rounded-lg border-2 border-primary p-3 text-sm">
+        <label className="flex items-start gap-2 font-medium"><input type="checkbox" className="mt-1" checked={!!est.fatta} onChange={(e) => salva({ esterna: { ...est, fatta: e.target.checked } })} /><span>La valutazione del rischio è già stata fatta (dal progettista o dal cliente)</span></label>
+        {est.fatta ? <>
+          <p className="mt-2">Livello di protezione minimo indicato dalla valutazione (LPL):</p>
+          <div role="group" aria-label="Livello di protezione minimo (LPL)" className="mt-1 flex flex-wrap gap-2">{(["I", "II", "III", "IV"] as const).map((l) => <Button key={l} type="button" variant={est.lpl === l ? "default" : "outline"} aria-pressed={est.lpl === l} onClick={() => salva({ esterna: { ...est, lpl: l } })}>LPL {l}</Button>)}</div>
+          <Campo etichetta="Chi l'ha fatta e quando (facoltativo)"><input className={inputCls} maxLength={200} value={est.nota} placeholder="es. Studio Rossi, relazione del 12/10/2026" onChange={(e) => salva({ esterna: { ...est, nota: e.target.value } })} /></Campo>
+          <div className="mt-3 flex flex-wrap items-center gap-3"><Button data-guida="rischio-salva" disabled={!est.lpl} onClick={usaEsterna}><Save strokeWidth={1.5} />{est.lpl ? `Usa LPL ${est.lpl} nel progetto` : "Scegli il livello"}</Button>{msg && <span role="status">{msg}</span>}</div>
+          <p className="mt-2 text-muted-foreground">Il calcolo qui sotto non serve: resta disponibile se vuoi un controllo.</p>
+        </> : <p className="mt-1 text-muted-foreground">Se non c'è ancora, compila linee e zone qui sotto: l'app calcola il rischio e il livello minimo.</p>}
+      </section>
       <div className="mb-4 rounded-lg border-2 border-primary p-3 text-sm">
         <Campo etichetta="Metodo di valutazione"><select className={inputCls} value={metodoDi(stato)} onChange={(e) => salva({ metodo: e.target.value as "italia" | "norma" })}>
           <option value="italia">CEI EN IEC 62305-2 con le indicazioni nazionali della Guida CEI 81-29:2026 (Italia, dal 1/11/2026)</option>
@@ -222,7 +242,7 @@ export function RischioPage() {
             <p>Con SPD diversi per zona: <strong>{perZona.lps === "nessuno" ? "nessun LPS" : `LPS di livello ${perZona.lps}`}</strong> e {stato.zone.map((z) => `${z.nome}: ${perZona.spd[z.id] === "nessuno" ? "nessun SPD" : `SPD ${perZona.spd[z.id]}`}`).join(" · ")} (R ≤ RT e F ≤ FT in tutte le zone).</p>
             <Button variant="outline" className="mt-2" onClick={() => { salva({ zone: stato.zone.map((z) => ({ ...z, spd: perZona.spd[z.id] ?? null })) }); setProt({ ...prot, lps: perZona.lps }); setMsg("SPD per zona applicati: li vedi in ogni zona e nella tabella."); }}>Applica gli SPD per zona</Button>
           </div>}
-          <div className="mt-3 flex flex-wrap items-center gap-3"><Button data-guida="rischio-salva" onClick={usaLivello} disabled={!minima}><Save strokeWidth={1.5} />{minima && minima.protezione.lps !== "nessuno" ? `Usa LPL ${minima.protezione.lps} nel progetto` : "Salva l'esito nel progetto"}</Button>{msg && <span className="text-sm">{msg}</span>}</div>
+          <div className="mt-3 flex flex-wrap items-center gap-3"><Button {...(est.fatta ? {} : { "data-guida": "rischio-salva" })} onClick={usaLivello} disabled={!minima}><Save strokeWidth={1.5} />{minima && minima.protezione.lps !== "nessuno" ? `Usa LPL ${minima.protezione.lps} nel progetto` : "Salva l'esito nel progetto"}</Button>{msg && <span className="text-sm">{msg}</span>}</div>
         </div>
       </section>
     </main>

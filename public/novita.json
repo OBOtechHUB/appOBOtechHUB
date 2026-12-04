@@ -2,6 +2,15 @@
   "nota": "Registro degli aggiornamenti di Progettazione LPS. Una voce per aggiornamento, la più recente per prima (app: lps). Viene mostrato nella barra \"Aggiorna app\", nel riquadro Novità e nella pagina Novità di OBO Hub. Le novità solo grafiche (animazioni, sigle, aspetto) non si mostrano: restano conservate in 'grafica_non_mostrata'.",
   "aggiornamenti": [
     {
+      "id": "2026-12-04-lps-101",
+      "data": "2026-12-04",
+      "app": "lps",
+      "titolo": "Rischio: «la valutazione è già stata fatta»",
+      "voci": [
+        "In cima all'Analisi del rischio c'è la casella «La valutazione del rischio è già stata fatta»: scegli il livello minimo LPL I, II, III o IV indicato dalla valutazione, scrivi se vuoi chi l'ha fatta e quando, e premi «Usa LPL … nel progetto». Captazione, calate e SPD usano quel livello e la relazione lo riporta, senza rifare il calcolo."
+      ]
+    },
+    {
       "id": "2026-12-04-lps-100",
       "data": "2026-12-04",
       "app": "lps",

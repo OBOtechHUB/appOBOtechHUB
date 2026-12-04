@@ -11,7 +11,9 @@ export const nuovoId = () => Math.random().toString(36).slice(2, 9);
 
 /** Dati salvati nel progetto (versione con le zone). */
 /** metodo assente = "italia" (norma con la Guida CEI 81-29:2026, obbligatoria in Italia dal 1/11/2026) */
-export interface StatoRischio { versione: 2; k: number; Uw: number; PS: number; PTWS: number; danniMateriali: boolean; linee: Linea[]; zone: Zona[]; metodo?: Metodo }
+export interface StatoRischio { versione: 2; k: number; Uw: number; PS: number; PTWS: number; danniMateriali: boolean; linee: Linea[]; zone: Zona[]; metodo?: Metodo;
+  /** valutazione del rischio già fatta fuori dall'app (Marco 04/12/2026): livello minimo indicato da chi l'ha fatta, e da chi/quando */
+  esterna?: { fatta: boolean; lpl: "I" | "II" | "III" | "IV" | null; nota: string } }
 export const metodoDi = (s: StatoRischio): Metodo => s.metodo ?? "italia";
 
 export const lineaNuova = (nome: string): Linea => ({ nome, lunghezza: 1000, posa: 0.3, ambiente: 0.5, tipo: 1, schermata: false, connessione: "interrata-ns", schermatura: "no", adiacente: null });
