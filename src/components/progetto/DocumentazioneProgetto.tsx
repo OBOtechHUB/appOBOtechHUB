@@ -5,7 +5,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { FileUp, ExternalLink, EyeOff, Eye, Boxes, RefreshCw, Trash2 } from "lucide-react";
+import { FileUp, ExternalLink, EyeOff, Eye, Boxes, RefreshCw, Trash2, Download } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { Button } from "@/components/ui/button";
 import { aggiornaEsteso, leggiEsteso, useAttivo, useEsteso, type DocumentoProgetto } from "@/lib/statoProgetto";
@@ -70,6 +70,13 @@ export function DocumentazioneProgetto({ onImportaModello }: { /** file da cui r
     if (pesanti.some((d) => conv[d.percorso]?.stato === "errore")) { setDaUsare(""); return; }
     if (pesanti.every((d) => conv[d.percorso]?.stato === "fatto")) { setDaUsare(""); void importaTutti(); }
   }, [daUsare, conv]); // eslint-disable-line react-hooks/exhaustive-deps
+  /** scarica la versione leggera (DXF) di un DWG già convertito */
+  async function scaricaLeggero(d: DocumentoProgetto) {
+    const c = conv[d.percorso]; if (!c) return;
+    setBusy(`Scarico la versione leggera di ${d.nome}…`);
+    try { const f = await fileLeggero(c, d.nome); const u = URL.createObjectURL(f); const a = document.createElement("a"); a.href = u; a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); window.setTimeout(() => URL.revokeObjectURL(u), 60000); }
+    catch (e) { setMsg(e instanceof Error ? e.message : "Scaricamento non riuscito."); } finally { setBusy(""); }
+  }
   async function converti(d: DocumentoProgetto) {
     if (!attivo) return;
     setBusy(`Chiedo la conversione di ${d.nome}…`);
@@ -142,6 +149,7 @@ export function DocumentazioneProgetto({ onImportaModello }: { /** file da cui r
         {(dwgPesante(d) || conv[d.percorso]) && <span className={`block text-xs ${conv[d.percorso]?.stato === "errore" ? "text-destructive" : "text-muted-foreground"}`}>{testoStato(conv[d.percorso]) || "DWG pesante: il browser potrebbe non riuscire a leggerlo. Premi «Converti» per prepararne una versione leggera (l'originale resta)."}</span>}</span>
       <select className="h-8 rounded-md border bg-background px-2 text-xs" aria-label={`Tipo di ${d.nome}`} value={d.categoria} onChange={(e) => cambia(d.id, { categoria: e.target.value as CategoriaDocumento })}>{CATEGORIE_DOCUMENTO.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}</select>
       <Button size="sm" variant="outline" onClick={() => void apri(d)}><ExternalLink />Apri</Button>
+      {conv[d.percorso]?.stato === "fatto" && <Button size="sm" variant="outline" disabled={!!busy} title="Scarica la versione leggera del disegno (DXF), per aprirla nel CAD o mandarla a chi controlla" onClick={() => void scaricaLeggero(d)}><Download />DXF leggero</Button>}
       {/\.dwg$/i.test(d.nome) && (!conv[d.percorso] || conv[d.percorso]?.stato === "errore") && <Button size="sm" variant="outline" disabled={!!busy} title="Prepara una versione leggera del disegno su un computer esterno (pochi minuti)" onClick={() => void converti(d)}><RefreshCw />{conv[d.percorso] ? "Riprova la conversione" : "Converti"}</Button>}
       <Button size="sm" variant="ghost" title={d.nascosto ? "Mostra di nuovo" : "Nascondi dall'elenco (il file resta)"} aria-label={d.nascosto ? `Mostra ${d.nome}` : `Nascondi ${d.nome}`} onClick={() => cambia(d.id, { nascosto: !d.nascosto })}>{d.nascosto ? <Eye /> : <EyeOff />}</Button>
       <Button size="sm" variant="ghost" className="text-destructive" title="Elimina dal progetto (per esempio un file che non si riesce a caricare)" aria-label={`Elimina ${d.nome}`} onClick={() => elimina(d)}><Trash2 /></Button>

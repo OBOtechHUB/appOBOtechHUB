@@ -6,7 +6,8 @@
 import type { PoliCad, TestoCad } from "./analisiPianta";
 
 export type Zona = { x0: number; y0: number; x1: number; y1: number };
-export type Vista = Zona & { tratti: number };
+/** `nome`: il file da cui viene il disegno, quando si caricano più file insieme */
+export type Vista = Zona & { tratti: number; nome?: string };
 
 const LATO_GRIGLIA = 420;
 

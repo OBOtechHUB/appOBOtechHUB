@@ -87,19 +87,24 @@ function vistePulite(tratti: PoliCad[]): Vista[] {
   return [{ x0: minimo(ax), x1: massimo(ax), y0: minimo(ay), y1: massimo(ay), tratti: cur.length }];
 }
 
-export function unisciLetture(letture: LetturaCad[], prefisso = "DXF"): LetturaCad {
+export function unisciLetture(letture: LetturaCad[], prefisso = "DXF", nomi: string[] = []): LetturaCad {
   if (letture.length === 1) return letture[0]!;
   const metri = (u: Unita | null) => UNITA.find((x) => x.id === u)?.metri ?? null;
   const base = letture[0]!, mBase = metri(base.unita);
   const poli: PoliCad[] = [], testi: TestoCad[] = [], viste: Vista[] = [];
   let xLibero: number | null = null;
-  for (const l of letture) {
+  for (const [n, l] of letture.entries()) {
     const m = metri(l.unita), k = mBase && m ? m / mBase : 1;
     if (!l.tratti.length) continue;
     // i disegni veri di questo file (senza le briciole lontane: simboli, scritte isolate, oggetti dimenticati a chilometri),
     // così i file si affiancano vicini e ognuno resta un disegno riconoscibile (Marco 04/12/2026: con le briciole i disegni
     // finivano a chilometri l'uno dall'altro e la pianta non si poteva più scegliere)
-    const sue = vistePulite(l.tratti);
+    // un disegno per file (Marco 04/12/2026: «con i 5 file separati sembrava meglio»): quello con più linee, che contiene
+    // le altre parti che lo toccano; i pezzetti staccati (particolari, simboli, scritte) restano fuori
+    const tutte = vistePulite(l.tratti), prima = tutte[0]!;
+    const vicino = (v: Vista) => v.x0 <= prima.x1 + (prima.x1 - prima.x0) * 0.05 && v.x1 >= prima.x0 - (prima.x1 - prima.x0) * 0.05 && v.y0 <= prima.y1 + (prima.y1 - prima.y0) * 0.05 && v.y1 >= prima.y0 - (prima.y1 - prima.y0) * 0.05;
+    const unite = tutte.filter(vicino);
+    const sue: Vista[] = [{ x0: Math.min(...unite.map((v) => v.x0)), x1: Math.max(...unite.map((v) => v.x1)), y0: Math.min(...unite.map((v) => v.y0)), y1: Math.max(...unite.map((v) => v.y1)), tratti: unite.reduce((s, v) => s + v.tratti, 0), ...(nomi[n] ? { nome: nomi[n] } : {}) }];
     // ogni disegno si mette accanto al precedente (anche i disegni dello stesso file): niente vuoti di chilometri
     for (const v of sue) {
       const dentro = (x: number, y: number) => x >= v.x0 && x <= v.x1 && y >= v.y0 && y <= v.y1;

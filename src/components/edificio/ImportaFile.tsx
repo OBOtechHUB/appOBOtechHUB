@@ -119,19 +119,17 @@ export function ImportaFile({ onImporta, paginaIntera = false, daAprire, senzaZo
         const respiro = () => new Promise((ok) => window.setTimeout(ok, 40)); // lascia comparire il messaggio prima del lavoro pesante
         for (const [i, f] of daLeggere.entries()) { setAttesa(daLeggere.length > 1 ? `Leggo il disegno ${i + 1} di ${daLeggere.length}: ${f.name}…` : `Leggo ${f.name}…`); await respiro(); letture.push(await leggiUno(f)); }
         if (letture.length > 1) { setAttesa("Affianco i disegni, riconosco la pianta e cerco le altezze nei prospetti e nelle sezioni…"); await respiro(); }
-        const r = unisciLetture(letture);
+        const r = unisciLetture(letture, "DXF", daLeggere.map((f) => f.name));
         setAttesa("");
         setRuoli(daLeggere.length > 1 ? daLeggere.map((f, i) => ({ nome: f.name, pianta: i === 0 })) : []);
         // sezioni e prospetti in file separati, anche senza scritte né quote (es. esportati da Revit): l'altezza dell'edificio
         // è la sommità dei disegni misurata dallo zero del disegno; si propone la più frequente come altezza di gronda predefinita
         if (letture.length > 1) {
-          const metriBase = UNITA.find((x) => x.id === letture[0]!.unita)?.metri ?? null;
+          // altezza dell'edificio dalle sezioni (un disegno per file, dallo zero del disegno): si propone la più alta
+          const m = UNITA.find((x) => x.id === r.unita)?.metri ?? null;
           const sommita: number[] = [];
-          for (const l of letture.slice(1)) {
-            const m = UNITA.find((x) => x.id === l.unita)?.metri ?? metriBase; if (!m) continue;
-            for (const v of l.viste) { if ((v.x1 - v.x0) * m < 5) continue; const d = nellaZona(l.tratti, l.testi, v); const a = analizzaProspetto(d.poli, d.testi, m, { escludi: NON_EDIFICIO, zeroLibero: true }); if (a.sommita > 2 && a.sommita < 300) sommita.push(a.sommita); }
-          }
-          if (sommita.length) { sommita.sort((a, b) => a - b); const h = sommita[Math.floor(sommita.length / 2)]!; setAltezzaDxf((x) => x || h.toFixed(1).replace(".", ",")); setAltezzeSezioni(sommita); }
+          if (m) for (const v of r.viste.slice(1)) { const d = r.zona(v); const a = analizzaProspetto(d.tratti, d.testi, m, { escludi: NON_EDIFICIO, zeroLibero: true }); if (a.sommita > 2 && a.sommita < 300) sommita.push(a.sommita); }
+          if (sommita.length) { const h = Math.max(...sommita); setAltezzaDxf((x) => x || h.toFixed(1).replace(".", ",")); setAltezzeSezioni(sommita); }
         }
         if (!r.layers.length || (!r.poligoni.length && !r.tratti.length)) throw new Error("Nel disegno non ci sono linee utilizzabili nello spazio modello: prova a salvarlo di nuovo dal CAD oppure importa il PDF della pianta.");
         setTipo("dxf");
@@ -311,7 +309,7 @@ export function ImportaFile({ onImporta, paginaIntera = false, daAprire, senzaZo
         <p className="font-semibold">Che cosa sto usando ({ruoli.length} disegni insieme)</p>
         <p className="mt-1"><b>Pianta delle coperture:</b> {ruoli.filter((x) => x.pianta).map((x) => x.nome).join(", ")} – da qui prendo i contorni dei corpi (l'ho scelta da sola: se non è quella giusta toccane un'altra nell'anteprima).</p>
         <p className="mt-1"><b>Prospetti e sezioni:</b> {ruoli.filter((x) => !x.pianta).map((x) => x.nome).join(", ")} – da qui prendo le altezze.</p>
-        {altezzeSezioni.length > 0 && <p className="mt-1"><b>Altezze trovate nelle sezioni:</b> {altezzeSezioni.map((h) => `${h.toFixed(1).replace(".", ",")} m`).join(", ")}. Ho messo {altezzaDxf || "—"} m come altezza di gronda predefinita: cambiala qui sotto se serve; le parti più basse si correggono poi in Edificio 3D.</p>}
+        {altezzeSezioni.length > 0 && <p className="mt-1"><b>Altezze trovate nelle sezioni:</b> {altezzeSezioni.map((h) => `${h.toFixed(1).replace(".", ",")} m`).join(", ")}. Ho messo la più alta, {altezzaDxf || "—"} m, come altezza di gronda predefinita: cambiala qui sotto se serve; le parti più basse si correggono poi in Edificio 3D.</p>}
         <p className="mt-1 text-muted-foreground">Controlla scala e layer qui sotto e premi «Importa con questa scala»: l'edificio completo si apre in Edificio 3D.</p>
       </div>}
       {tipo === "dxf" && intero && <ScegliVista lettura={intero} scelta={vistaScelta} conScelta={!!dxf} occupato={busy} onScegli={scegliVista} />}
@@ -570,6 +568,8 @@ function AnteprimaPianta({ elementi, onRuolo, onAltezza }: { elementi: ElementoV
 }
 
 /** File con più disegni affiancati: anteprima di tutto il file con i disegni numerati, e scelta di quello da usare. */
+/** nome del file senza la parte comune lunga dei progetti BIM (es. «MXP01-…-P01-Section - Section 2 DWG.dwg» → «Section 2 DWG») */
+const nomeBreve = (n: string) => { const s = n.replace(/\.(dwg|dxf)$/i, ""); const i = s.lastIndexOf(" - "); return (i > 0 ? s.slice(i + 3) : s).slice(0, 40); };
 function ScegliVista({ lettura, scelta, conScelta, occupato, onScegli }: { lettura: LetturaCad; scelta: number | null; conScelta: boolean; occupato: boolean; onScegli: (i: number | null) => void }) {
   const tela = useRef<HTMLCanvasElement>(null);
   const viste = lettura.viste;
@@ -601,10 +601,10 @@ function ScegliVista({ lettura, scelta, conScelta, occupato, onScegli }: { lettu
   };
   return <section className="rounded-md border border-primary p-4" aria-labelledby="h-viste">
     <h3 id="h-viste" className="font-display text-lg font-semibold">Scegli il disegno da usare</h3>
-    <p className="mt-1 text-sm">In questo file ci sono <b>{viste.length} disegni</b> affiancati (piante, prospetti, particolari…). Tocca nell'anteprima, o premi il pulsante, quello con la <b>pianta delle coperture</b>: i contorni e le misure si leggono solo da lì.</p>
+    <p className="mt-1 text-sm">{viste.some((v) => v.nome) ? <>Hai caricato <b>{viste.length} disegni</b>, uno per file.</> : <>In questo file ci sono <b>{viste.length} disegni</b> affiancati (piante, prospetti, particolari…).</>} Tocca nell'anteprima, o premi il pulsante, quello con la <b>pianta delle coperture</b>: i contorni e le misure si leggono solo da lì.</p>
     <canvas ref={tela} width={W} height={H} onClick={tocco} role="img" aria-label="Anteprima di tutto il file con i disegni numerati" className="mt-3 w-full cursor-pointer rounded-md border bg-white" />
     <div className="mt-3 flex flex-wrap gap-2">
-      {viste.map((v, i) => <Button key={i} size="sm" disabled={occupato} variant={scelta === i ? "default" : "outline"} onClick={() => onScegli(i)}>Disegno {i + 1} · {misura(v)}</Button>)}
+      {viste.map((v, i) => <Button key={i} size="sm" disabled={occupato} variant={scelta === i ? "default" : "outline"} onClick={() => onScegli(i)}>{v.nome ? `${i + 1} · ${nomeBreve(v.nome)}` : `Disegno ${i + 1}`} · {misura(v)}</Button>)}
       <Button size="sm" disabled={occupato} variant={conScelta && scelta === null ? "default" : "ghost"} onClick={() => onScegli(null)}>Tutto il file</Button>
     </div>
     {occupato && <p role="status" className="mt-3 border-l-4 border-primary pl-3 text-sm font-semibold">Leggo {scelta === null ? "tutto il file" : `il disegno ${scelta + 1}`}: può servire anche mezzo minuto, la pagina resta ferma finché non ha finito. Poi qui sotto compare «1. Verifica la scala».</p>}
