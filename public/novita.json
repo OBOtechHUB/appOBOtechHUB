@@ -2,6 +2,17 @@
   "nota": "Registro degli aggiornamenti di Progettazione LPS. Una voce per aggiornamento, la più recente per prima (app: lps). Viene mostrato nella barra \"Aggiorna app\", nel riquadro Novità e nella pagina Novità di OBO Hub. Le novità solo grafiche (animazioni, sigle, aspetto) non si mostrano: restano conservate in 'grafica_non_mostrata'.",
   "aggiornamenti": [
     {
+      "id": "2026-12-04-lps-100",
+      "data": "2026-12-04",
+      "app": "lps",
+      "titolo": "Sostituire l'edificio con un file nuovo",
+      "voci": [
+        "«Sostituisci il modello con questo file» toglie davvero l'edificio di prima e, se lasci la spunta, anche l'impianto che c'era disegnato sopra (aste, conduttori, calate, terra): sul nuovo edificio va riproposto.",
+        "La stessa domanda (sostituire o aggiungere) ora c'è anche importando da Edificio 3D, dove prima il file nuovo si aggiungeva sempre al vecchio.",
+        "Se il file nuovo non si può salvare (troppi corpi o modello troppo pesante) l'app lo dice, invece di lasciare in silenzio l'edificio vecchio."
+      ]
+    },
+    {
       "id": "2026-12-04-lps-99",
       "data": "2026-12-04",
       "app": "lps",

@@ -1,4 +1,5 @@
 import { CampoLuogo } from "@/components/edificio/CampoLuogo";
+import { sostituisciModello } from "@/lib/sostituisciModello";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import { aggiornaEsteso, useEsteso } from "@/lib/statoProgetto";
@@ -34,7 +35,8 @@ export function DatiEdificioPage() {
   const [esitoImport, setEsitoImport] = useState(""), [daAprire, setDaAprire] = useState<File[] | null>(null);
   /** File importato: il modello va in Edificio 3D e le dimensioni d'ingombro compilano L, W e H. */
   /** import in attesa: nel progetto c'è già un modello, si chiede se aggiungere o sostituire */
-  const [inAttesa, setInAttesa] = useState<ModelloEdificio | null>(null);
+  const [inAttesa, setInAttesa] = useState<ModelloEdificio | null>(null), [togliImpianto, setTogliImpianto] = useState(true);
+  const impianto = s.aste.length + s.conduttori.length + s.picchetti.length;
   function importaDaFile(m: ModelloEdificio) {
     if (!m.corpi.length) return;
     if (s.modello.corpi.length) { setInAttesa(m); setEsitoImport(""); return; }
@@ -42,8 +44,9 @@ export function DatiEdificioPage() {
   }
   function applicaImport(nuovo: ModelloEdificio, aggiungi: boolean) {
     setInAttesa(null);
-    const m: ModelloEdificio = aggiungi ? { ...nuovo, corpi: [...s.modello.corpi, ...nuovo.corpi] } : nuovo;
-    aggiornaEsteso({ modello: { ...s.modello, corpi: m.corpi } });
+    const esito = sostituisciModello(nuovo, { aggiungi, togliImpianto });
+    if ("errore" in esito) { setEsitoImport(esito.errore); return; }
+    const m = esito.modello;
     const xs = m.corpi.flatMap((c) => c.impronta.map((p) => p[0])), ys = m.corpi.flatMap((c) => c.impronta.map((p) => p[1]));
     const dx = massimo(xs) - minimo(xs), dy = massimo(ys) - minimo(ys);
     const h = massimo([0, ...m.corpi.map((c) => c.quotaBase + Math.max(c.altezzaGronda, c.altezzaColmo))]);
@@ -91,12 +94,13 @@ export function DatiEdificioPage() {
             <div className="mt-3"><ImportaFile onImporta={importaDaFile} daAprire={daAprire} senzaZona /></div>
             {inAttesa && <div role="alertdialog" aria-label="Modello già presente" className="mt-3 rounded-md border-2 border-accent bg-card p-3 text-sm">
               <p><strong>In questo progetto{d.nomeProgetto ? ` («${d.nomeProgetto}»)` : ""} c'è già un modello</strong> ({s.modello.corpi.length} {s.modello.corpi.length === 1 ? "corpo" : "corpi"}). Il file letto ne contiene {inAttesa.corpi.length}. Cosa faccio?</p>
+              {impianto > 0 && <label className="mt-2 flex items-start gap-2"><input type="checkbox" className="mt-1" checked={togliImpianto} onChange={(e) => setTogliImpianto(e.target.checked)} /><span>Se sostituisco, togli anche l'impianto disegnato sul vecchio edificio ({s.aste.length} aste, {s.conduttori.length} conduttori, {s.picchetti.length} picchetti): sul nuovo va riproposto.</span></label>}
               <div className="mt-2 flex flex-wrap gap-2">
                 <Button type="button" onClick={() => applicaImport(inAttesa, false)}>Sostituisci il modello con questo file</Button>
                 <Button type="button" variant="outline" onClick={() => applicaImport(inAttesa, true)}>Aggiungi ai corpi che ci sono</Button>
                 <Button type="button" variant="ghost" onClick={() => setInAttesa(null)}>Non importare</Button>
               </div>
-              <p className="mt-2 text-xs text-muted-foreground">Se sostituisci per sbaglio: Ctrl+Z riporta il modello di prima. Aste, conduttori e calate già disegnati non vengono toccati.</p>
+              <p className="mt-2 text-xs text-muted-foreground">Se sostituisci per sbaglio: Ctrl+Z riporta il modello di prima.</p>
             </div>}
             {esitoImport && <p role="status" className="mt-3 border-l-4 border-accent pl-3 text-sm font-medium">{esitoImport}</p>}
           </details>
