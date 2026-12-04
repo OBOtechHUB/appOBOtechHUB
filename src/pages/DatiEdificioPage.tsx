@@ -79,7 +79,7 @@ export function DatiEdificioPage() {
       </Link>
       <div className="mt-2 flex flex-wrap items-center justify-between gap-3"><h1 className="font-display text-2xl font-bold">Dati edificio</h1><Button type="button" variant="outline" onClick={caricaEsempio}>Carica esempio di prova</Button></div>
       {user && !attivo && <p className="mt-3 rounded-md border-l-4 border-destructive bg-muted/40 px-3 py-2 text-sm"><strong>Nessun progetto aperto.</strong> Stai lavorando sul «lavoro corrente», che è uno solo per questo dispositivo: se cambi nome ed edificio, modello 3D, analisi del rischio e computo restano quelli di prima. Per tenere separati due lavori apri o crea un progetto per ciascuno in <Link to="/progetti" className="underline">Progetti</Link>.</p>}
-      <DocumentazioneProgetto onImportaModello={(f) => { setDaAprire(f); setTimeout(() => document.getElementById("importa-edificio")?.scrollIntoView({ behavior: "auto", block: "start" }), 50); }} />
+      <DocumentazioneProgetto onImportaModello={(f) => { setDaAprire(f); setTimeout(() => document.getElementById("importa-edificio")?.scrollIntoView?.({ behavior: "auto", block: "start" }), 50); }} />
       <ControlloProgetto voci={controllo} />
       <RevisioniProgetto problemi={problemiProgetto} />
 
