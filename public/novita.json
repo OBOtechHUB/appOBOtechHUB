@@ -2,6 +2,17 @@
   "nota": "Registro degli aggiornamenti di Progettazione LPS. Una voce per aggiornamento, la più recente per prima (app: lps). Viene mostrato nella barra \"Aggiorna app\", nel riquadro Novità e nella pagina Novità di OBO Hub. Le novità solo grafiche (animazioni, sigle, aspetto) non si mostrano: restano conservate in 'grafica_non_mostrata'.",
   "aggiornamenti": [
     {
+      "id": "2026-12-04-lps-109",
+      "data": "2026-12-04",
+      "app": "lps",
+      "titolo": "Edificio 3D: dimmi tu che cos'è ogni parte",
+      "voci": [
+        "In Edificio 3D un clic su una parte del modello la seleziona: si apre un riquadro dove scegli che cos'è (edificio, impianto sul tetto come le UTA, lucernario), cambi quota e altezza, la escludi dalla proposta o la elimini.",
+        "Sulle UTA e sugli altri impianti sul tetto la proposta non mette più la maglia sopra: la maglia gira attorno a 0,5 m con un anello sul tetto e, se l'impianto sporge, aggiunge le aste.",
+        "Le parti escluse dalla proposta restano nel modello ma non ricevono maglia, aste o calate."
+      ]
+    },
+    {
       "id": "2026-12-04-lps-108",
       "data": "2026-12-04",
       "app": "lps",

@@ -122,7 +122,7 @@ export function analizzaPianta(poli: PoliCad[], testi: TestoCad[], fattore: numb
   return el;
 }
 
-export interface CorpoDaPianta { nome: string; impronta: P2[]; quotaBase: number; altezzaGronda: number; tipoTetto: "piano"; altezzaColmo: number }
+export interface CorpoDaPianta { nome: string; impronta: P2[]; quotaBase: number; altezzaGronda: number; tipoTetto: "piano"; altezzaColmo: number; ruolo: "edificio" | "impianto" | "lucernario" }
 
 /**
  * Corpi del modello dagli elementi scelti: i corpi partono da terra con la loro altezza (o quella predefinita),
@@ -152,7 +152,7 @@ export function corpiDaPianta(el: ElementoPianta[], fattore: number, predefinite
     quota.set(e.id, base + h);
     conta[r]++;
     const nome = r === "corpo" ? (e.testo && !altezzaDaTesto(e.testo) ? e.testo.slice(0, 40) : `Corpo ${conta.corpo}`) : r === "lucernario" ? `Lucernario ${conta.lucernario}` : `Impianto sul tetto ${conta.impianto}`;
-    out.push({ nome, impronta: e.punti.map((p) => [p[0] * fattore, p[1] * fattore] as P2), quotaBase: base, altezzaGronda: h, tipoTetto: "piano", altezzaColmo: h });
+    out.push({ nome, impronta: e.punti.map((p) => [p[0] * fattore, p[1] * fattore] as P2), quotaBase: base, altezzaGronda: h, tipoTetto: "piano", altezzaColmo: h, ruolo: r === "corpo" ? "edificio" : r });
   }
   return out;
 }

@@ -8,7 +8,7 @@ export const CATEGORIE_DOCUMENTO: { id: CategoriaDocumento; nome: string }[] = [
   { id: "prospetti", nome: "Prospetti e sezioni" },
   { id: "relazione", nome: "Relazione / documento" },
   { id: "atex", nome: "Zone ATEX" },
-  { id: "foto", nome: "Foto" },
+  { id: "foto", nome: "Foto e screenshot" },
   { id: "altro", nome: "Altro" },
 ];
 

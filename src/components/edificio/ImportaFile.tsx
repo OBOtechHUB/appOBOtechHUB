@@ -227,7 +227,7 @@ export function ImportaFile({ onImporta, paginaIntera = false, daAprire, senzaZo
         const q = A.quotaIn(c.impronta.reduce((s, p) => s + p[0], 0) / c.impronta.length / fattore, c.impronta.reduce((s, p) => s + p[1], 0) / c.impronta.length / fattore);
         return q !== null && q > 0 ? { ...c, quotaBase: q } : c;
       });
-      const alti = A ? A.corpi.slice(1).map((c, i) => ({ nome: `Corpo alto ${i + 1} (dai prospetti)`, impronta: c.impronta.map((p) => [p[0] * fattore, p[1] * fattore] as [number, number]), quotaBase: 0, altezzaGronda: c.altezza, tipoTetto: "piano" as const, altezzaColmo: c.altezza })) : [];
+      const alti = A ? A.corpi.slice(1).map((c, i) => ({ nome: `Corpo alto ${i + 1} (dai prospetti)`, impronta: c.impronta.map((p) => [p[0] * fattore, p[1] * fattore] as [number, number]), quotaBase: 0, altezzaGronda: c.altezza, tipoTetto: "piano" as const, altezzaColmo: c.altezza, ruolo: "edificio" as const })) : [];
       const corpi = [...daPianta, ...alti].map((c) => corpoSchema.parse({ id: crypto.randomUUID(), ...c }));
       if (!corpi.length) { setErrore(elementi.length ? "Niente da importare: tutti i contorni sono su «Non importare». Sono troppo piccoli per essere edifici (probabile prospetto o sezione). Se uno è davvero un corpo, sceglilo nella tabella." : "Nei layer scelti non ci sono polilinee chiuse da importare: scegli i layer con il contorno delle coperture."); return; }
       const parti = ([["corpo", "corpo", "corpi"], ["impianto", "impianto sul tetto", "impianti sul tetto"], ["lucernario", "lucernario", "lucernari"]] as const).map(([r, uno, piu]) => [contaRuolo(r), uno, piu] as const).filter(([n]) => n > 0).map(([n, uno, piu]) => `${n} ${n === 1 ? uno : piu}`);

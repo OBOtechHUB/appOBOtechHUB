@@ -44,6 +44,8 @@ export interface Corpo {
   altezzaGronda: number;       // altezza della gronda rispetto a quotaBase
   tipoTetto?: "piano" | "falde" | "altro" | undefined;
   altezzaColmo?: number | undefined;       // solo "falde": altezza del colmo rispetto a quotaBase
+  ruolo?: "edificio" | "impianto" | "lucernario" | undefined; // impianto sul tetto (UTA, macchine) o lucernario: niente maglia propria
+  escluso?: boolean | undefined;           // escluso dalla proposta dall'utente
 }
 
 export interface Asta {

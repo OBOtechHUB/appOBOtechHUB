@@ -138,4 +138,27 @@ describe("proposta automatica della captazione", () => {
     const p = proponiCaptazione([rett("C", 0, 0, 40, 20, 8), rett("K", 18, 8, 2, 2, 11)], LPL_II);
     expect(p.combinata.esito).toBe("adeguata");
   });
+  it("UTA sul tetto: niente maglia sopra, la maglia la aggira a 0,5 m, aste se serve, esito adeguato", () => {
+    const uta: Corpo = { ...rett("U", 24, 13, 6, 3, 2), quotaBase: 8, ruolo: "impianto", nome: "UTA" };
+    const p = proponiCaptazione([rett("C", 0, 0, 60, 40, 8), uta], LPL_II);
+    const capt = p.conduttori.filter((c) => c.tipo === "captazione");
+    // nessun conduttore sopra l'UTA (quota 10) né dentro la fascia di 0,5 m attorno
+    expect(capt.every((c) => c.punti.every((q) => q[2] < 9))).toBe(true);
+    const dentro = (x: number, y: number) => x > 24 - 0.45 && x < 30 + 0.45 && y > 13 - 0.45 && y < 16 + 0.45;
+    expect(capt.some((c) => c.punti.some((q) => dentro(q[0], q[1])))).toBe(false);
+    // l'anello attorno all'UTA c'è
+    expect(capt.some((c) => c.punti.some((q) => Math.abs(q[0] - 23.51) < 0.05 && Math.abs(q[1] - 12.51) < 0.05))).toBe(true);
+    expect(p.combinata.esito).toBe("adeguata");
+    // nessuna calata sull'UTA
+    expect(p.conduttori.filter((c) => c.tipo === "calata").every((c) => !dentro(c.punti[0]![0], c.punti[0]![1]))).toBe(true);
+  });
+  it("parte esclusa dalla proposta: non riceve maglia e lo dice negli avvisi", () => {
+    const p = proponiCaptazione([rett("C", 0, 0, 40, 20, 8), { ...rett("X", 50, 0, 10, 10, 8), escluso: true }], LPL_II);
+    expect(p.conduttori.every((c) => c.punti.every((q) => q[0] <= 40.01))).toBe(true);
+    expect(p.avvisi.some((a) => /esclusa/.test(a))).toBe(true);
+  });
+  it("modello vecchio: «Impianto sul tetto 1» dal nome vale come impianto", () => {
+    const p = proponiCaptazione([rett("C", 0, 0, 40, 20, 8), { ...rett("I", 10, 5, 4, 4, 1.5), quotaBase: 8, nome: "Impianto sul tetto 1" }], LPL_II);
+    expect(p.conduttori.filter((c) => c.tipo === "captazione").every((c) => c.punti.every((q) => q[2] < 9))).toBe(true);
+  });
 });

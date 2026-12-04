@@ -20,6 +20,7 @@ import {
   type Corpo, type Punto2, type Punto3, type Asta, type InputSfera, type RisultatoSfera,
 } from "./sferaRotolante";
 import { verificaMaglia, verificaCombinata, rettangoloMinimo, type RisultatoCombinato } from "./verificaMaglia";
+import { ruoloCorpo } from "../edificio/tipi";
 import type { ConduttoreCAD, ComponenteCAD, AstaCAD } from "../cad/esportaCAD";
 import { allinea, type ParticolareLib } from "../particolari/allinea";
 import dati from "@/dati/tabella/prodotti-lps.json"; // tabella condivisa «Progettazione LPS – Dati dei prodotti»
@@ -310,6 +311,79 @@ function incrociPianta(segs: [Punto3, Punto3][]): Punto3[] {
 }
 
 /* ------------------------------------------------------------------ */
+/* Impianti sul tetto (UTA, macchine) e lucernari                       */
+/* ------------------------------------------------------------------ */
+
+/** Distanza minima del conduttore della maglia dagli impianti sul tetto (m). */
+export const DISTANZA_DA_IMPIANTI = 0.5;
+
+/** Spezza una polilinea tenendo solo i tratti dove `tieni(x, y)` è vero (passo di prova `passo` m). */
+export function spezzaPolilinea(punti: Punto3[], tieni: (x: number, y: number) => boolean, passo = 0.2): Punto3[][] {
+  const out: Punto3[][] = [];
+  let run: Punto3[] = [];
+  const allineati = (p: Punto3, q: Punto3, r: Punto3) => Math.abs((q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0])) < 1e-6 && Math.abs(q[2] - p[2] - (r[2] - p[2]) * (Math.hypot(q[0] - p[0], q[1] - p[1]) / (Math.hypot(r[0] - p[0], r[1] - p[1]) || 1))) < 1e-6;
+  const chiudi = () => {
+    if (run.length >= 2) {
+      const s: Punto3[] = [run[0]!];
+      for (let i = 1; i < run.length - 1; i++) if (!allineati(s[s.length - 1]!, run[i]!, run[i + 1]!)) s.push(run[i]!);
+      s.push(run[run.length - 1]!);
+      if (Math.hypot(s[s.length - 1]![0] - s[0]![0], s[s.length - 1]![1] - s[0]![1]) > 0.05 || s.length > 2) out.push(s);
+    }
+    run = [];
+  };
+  for (let i = 1; i < punti.length; i++) {
+    const a = punti[i - 1]!, b = punti[i]!;
+    const n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / passo));
+    for (let k = i === 1 ? 0 : 1; k <= n; k++) {
+      const t = k / n, p: Punto3 = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+      if (tieni(p[0], p[1])) run.push(p); else chiudi();
+    }
+  }
+  chiudi();
+  return out;
+}
+
+/** Rettangolo attorno all'impianto, allargato di `margine` m: angoli in ordine, chiuso. */
+export function rettangoloAttorno(c: Corpo, margine: number): Punto2[] {
+  const r = rettangoloMinimo(c.impronta);
+  const th = (r.angolo * Math.PI) / 180, co = Math.cos(th), si = Math.sin(th);
+  const ha = r.a / 2 + margine, hb = r.b / 2 + margine;
+  return ([[-ha, -hb], [ha, -hb], [ha, hb], [-ha, hb]] as Punto2[]).map(([u, v]) => [r.centro[0] + u * co - v * si, r.centro[1] + u * si + v * co] as Punto2);
+}
+
+/**
+ * Maglia del tetto con gli impianti: i conduttori non passano sopra né a meno di DISTANZA_DA_IMPIANTI dagli impianti
+ * (vengono interrotti) e attorno a ogni impianto si aggiunge un anello sul tetto che richiude le maglie.
+ * Gli impianti restano nella verifica con la sfera: se sporgono, la proposta aggiunge le aste.
+ */
+export function aggiraImpianti(linee: Linea[], edifici: Corpo[], impianti: Corpo[], dz: number): Linea[] {
+  if (!impianti.length) return linee;
+  const zone = impianti.map((c) => {
+    const rett = rettangoloAttorno(c, DISTANZA_DA_IMPIANTI - 0.01);
+    const cx = c.impronta.reduce((s, p) => s + p[0], 0) / c.impronta.length, cy = c.impronta.reduce((s, p) => s + p[1], 0) / c.impronta.length;
+    const sotto = edifici.filter((e) => puntoInPoligono(cx, cy, e.impronta));
+    const zTetto = (c.quotaBase ?? 0) > 0 ? c.quotaBase! : sotto.length ? Math.max(...sotto.map((e) => (e.quotaBase ?? 0) + e.altezzaGronda)) : 0;
+    return { c, rett, sotto, zTetto, zCima: (c.quotaBase ?? 0) + c.altezzaGronda };
+  });
+  const out: Linea[] = [];
+  for (const l of linee) {
+    if (l.ruolo !== "piano") { out.push(l); continue; }
+    const z = l.punti[0]![2];
+    const vicine = zone.filter((q) => z <= q.zCima + 0.05);
+    if (!vicine.length) { out.push(l); continue; }
+    spezzaPolilinea(l.punti, (x, y) => !vicine.some((q) => puntoInPoligono(x, y, q.rett))).forEach((punti) => out.push({ punti, ruolo: l.ruolo }));
+  }
+  for (const q of zone) {
+    const z = q.zTetto + dz;
+    const anello: Punto3[] = [...q.rett, q.rett[0]!].map(([x, y]) => [x, y, z] as Punto3);
+    // l'anello resta sul tetto: fuori dal bordo o dentro un altro impianto non si posa
+    const sulTetto = (x: number, y: number) => (!q.sotto.length || q.sotto.some((e) => puntoInPoligono(x, y, e.impronta))) && !zone.some((o) => o !== q && puntoInPoligono(x, y, o.rett));
+    spezzaPolilinea(anello, sulTetto).forEach((punti) => out.push({ punti, ruolo: "piano" }));
+  }
+  return out;
+}
+
+/* ------------------------------------------------------------------ */
 /* Proposta                                                             */
 /* ------------------------------------------------------------------ */
 
@@ -318,18 +392,25 @@ export function proponiCaptazione(corpi: Corpo[], par: ParametriProposta): Propo
   const strategia = par.strategia ?? "mista";
   const dz = par.altezzaConduttore ?? 0;
   const avvisi: string[] = [];
+  // i corpi «esclusi dalla proposta» non entrano; impianti e lucernari non hanno maglia propria
+  const tutti = corpi;
+  corpi = tutti.filter((c) => !c.escluso);
+  const edifici = corpi.filter((c) => ruoloCorpo(c) === "edificio");
+  const impianti = corpi.filter((c) => ruoloCorpo(c) !== "edificio");
+  if (tutti.length > corpi.length) avvisi.push(`${tutti.length - corpi.length} ${tutti.length - corpi.length === 1 ? "parte esclusa" : "parti escluse"} dalla proposta (scelta in Edificio 3D)`);
 
   // 1. captazione a maglia
-  const linee: Linea[] = [];
+  let linee: Linea[] = [];
   let falde = false;
   if (strategia !== "aste") {
-    for (const c of corpi) {
+    for (const c of edifici.length ? edifici : corpi) {
       if (c.tipoTetto === "falde" && c.altezzaColmo != null && c.altezzaColmo > c.altezzaGronda) {
         falde = true;
         // in captazioneFalde la seconda linea è il colmo
         captazioneFalde(c, par.latoMaglia, dz).forEach((punti, i) => linee.push({ punti, ruolo: i === 1 ? "colmo" : "falda" }));
       } else magliaTettoPiano(c, par.latoMaglia, dz, par.orientamentoMaglia).forEach((punti) => linee.push({ punti, ruolo: "piano" }));
     }
+    if (edifici.length) linee = aggiraImpianti(linee, edifici, impianti, dz);
   }
   const supFalda0 = SUPPORTI_FALDA[par.manto ?? "tegole"] ?? SUPPORTI_FALDA["tegole"]!;
   const supFalda = { falda: allineaSupporto(supFalda0.falda, par.particolari), colmo: allineaSupporto(supFalda0.colmo, par.particolari) };
@@ -378,7 +459,7 @@ export function proponiCaptazione(corpi: Corpo[], par: ParametriProposta): Propo
 
   // 3. calate
   const avvisiCalate: string[] = [];
-  const calate = par.perimetroCalate && par.perimetroCalate.length >= 3 ? calateSuPerimetro(corpi, par.perimetroCalate, par.distanzaCalate) : proponiCalate(corpi, par.distanzaCalate, avvisiCalate);
+  const calate = par.perimetroCalate && par.perimetroCalate.length >= 3 ? calateSuPerimetro(edifici.length ? edifici : corpi, par.perimetroCalate, par.distanzaCalate) : proponiCalate(edifici.length ? edifici : corpi, par.distanzaCalate, avvisiCalate);
   avvisi.push(...avvisiCalate);
   for (const c of calate) {
     conduttori.push({
