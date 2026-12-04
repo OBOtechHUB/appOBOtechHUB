@@ -71,3 +71,15 @@ describe("prospetti scambiati per piante", () => {
     expect(corpi.map((c) => [c.quotaBase, c.altezzaGronda])).toEqual([[0, 45.5], [45.5, 1.5], [45.5, 1.5]]);
   });
 });
+
+describe("pezzi dell'edificio dentro la pianta (modelli BIM)", () => {
+  const r = (x0: number, y0: number, x1: number, y1: number, layer: string) => ({ layer, chiusa: true, punti: [[x0, y0], [x1, y0], [x1, y1], [x0, y1]] as [number, number][] });
+  it("i contorni chiusi dei layer di muri e facciate non diventano impianti sul tetto", () => {
+    const el = analizzaPianta([r(0, 0, 100, 50, "15-roof"), r(10, 10, 12, 30, "15-wall"), r(20, 10, 22, 11, "15-curtain wall"), r(40, 20, 45, 25, "15-roof"), r(60, 20, 63, 23, "M-HVAC")], [], 1);
+    const ruolo = (layer: string) => el.find((e) => e.layer === layer)?.ruolo;
+    expect(ruolo("15-wall")).toBe("ignora");
+    expect(ruolo("15-curtain wall")).toBe("ignora");
+    expect(el.filter((e) => e.layer === "15-roof" && e.ruolo === "impianto").length).toBe(1);
+    expect(ruolo("M-HVAC")).toBe("impianto");
+  });
+});

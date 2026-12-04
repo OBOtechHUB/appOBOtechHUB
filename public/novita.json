@@ -2,6 +2,15 @@
   "nota": "Registro degli aggiornamenti di Progettazione LPS. Una voce per aggiornamento, la più recente per prima (app: lps). Viene mostrato nella barra \"Aggiorna app\", nel riquadro Novità e nella pagina Novità di OBO Hub. Le novità solo grafiche (animazioni, sigle, aspetto) non si mostrano: restano conservate in 'grafica_non_mostrata'.",
   "aggiornamenti": [
     {
+      "id": "2026-12-04-lps-108",
+      "data": "2026-12-04",
+      "app": "lps",
+      "titolo": "Piante BIM: niente impianti inventati",
+      "voci": [
+        "Nelle piante esportate da Revit e simili, i contorni chiusi dei layer di muri, facciate continue, strutture, scale e serramenti non vengono più presi per impianti sul tetto (prima ne uscivano centinaia, con il tondo che ci girava attorno). Restano impianti quelli sui layer di copertura o con nomi da impianto (HVAC, UTA, fotovoltaico…)."
+      ]
+    },
+    {
       "id": "2026-12-04-lps-107",
       "data": "2026-12-04",
       "app": "lps",

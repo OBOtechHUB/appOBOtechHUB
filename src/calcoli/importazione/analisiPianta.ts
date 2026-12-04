@@ -71,6 +71,10 @@ export function sembraProspetto(nomeFile: string, elementi: { ruolo: Ruolo; area
 }
 
 /** Riconosce il ruolo di ogni contorno e ne propone l'altezza. `fattore` = metri per unità del file. */
+/** layer di parti dell'edificio (non impianti): muri, facciate continue, strutture, scale, serramenti, ringhiere, pavimenti */
+const PARTE_EDIFICIO = /wall|mur[oi]|paret|curtain|facciat|struct|strutt|pilastr|column|colonn|stair|scal[ae]|win(dow)?\b|finestr|door|port[ae]\b|railing|ringhier|parapett|floor|pavim|solai/i;
+/** layer o testi che dicono «impianto» anche dentro un layer di muri */
+const PAROLA_IMPIANTO = /impiant|uta\b|hvac|eqpm|equip|apparecch|mech|clima|condiz|ventil|fan\b|chiller|pompa|pump|fotovolt|pv\b|solar|antenn|camin|torrin/i;
 export function analizzaPianta(poli: PoliCad[], testi: TestoCad[], fattore: number): ElementoPianta[] {
   const chiuse = polilineeChiuse(poli).map((p) => ({ ...p, area: areaPoligono(p.punti) * fattore * fattore, c: baricentro(p.punti) }));
   // i più grandi prima: il genitore di un contorno è il più piccolo tra quelli più grandi che lo contengono
@@ -108,7 +112,10 @@ export function analizzaPianta(poli: PoliCad[], testi: TestoCad[], fattore: numb
     else if (genitore === null && (p.area < AREA_MINIMA_CORPO || latoMin < LATO_MINIMO_CORPO)) ruolo = "ignora";
     else if (genitore !== null) {
       const g = ord[genitore]!;
-      if (p.area / g.area < 0.4) ruolo = parolaLucernario.test(p.layer) || parolaLucernario.test(testo) ? "lucernario" : "impianto";
+      // dentro un corpo: lucernario, impianto sul tetto, oppure un pezzo dell'edificio stesso (muri, facciate continue,
+      // pilastri, scale, porte e finestre dei modelli BIM) che non va sul tetto (Marco 04/12/2026: 222 «impianti» inventati
+      // dai pezzi di muro e di facciata del layer 15-wall / 15-curtain wall)
+      if (p.area / g.area < 0.4) ruolo = parolaLucernario.test(p.layer) || parolaLucernario.test(testo) ? "lucernario" : PARTE_EDIFICIO.test(p.layer) && !PAROLA_IMPIANTO.test(p.layer) && !PAROLA_IMPIANTO.test(testo) ? "ignora" : "impianto";
     }
     el.push({ id: k, layer: p.layer, punti: p.punti, area: p.area, genitore, ruolo, altezza: conAltezza?.h ?? null, testo });
   });
