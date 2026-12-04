@@ -64,22 +64,50 @@ export function letturaDaPolilinee(poli: PoliCad[], unita: Unita | null, prefiss
  * affiancati nello stesso file: il primo resta dov'è, gli altri si mettono a destra, staccati, nella stessa unità
  * del primo. Così valgono la scelta della pianta e le altezze dai prospetti già fatte per i file con più disegni.
  */
+/**
+ * I disegni veri di un file, senza le briciole lontane: si guarda dove sta il 98 % dei vertici (più un margine),
+ * e lì dentro si cercano le viste. Se un oggetto è rimasto a chilometri dal disegno non conta.
+ */
+function vistePulite(tratti: PoliCad[]): Vista[] {
+  let cur = tratti;
+  // se un oggetto lontanissimo rende ogni disegno «una briciola», si tolgono via via gli estremi (2 % dei vertici per lato) e si riprova
+  for (let giro = 0; giro < 8 && cur.length; giro++) {
+    const v = visteDelDisegno(cur);
+    if (v.length) return v;
+    const xs: number[] = [], ys: number[] = [];
+    for (const p of cur) for (const q of p.punti) { xs.push(q[0]); ys.push(q[1]); }
+    xs.sort((a, b) => a - b); ys.sort((a, b) => a - b);
+    const q = (w: number[], f: number) => w[Math.min(w.length - 1, Math.max(0, Math.round((w.length - 1) * f)))]!;
+    const z = { x0: q(xs, 0.02), x1: q(xs, 0.98), y0: q(ys, 0.02), y1: q(ys, 0.98) };
+    const meno = cur.filter((p) => p.punti.every((c) => c[0] >= z.x0 && c[0] <= z.x1 && c[1] >= z.y0 && c[1] <= z.y1));
+    if (!meno.length || meno.length === cur.length) break;
+    cur = meno;
+  }
+  const ax = cur.flatMap((p) => p.punti.map((c) => c[0])), ay = cur.flatMap((p) => p.punti.map((c) => c[1]));
+  return [{ x0: minimo(ax), x1: massimo(ax), y0: minimo(ay), y1: massimo(ay), tratti: cur.length }];
+}
+
 export function unisciLetture(letture: LetturaCad[], prefisso = "DXF"): LetturaCad {
   if (letture.length === 1) return letture[0]!;
   const metri = (u: Unita | null) => UNITA.find((x) => x.id === u)?.metri ?? null;
   const base = letture[0]!, mBase = metri(base.unita);
-  const poli: PoliCad[] = [], testi: TestoCad[] = [];
-  let xLibero = -Infinity, lato = 0;
+  const poli: PoliCad[] = [], testi: TestoCad[] = [], viste: Vista[] = [];
+  let xLibero: number | null = null;
   for (const l of letture) {
     const m = metri(l.unita), k = mBase && m ? m / mBase : 1;
-    const xs = l.tratti.flatMap((p) => p.punti.map((q) => q[0] * k)), ys = l.tratti.flatMap((p) => p.punti.map((q) => q[1] * k));
-    if (!xs.length) continue;
-    const x0 = minimo(xs), x1 = massimo(xs), y0 = minimo(ys), y1 = massimo(ys);
-    lato = Math.max(lato, x1 - x0, y1 - y0);
-    const dx = xLibero === -Infinity ? 0 : xLibero + lato - x0, dy = xLibero === -Infinity ? 0 : -y0;
-    for (const p of l.tratti) poli.push({ ...p, punti: p.punti.map((q) => [q[0] * k + dx, q[1] * k + dy] as [number, number]) });
-    for (const t of l.testi) testi.push({ ...t, x: t.x * k + dx, y: t.y * k + dy });
-    xLibero = x1 + dx;
+    if (!l.tratti.length) continue;
+    // i disegni veri di questo file (senza le briciole lontane: simboli, scritte isolate, oggetti dimenticati a chilometri),
+    // così i file si affiancano vicini e ognuno resta un disegno riconoscibile (Marco 04/12/2026: con le briciole i disegni
+    // finivano a chilometri l'uno dall'altro e la pianta non si poteva più scegliere)
+    const sue = vistePulite(l.tratti);
+    const x0 = Math.min(...sue.map((v) => v.x0)), x1 = Math.max(...sue.map((v) => v.x1)), y0 = Math.min(...sue.map((v) => v.y0)), y1 = Math.max(...sue.map((v) => v.y1));
+    const dentro = (x: number, y: number) => x >= x0 && x <= x1 && y >= y0 && y <= y1;
+    const dx = xLibero === null ? -x0 * k : xLibero - x0 * k, dy = -y0 * k;
+    for (const p of l.tratti) if (p.punti.some((q) => dentro(q[0], q[1]))) poli.push({ ...p, punti: p.punti.map((q) => [q[0] * k + dx, q[1] * k + dy] as [number, number]) });
+    for (const t of l.testi) if (dentro(t.x, t.y)) testi.push({ ...t, x: t.x * k + dx, y: t.y * k + dy });
+    for (const v of sue) viste.push({ ...v, x0: v.x0 * k + dx, x1: v.x1 * k + dx, y0: v.y0 * k + dy, y1: v.y1 * k + dy });
+    xLibero = x1 * k + dx + Math.max(x1 - x0, y1 - y0) * k * 0.3; // spazio tra un disegno e il successivo
   }
-  return letturaDaPolilinee(poli, base.unita, prefisso, testi);
+  // le viste sono quelle dei singoli file (la pianta per prima), non si ricalcolano sull'insieme
+  return { ...letturaDaPolilinee(poli, base.unita, prefisso, testi), viste };
 }

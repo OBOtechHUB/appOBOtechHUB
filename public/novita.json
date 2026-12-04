@@ -2,6 +2,15 @@
   "nota": "Registro degli aggiornamenti di Progettazione LPS. Una voce per aggiornamento, la più recente per prima (app: lps). Viene mostrato nella barra \"Aggiorna app\", nel riquadro Novità e nella pagina Novità di OBO Hub. Le novità solo grafiche (animazioni, sigle, aspetto) non si mostrano: restano conservate in 'grafica_non_mostrata'.",
   "aggiornamenti": [
     {
+      "id": "2026-12-04-lps-105",
+      "data": "2026-12-04",
+      "app": "lps",
+      "titolo": "Più disegni insieme: si sceglie la pianta delle coperture",
+      "voci": [
+        "Caricando planimetria, prospetti e sezioni insieme, i disegni ora si affiancano vicini e compare l'anteprima dove toccare la pianta delle coperture (prima, se un file aveva oggetti dimenticati lontano dal disegno, tutto finiva sparso su chilometri e la pianta non si poteva scegliere)."
+      ]
+    },
+    {
       "id": "2026-12-04-lps-104",
       "data": "2026-12-04",
       "app": "lps",
