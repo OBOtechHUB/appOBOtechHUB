@@ -2,6 +2,15 @@
   "nota": "Registro degli aggiornamenti di Progettazione LPS. Una voce per aggiornamento, la più recente per prima (app: lps). Viene mostrato nella barra \"Aggiorna app\", nel riquadro Novità e nella pagina Novità di OBO Hub. Le novità solo grafiche (animazioni, sigle, aspetto) non si mostrano: restano conservate in 'grafica_non_mostrata'.",
   "aggiornamenti": [
     {
+      "id": "2026-12-04-lps-102",
+      "data": "2026-12-04",
+      "app": "lps",
+      "titolo": "Un solo «Usa per l'edificio» per tutti i disegni",
+      "voci": [
+        "Nella documentazione del progetto c'è un solo pulsante «Usa per l'edificio», sopra l'elenco: usa insieme tutti i disegni caricati (planimetria, prospetti e sezioni). Più sotto scegli qual è la pianta delle coperture; gli altri disegni servono per le altezze. I disegni che non vuoi usare si nascondono con l'occhio."
+      ]
+    },
+    {
       "id": "2026-12-04-lps-101",
       "data": "2026-12-04",
       "app": "lps",
