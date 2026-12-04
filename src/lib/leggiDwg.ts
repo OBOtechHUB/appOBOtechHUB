@@ -98,7 +98,7 @@ export async function trattiDWG(file: File, cartellaWasm?: string): Promise<{ tr
   if (ptr === undefined || ptr === 0) throw new Error("DWG non leggibile (versione non supportata o file danneggiato): salvalo come DXF dal CAD.");
   try {
     let db: DbDwg;
-    try { db = lettore.lib.convert(ptr); } catch (e) { if (fermoDelLettore(e)) libreria = null; if (troppoPesante(e, file)) throw new DwgTroppoPesante(file); throw e; }
+    try { db = lettore.lib.convert(ptr); } catch (e) { if (fermoDelLettore(e)) libreria = null; if (troppoPesante(e, file)) throw new DwgTroppoPesante(file); if (fermoDelLettore(e)) throw new Error("DWG non leggibile nel browser (versione non supportata o file danneggiato): salvalo come DXF dal CAD, oppure caricalo nella documentazione del progetto e premi «Converti»."); throw e; }
     // tutte le linee del disegno: polilinee, linee, archi, cerchi, spline, blocchi (non solo polilinee chiuse)
     const tratti = trattiDaEntita((db.entities ?? []) as EntitaCad[], blocchiDaDatabase(db));
     if (!tratti.length) throw new Error("Nel DWG non ci sono linee nello spazio modello: forse il disegno è solo nello spazio carta. Prova a salvarlo di nuovo dal CAD, oppure importa il PDF della pianta.");
