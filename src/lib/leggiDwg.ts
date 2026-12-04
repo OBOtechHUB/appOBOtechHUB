@@ -87,6 +87,9 @@ export class DwgTroppoPesante extends Error {
 }
 /** errore del lettore WebAssembly che vuol dire «non ce la faccio» (memoria finita o arresto del modulo) */
 const fermoDelLettore = (e: unknown) => (typeof WebAssembly !== "undefined" && e instanceof WebAssembly.RuntimeError) || /memory|memoria|alloc|abort/i.test(String((e as Error)?.message ?? e));
+/** un arresto del lettore su un file piccolo vuol dire file danneggiato o versione non supportata, non memoria finita */
+const DWG_GRANDE = 8 * 1024 * 1024;
+const troppoPesante = (e: unknown, file: File) => /memory|memoria|alloc/i.test(String((e as Error)?.message ?? e)) || (fermoDelLettore(e) && file.size > DWG_GRANDE);
 
 /** Tutte le linee e i testi dello spazio modello di un DWG, con l'unità dichiarata (per la pianta e per i prospetti). */
 export async function trattiDWG(file: File, cartellaWasm?: string): Promise<{ tratti: PoliCad[]; testi: TestoCad[]; unita: Unita | null }> {
@@ -97,13 +100,14 @@ export async function trattiDWG(file: File, cartellaWasm?: string): Promise<{ tr
   try { ptr = lettore.lib.dwg_read_data(await file.arrayBuffer(), lettore.tipoDwg); }
   catch (e) {
     // il lettore DWG del browser non ha memoria per i disegni molto pesanti (provato con una pianta da 93 MB; anche sotto 40 MB può fermarsi con «Aborted()»)
-    if (fermoDelLettore(e)) { libreria = null; throw new DwgTroppoPesante(file); }
+    if (fermoDelLettore(e)) libreria = null;
+    if (troppoPesante(e, file)) throw new DwgTroppoPesante(file);
     throw new Error("DWG non leggibile (versione non supportata o file danneggiato): salvalo come DXF dal CAD.");
   }
   if (ptr === undefined || ptr === 0) throw new Error("DWG non leggibile (versione non supportata o file danneggiato): salvalo come DXF dal CAD.");
   try {
     let db: DbDwg;
-    try { db = lettore.lib.convert(ptr); } catch (e) { if (fermoDelLettore(e)) { libreria = null; throw new DwgTroppoPesante(file); } throw e; }
+    try { db = lettore.lib.convert(ptr); } catch (e) { if (fermoDelLettore(e)) libreria = null; if (troppoPesante(e, file)) throw new DwgTroppoPesante(file); throw e; }
     // tutte le linee del disegno: polilinee, linee, archi, cerchi, spline, blocchi (non solo polilinee chiuse)
     const tratti = trattiDaEntita((db.entities ?? []) as EntitaCad[], blocchiDaDatabase(db));
     if (!tratti.length) throw new Error("Nel DWG non ci sono linee nello spazio modello: forse il disegno è solo nello spazio carta. Prova a salvarlo di nuovo dal CAD, oppure importa il PDF della pianta.");
