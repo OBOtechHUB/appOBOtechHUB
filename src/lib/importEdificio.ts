@@ -209,6 +209,20 @@ export function semplificaTriangoli(tri0:number[],max=MAX_TRIANGOLI):number[]{
  * ogni zona della superficie superiore alla stessa quota (cortili esclusi). Servono alla proposta automatica di
  * captazione (tondo in maglia, aste dove servono, calate), che lavora su corpi e non su mesh.
  */
+/**
+ * Quota sotto la quale una parte di un modello 3D non è una copertura da proteggere ma una sistemazione esterna
+ * (piazzali, rampe, basamenti, muretti): 3 m, o un quarto dell'altezza per gli edifici bassi (Marco 04/12/2026:
+ * la proposta metteva maglia e calate anche fuori dall'edificio).
+ */
+export function quotaMinimaCopertura(c: Corpo): number { return Math.min(3, Math.max(c.altezzaGronda, c.altezzaColmo ?? 0) * 0.25); }
+/** Impronta in pianta delle sole parti del modello che arrivano almeno alla quota data: è il perimetro dell'edificio vero, lungo cui mettere le calate. */
+export function improntaSopra(c: Corpo, quota: number): [number, number][] {
+  if (!c.mesh) return c.impronta as [number, number][];
+  const p = c.mesh.posizioni, out: number[] = [];
+  for (let i = 0; i + 8 < p.length; i += 9) if (Math.max(p[i + 2]!, p[i + 5]!, p[i + 8]!) >= quota) for (let k = 0; k < 9; k++) out.push(p[i + k]!);
+  const imp = out.length >= 9 ? improntaDaTriangoli(out) : [];
+  return (imp.length >= 3 ? imp : c.impronta) as [number, number][];
+}
 export function corpiDaMesh(c: Corpo): Corpo[] {
   if (!c.mesh) return [];
   return coperturePiane(c.mesh.posizioni).map((p, i) => corpoSchema.parse({ id: `${c.id}-cop${i + 1}`, nome: `${c.nome} · copertura ${i + 1} (${p.quota.toFixed(1)} m)`, impronta: p.impronta, quotaBase: c.quotaBase, altezzaGronda: p.quota, altezzaColmo: p.quota, tipoTetto: "piano" }));

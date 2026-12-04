@@ -2,6 +2,17 @@
   "nota": "Registro degli aggiornamenti di Progettazione LPS. Una voce per aggiornamento, la più recente per prima (app: lps). Viene mostrato nella barra \"Aggiorna app\", nel riquadro Novità e nella pagina Novità di OBO Hub. Le novità solo grafiche (animazioni, sigle, aspetto) non si mostrano: restano conservate in 'grafica_non_mostrata'.",
   "aggiornamenti": [
     {
+      "id": "2026-12-04-lps-98",
+      "data": "2026-12-04",
+      "app": "lps",
+      "titolo": "Edificio 3D: sfera nascondibile e proposta solo sull'edificio",
+      "voci": [
+        "Nuovo pulsante «Nascondi la sfera» (e la casella «Mostra la sfera»): la sfera sparisce dal modello, restano le zone protette ed esposte.",
+        "Modelli 3D importati: la proposta automatica non mette più maglia e calate sulle parti basse fuori dall'edificio (piazzali, rampe, basamenti sotto 3 m); le calate seguono il perimetro dell'edificio vero.",
+        "Le etichette «esposta» dicono anche il motivo: maglia aperta verso un bordo senza conduttore, maglia troppo larga, falda troppo pendente, oppure nessuna maglia attorno."
+      ]
+    },
+    {
       "id": "2026-12-04-lps-97",
       "data": "2026-12-04",
       "app": "lps",

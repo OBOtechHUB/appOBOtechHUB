@@ -133,16 +133,18 @@ export function SezioneSeparazioneNodi({ aste, conduttori, corpi, lpl, cat, onAg
 }
 
 /** Zone esposte della copertura raggruppate (celle vicine): un segnale per zona con la superficie, per il viewer. */
-export function zoneEsposte(r: { griglia: { x0: number; y0: number; passo: number; nx: number; ny: number }; esposta: ArrayLike<number>; altezze: ArrayLike<number> }, stato?: ArrayLike<number>, minCelle = 2): { p: Punto3; area: number }[] {
-  const g = r.griglia, n = g.nx * g.ny, es = (k: number) => (stato ? stato[k] === 3 : r.esposta[k] === 1), visto = new Uint8Array(n), out: { p: Punto3; area: number }[] = [];
+export function zoneEsposte(r: { griglia: { x0: number; y0: number; passo: number; nx: number; ny: number }; esposta: ArrayLike<number>; altezze: ArrayLike<number> }, stato?: ArrayLike<number>, minCelle = 2, maglia?: ArrayLike<number>): { p: Punto3; area: number; perche?: string }[] {
+  const g = r.griglia, n = g.nx * g.ny, es = (k: number) => (stato ? stato[k] === 3 : r.esposta[k] === 1), visto = new Uint8Array(n), out: { p: Punto3; area: number; perche?: string }[] = [];
+  // perché la zona è esposta (Marco 04/12/2026): stato della maglia più frequente tra le sue celle (STATO_MAGLIA: 3 troppo grande, 4 aperta, 5 pendenza, altro = nessuna maglia)
+  const PERCHE: Record<number, string> = { 3: "maglia troppo larga", 4: "maglia aperta verso un bordo senza conduttore", 5: "falda troppo pendente per la maglia" };
   for (let k0 = 0; k0 < n; k0++) {
     if (visto[k0] || !es(k0)) continue;
-    const st = [k0]; visto[k0] = 1; let cnt = 0, sx = 0, sy = 0, zMax = -Infinity;
+    const st = [k0]; visto[k0] = 1; let cnt = 0, sx = 0, sy = 0, zMax = -Infinity; const conta = [0, 0, 0, 0, 0, 0];
     while (st.length) {
-      const k = st.pop()!, i = k % g.nx, j = Math.floor(k / g.nx); cnt++; sx += i; sy += j; zMax = Math.max(zMax, Number(r.altezze[k] ?? 0));
+      const k = st.pop()!, i = k % g.nx, j = Math.floor(k / g.nx); cnt++; sx += i; sy += j; zMax = Math.max(zMax, Number(r.altezze[k] ?? 0)); if (maglia) { const m = Number(maglia[k] ?? 0); conta[m >= 3 && m <= 5 ? m : 0]!++; }
       for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) { const ii = i + di, jj = j + dj; if (ii < 0 || jj < 0 || ii >= g.nx || jj >= g.ny) continue; const kk = jj * g.nx + ii; if (!visto[kk] && es(kk)) { visto[kk] = 1; st.push(kk); } }
     }
-    if (cnt >= minCelle) out.push({ p: [g.x0 + (sx / cnt) * g.passo, g.y0 + (sy / cnt) * g.passo, zMax], area: cnt * g.passo * g.passo });
+    if (cnt >= minCelle) { const top = maglia ? conta.indexOf(Math.max(...conta)) : -1; out.push({ p: [g.x0 + (sx / cnt) * g.passo, g.y0 + (sy / cnt) * g.passo, zMax], area: cnt * g.passo * g.passo, ...(maglia ? { perche: PERCHE[top] ?? "nessuna maglia chiusa attorno e la sfera la tocca" } : {}) }); }
   }
   return out.sort((a, b) => b.area - a.area).slice(0, 30);
 }
