@@ -100,13 +100,17 @@ export function unisciLetture(letture: LetturaCad[], prefisso = "DXF"): LetturaC
     // così i file si affiancano vicini e ognuno resta un disegno riconoscibile (Marco 04/12/2026: con le briciole i disegni
     // finivano a chilometri l'uno dall'altro e la pianta non si poteva più scegliere)
     const sue = vistePulite(l.tratti);
-    const x0 = Math.min(...sue.map((v) => v.x0)), x1 = Math.max(...sue.map((v) => v.x1)), y0 = Math.min(...sue.map((v) => v.y0)), y1 = Math.max(...sue.map((v) => v.y1));
-    const dentro = (x: number, y: number) => x >= x0 && x <= x1 && y >= y0 && y <= y1;
-    const dx: number = xLibero === null ? -x0 * k : xLibero - x0 * k, dy = -y0 * k;
-    for (const p of l.tratti) if (p.punti.some((q) => dentro(q[0], q[1]))) poli.push({ ...p, punti: p.punti.map((q) => [q[0] * k + dx, q[1] * k + dy] as [number, number]) });
-    for (const t of l.testi) if (dentro(t.x, t.y)) testi.push({ ...t, x: t.x * k + dx, y: t.y * k + dy });
-    for (const v of sue) viste.push({ ...v, x0: v.x0 * k + dx, x1: v.x1 * k + dx, y0: v.y0 * k + dy, y1: v.y1 * k + dy });
-    xLibero = x1 * k + dx + Math.max(x1 - x0, y1 - y0) * k * 0.3; // spazio tra un disegno e il successivo
+    // ogni disegno si mette accanto al precedente (anche i disegni dello stesso file): niente vuoti di chilometri
+    for (const v of sue) {
+      const dentro = (x: number, y: number) => x >= v.x0 && x <= v.x1 && y >= v.y0 && y <= v.y1;
+      // la y resta quella del file: nelle sezioni lo zero del disegno è di solito la quota del terreno (serve per le altezze)
+      // la pianta invece (primo file) parte da y = 0: le sue coordinate possono essere quelle della mappa, a chilometri
+      const dx: number = xLibero === null ? -v.x0 * k : xLibero - v.x0 * k, dy = l === base ? -v.y0 * k : 0;
+      for (const p of l.tratti) if (dentro(p.punti[0]![0], p.punti[0]![1])) poli.push({ ...p, punti: p.punti.map((q) => [q[0] * k + dx, q[1] * k + dy] as [number, number]) });
+      for (const t of l.testi) if (dentro(t.x, t.y)) testi.push({ ...t, x: t.x * k + dx, y: t.y * k + dy });
+      viste.push({ ...v, x0: v.x0 * k + dx, x1: v.x1 * k + dx, y0: v.y0 * k + dy, y1: v.y1 * k + dy });
+      xLibero = v.x1 * k + dx + Math.max(v.x1 - v.x0, v.y1 - v.y0) * k * 0.15;
+    }
   }
   // le viste sono quelle dei singoli file (la pianta per prima), non si ricalcolano sull'insieme
   return { ...letturaDaPolilinee(poli, base.unita, prefisso, testi), viste };

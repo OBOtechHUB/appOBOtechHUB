@@ -1,4 +1,5 @@
 import { massimo, minimo } from "@/lib/estremi";
+import { analizzaProspetto } from "@/calcoli/importazione/prospetto";
 import { useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
 import { eIfcLps, leggiIfcLps, type ModelloIfcLps } from "@/calcoli/cad/ifc";
 import { aggiornaEsteso, leggiEsteso } from "@/lib/statoProgetto";
@@ -16,9 +17,9 @@ import { leggiDWG } from "@/lib/leggiDwg";
 import { DwgTroppoPesante } from "@/lib/erroriDwg";
 import { SOGLIA_DWG_PESANTE, dwgLeggeroAutomatico } from "@/lib/conversioneDwg";
 import { LAYER_CONTORNO, unisciLetture, type LetturaCad } from "@/lib/letturaCad";
-import { campioneTratti, type Vista } from "@/calcoli/importazione/viste";
+import { campioneTratti, nellaZona, type Vista } from "@/calcoli/importazione/viste";
 import { areaPoligono } from "@/calcoli/importazione/analisiPianta";
-import { altezzeDaProspetti, trovaProspetti, type AltezzeProspetti } from "@/calcoli/importazione/altezzeProspetti";
+import { NON_EDIFICIO, altezzeDaProspetti, trovaProspetti, type AltezzeProspetti } from "@/calcoli/importazione/altezzeProspetti";
 import { analizzaPianta, corpiDaPianta, sembraProspetto, type Ruolo } from "@/calcoli/importazione/analisiPianta";
 
 type Tipo = "dxf" | "3d" | "pdf" | "img";
@@ -39,7 +40,7 @@ export function ImportaFile({ onImporta, paginaIntera = false, daAprire, senzaZo
   const [files, setFiles] = useState<File[]>([]);
   const [attesa, setAttesa] = useState("");
   /** più disegni insieme: quale file fa da pianta e quali da prospetti e sezioni (per dire a chi importa che cosa sta usando) */
-  const [ruoli, setRuoli] = useState<{ nome: string; pianta: boolean }[]>([]);
+  const [ruoli, setRuoli] = useState<{ nome: string; pianta: boolean }[]>([]), [altezzeSezioni, setAltezzeSezioni] = useState<number[]>([]);
   const [busy, setBusy] = useState(false), [errore, setErrore] = useState(""), [fatto, setFatto] = useState("");
   // CAD e 3D
   // file con più disegni affiancati: la lettura intera resta qui finché non si sceglie il disegno da usare
@@ -61,7 +62,7 @@ export function ImportaFile({ onImporta, paginaIntera = false, daAprire, senzaZo
   const svgRef = useRef<SVGSVGElement | null>(null);
 
   function azzera() {
-    setLps(null); setTipo(null); setFiles([]); setErrore(""); setRuoli([]); setDxf(null); setIntero(null); setVistaScelta(null); setConContorno(true); setLayersSel([]); setScelte({}); setCorpo1(null); setPiano(null); setRapporto(null); setQuotaSel("auto"); setQuotaMan(""); setEscluseIfc([]);
+    setLps(null); setTipo(null); setFiles([]); setErrore(""); setRuoli([]); setAltezzeSezioni([]); setDxf(null); setIntero(null); setVistaScelta(null); setConContorno(true); setLayersSel([]); setScelte({}); setCorpo1(null); setPiano(null); setRapporto(null); setQuotaSel("auto"); setQuotaMan(""); setEscluseIfc([]);
     setCal([]); setCalReale(""); setPoli([]); setAltezza(""); setReale(""); setUnita("m"); setModo("calibra"); setZoom(1);
   }
   async function esegui(f: () => Promise<void>) {
@@ -121,6 +122,17 @@ export function ImportaFile({ onImporta, paginaIntera = false, daAprire, senzaZo
         const r = unisciLetture(letture);
         setAttesa("");
         setRuoli(daLeggere.length > 1 ? daLeggere.map((f, i) => ({ nome: f.name, pianta: i === 0 })) : []);
+        // sezioni e prospetti in file separati, anche senza scritte né quote (es. esportati da Revit): l'altezza dell'edificio
+        // è la sommità dei disegni misurata dallo zero del disegno; si propone la più frequente come altezza di gronda predefinita
+        if (letture.length > 1) {
+          const metriBase = UNITA.find((x) => x.id === letture[0]!.unita)?.metri ?? null;
+          const sommita: number[] = [];
+          for (const l of letture.slice(1)) {
+            const m = UNITA.find((x) => x.id === l.unita)?.metri ?? metriBase; if (!m) continue;
+            for (const v of l.viste) { if ((v.x1 - v.x0) * m < 5) continue; const d = nellaZona(l.tratti, l.testi, v); const a = analizzaProspetto(d.poli, d.testi, m, { escludi: NON_EDIFICIO, zeroLibero: true }); if (a.sommita > 2 && a.sommita < 300) sommita.push(a.sommita); }
+          }
+          if (sommita.length) { sommita.sort((a, b) => a - b); const h = sommita[Math.floor(sommita.length / 2)]!; setAltezzaDxf((x) => x || h.toFixed(1).replace(".", ",")); setAltezzeSezioni(sommita); }
+        }
         if (!r.layers.length || (!r.poligoni.length && !r.tratti.length)) throw new Error("Nel disegno non ci sono linee utilizzabili nello spazio modello: prova a salvarlo di nuovo dal CAD oppure importa il PDF della pianta.");
         setTipo("dxf");
         // più disegni nello stesso file (piante, prospetti, particolari): prima si sceglie quale usare
@@ -298,7 +310,8 @@ export function ImportaFile({ onImporta, paginaIntera = false, daAprire, senzaZo
       {ruoli.length > 1 && tipo === "dxf" && <div role="status" className="rounded-md border-l-4 border-primary bg-muted px-3 py-2 text-sm">
         <p className="font-semibold">Che cosa sto usando ({ruoli.length} disegni insieme)</p>
         <p className="mt-1"><b>Pianta delle coperture:</b> {ruoli.filter((x) => x.pianta).map((x) => x.nome).join(", ")} – da qui prendo i contorni dei corpi (l'ho scelta da sola: se non è quella giusta toccane un'altra nell'anteprima).</p>
-        <p className="mt-1"><b>Prospetti e sezioni:</b> {ruoli.filter((x) => !x.pianta).map((x) => x.nome).join(", ")} – da qui prendo le altezze dei corpi.</p>
+        <p className="mt-1"><b>Prospetti e sezioni:</b> {ruoli.filter((x) => !x.pianta).map((x) => x.nome).join(", ")} – da qui prendo le altezze.</p>
+        {altezzeSezioni.length > 0 && <p className="mt-1"><b>Altezze trovate nelle sezioni:</b> {altezzeSezioni.map((h) => `${h.toFixed(1).replace(".", ",")} m`).join(", ")}. Ho messo {altezzaDxf || "—"} m come altezza di gronda predefinita: cambiala qui sotto se serve; le parti più basse si correggono poi in Edificio 3D.</p>}
         <p className="mt-1 text-muted-foreground">Controlla scala e layer qui sotto e premi «Importa con questa scala»: l'edificio completo si apre in Edificio 3D.</p>
       </div>}
       {tipo === "dxf" && intero && <ScegliVista lettura={intero} scelta={vistaScelta} conScelta={!!dxf} occupato={busy} onScegli={scegliVista} />}

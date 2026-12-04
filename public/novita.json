@@ -2,6 +2,16 @@
   "nota": "Registro degli aggiornamenti di Progettazione LPS. Una voce per aggiornamento, la più recente per prima (app: lps). Viene mostrato nella barra \"Aggiorna app\", nel riquadro Novità e nella pagina Novità di OBO Hub. Le novità solo grafiche (animazioni, sigle, aspetto) non si mostrano: restano conservate in 'grafica_non_mostrata'.",
   "aggiornamenti": [
     {
+      "id": "2026-12-04-lps-106",
+      "data": "2026-12-04",
+      "app": "lps",
+      "titolo": "Sezioni senza quote: l'altezza si prende lo stesso",
+      "voci": [
+        "Con planimetria e sezioni in file separati, anche se le sezioni non hanno scritte né quote di livello (per esempio esportate da Revit), l'app misura l'altezza dei disegni e la propone come altezza di gronda; nel riquadro «Che cosa sto usando» elenca le altezze trovate.",
+        "I disegni dei vari file si affiancano vicini, ognuno riconoscibile nell'anteprima."
+      ]
+    },
+    {
       "id": "2026-12-04-lps-105",
       "data": "2026-12-04",
       "app": "lps",
