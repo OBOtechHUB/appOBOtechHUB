@@ -42,7 +42,7 @@ export interface Passo {
    * `guida`: valori dell'attributo data-guida dei pulsanti o campi da evidenziare, nell'ordine in cui cercarli
    * (il primo visibile nella pagina vince: es. «Accetta» se la proposta è già fatta, altrimenti «Proponi»).
    */
-  clic?: { testo: string; guida?: string[] };
+  clic?: { testo: string; guida?: string[] } | undefined;
 }
 
 export function passiAssistente(p: RiassuntoProgetto): Passo[] {
