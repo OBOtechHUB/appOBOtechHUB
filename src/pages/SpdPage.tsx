@@ -112,7 +112,7 @@ export function SpdPage() {
         </section>;
       })}
 
-      <div className="mt-8 flex flex-wrap items-center gap-3"><Button size="lg" onClick={salva} disabled={!catalogo}><Save strokeWidth={1.5} />Salva nel progetto</Button>{msg && <span role="status" className="text-sm">{msg}</span>}</div>
+      <div className="mt-8 flex flex-wrap items-center gap-3"><Button data-guida="salva" size="lg" onClick={salva} disabled={!catalogo}><Save strokeWidth={1.5} />Salva nel progetto</Button>{msg && <span role="status" className="text-sm">{msg}</span>}</div>
       <p className="mt-4 text-xs text-muted-foreground">Per linee dati, telecomunicazioni e impianti fotovoltaici usare le relative famiglie del catalogo Prodotti OBO (protezione MCR, dati, FV).</p>
     </main>
   </>;

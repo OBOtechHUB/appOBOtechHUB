@@ -2,6 +2,17 @@
   "nota": "Registro degli aggiornamenti di Progettazione LPS. Una voce per aggiornamento, la più recente per prima (app: lps). Viene mostrato nella barra \"Aggiorna app\", nel riquadro Novità e nella pagina Novità di OBO Hub. Le novità solo grafiche (animazioni, sigle, aspetto) non si mostrano: restano conservate in 'grafica_non_mostrata'.",
   "aggiornamenti": [
     {
+      "id": "2026-12-04-lps-96",
+      "data": "2026-12-04",
+      "app": "lps",
+      "titolo": "La guida dice cosa cliccare",
+      "voci": [
+        "Nella riga «Adesso» sotto le fasi del progetto c'è anche «Cosa cliccare»: il pulsante o il campo da usare per andare avanti (per esempio «Proponi captazione automatica», poi «Accetta»).",
+        "«Mostrami dove» porta in vista quel pulsante e lo contorna in blu; con «Vai a …» si arriva sulla pagina giusta con il pulsante già evidenziato.",
+        "Anche nel Riepilogo ogni passo da fare indica cosa cliccare."
+      ]
+    },
+    {
       "id": "2026-12-03-lps-95",
       "data": "2026-12-03",
       "app": "lps",

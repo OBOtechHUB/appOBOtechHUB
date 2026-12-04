@@ -102,14 +102,14 @@ export function DatiEdificioPage() {
           </details>
           <Sezione titolo="Informazioni del progetto">
             <Campo etichetta="Nome progetto">
-              <input className={inputCls} value={d.nomeProgetto} onChange={(e) => aggiornaDati({ nomeProgetto: e.target.value })} />
+              <input data-guida="nome" className={inputCls} value={d.nomeProgetto} onChange={(e) => aggiornaDati({ nomeProgetto: e.target.value })} />
             </Campo>
-            <Intera><CampoLuogo valore={{ comune: d.comune, indirizzo: d.indirizzo, lat: d.lat, lon: d.lon }} onChange={(v) => aggiornaDati({ comune: v.comune, indirizzo: v.indirizzo, lat: v.lat ?? null, lon: v.lon ?? null })} /></Intera>
+            <Intera><div data-guida="comune"><CampoLuogo valore={{ comune: d.comune, indirizzo: d.indirizzo, lat: d.lat, lon: d.lon }} onChange={(v) => aggiornaDati({ comune: v.comune, indirizzo: v.indirizzo, lat: v.lat ?? null, lon: v.lon ?? null })} /></div></Intera>
           </Sezione>
           <Sezione titolo="Dimensioni e struttura">
             {(["L", "W", "H"] as const).map((k) => (
               <Campo key={k} etichetta={`${k === "L" ? "Lunghezza" : k === "W" ? "Larghezza" : "Altezza"} ${k} (m)`}>
-                <input className={`${inputCls} font-mono`} type="number" inputMode="decimal" min={0} step="0.1"
+                <input data-guida={k === "L" ? "dimensioni" : undefined} className={`${inputCls} font-mono`} type="number" inputMode="decimal" min={0} step="0.1"
                   value={d[k] || ""} onChange={(e) => aggiornaDati({ [k]: num(e.target.value) })} />
               </Campo>
             ))}
@@ -157,7 +157,7 @@ export function DatiEdificioPage() {
           </Sezione>
 
           <Sezione titolo="Livello di protezione (LPL)" colonne={1}>
-            <div role="group" aria-label="Livello di protezione (LPL)" className="grid grid-cols-4 gap-2">
+            <div role="group" aria-label="Livello di protezione (LPL)" data-guida="lpl" className="grid grid-cols-4 gap-2">
               {(["I", "II", "III", "IV"] as const).map((l) => (
                 <Button key={l} type="button" variant={d.lplProgetto === l ? "default" : "outline"} aria-pressed={d.lplProgetto === l}
                   onClick={() => { aggiornaDati({ lplProgetto: l }); aggiornaEsteso({ lpl: l }); }}>{l}</Button>

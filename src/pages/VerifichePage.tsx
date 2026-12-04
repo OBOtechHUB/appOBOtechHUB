@@ -57,7 +57,7 @@ export function VerifichePage() {
       <h1 className="text-3xl font-bold">Verifiche e dossier</h1>
       <p className="mt-2 max-w-3xl text-white/90">Piano delle verifiche periodiche dell'LPS, registro con checklist e misure, dossier tecnico in PDF (CEI EN IEC 62305-3, allegato E).</p>
       <div className="mt-5 flex flex-wrap gap-3">
-        <Button size="lg" onClick={() => { setBozza(nuova()); setMsg(""); }}>Nuova verifica <ArrowRight strokeWidth={1.5} /></Button>
+        <Button data-guida="verifica-nuova" size="lg" onClick={() => { setBozza(nuova()); setMsg(""); }}>Nuova verifica <ArrowRight strokeWidth={1.5} /></Button>
         <Button size="lg" variant="outline" onClick={() => void dossier()}><FileDown strokeWidth={1.5} />Scarica dossier PDF</Button>
       </div>
     </div></section>

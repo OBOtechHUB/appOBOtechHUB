@@ -4,6 +4,7 @@
  * Senza progetto aperto la fascia lo dice chiaramente (lavoro locale, uno solo per dispositivo).
  */
 import { useEffect, useRef } from "react";
+import { mostraGuida, prenotaGuida, guidaPrenotata } from "@/lib/guidaClic";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { Check, FolderOpen, Lock, TriangleAlert } from "lucide-react";
 import { formattaNome } from "@/lib/nomi";
@@ -149,6 +150,7 @@ export function FasiProgetto({ visibile }: { visibile: (to: string) => boolean }
   const { passi, prossimo } = useAvanzamentoProgetto();
   const percorso = useRouterState({ select: (r) => r.location.pathname });
   const pagina = paginaProgetto(percorso);
+  useEffect(() => { const g = guidaPrenotata(); if (g) mostraGuida(g, 4000); }, [percorso]);
   if (accesso.stato !== "abilitato" || !pagina) return null;
   const emesso = s.emissione.stato === "emesso";
   const antenne = s.tipologia === "antenne";
@@ -172,13 +174,15 @@ export function FasiProgetto({ visibile }: { visibile: (to: string) => boolean }
         </li>)}
       </ol>
     </nav>
-    {/* guida: il prossimo clic da fare, sempre nello stesso punto di ogni pagina del progetto */}
+    {/* guida: il prossimo clic da fare, sempre nello stesso punto di ogni pagina del progetto (Marco 04/12/2026: dice anche cosa cliccare) */}
     {!antenne && !emesso && prossimo && <p className="crm-prossimo" role="status">
       <b>Adesso</b>
-      <span>{prossimo.titolo}: {prossimo.motivo}</span>
+      <span>{prossimo.titolo}: {prossimo.motivo}{prossimo.clic && <small className="crm-prossimo-cosa">Cosa cliccare: {prossimo.clic.testo}</small>}</span>
       {prossimo.to && prossimo.to !== pagina
-        ? <Link to={prossimo.to as "/"} className="crm-prossimo-vai">Vai a {(LINGUETTE_EDIFICIO.find(([to]) => to === prossimo.to)?.[1]) ?? "questa pagina"}</Link>
-        : prossimo.to && <i>Si fa in questa pagina</i>}
+        ? <Link to={prossimo.to as "/"} className="crm-prossimo-vai" onClick={() => prenotaGuida(prossimo.clic?.guida)}>Vai a {(LINGUETTE_EDIFICIO.find(([to]) => to === prossimo.to)?.[1]) ?? "questa pagina"}</Link>
+        : prossimo.clic?.guida?.length
+          ? <button type="button" className="crm-prossimo-vai" onClick={() => mostraGuida(prossimo.clic!.guida!)}>Mostrami dove</button>
+          : prossimo.to && <i>Si fa in questa pagina</i>}
     </p>}
     <nav aria-label="Pagine del progetto" className="crm-linguette">
       {linguette.map(([to, nome]) => <Link key={to} to={to as "/"} className="crm-linguetta" aria-current={to === pagina ? "page" : undefined}>{nome}</Link>)}

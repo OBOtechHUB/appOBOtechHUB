@@ -303,6 +303,12 @@ html.viewer-pieno-aperto { overflow: hidden; }
 .crm-prossimo span { flex: 1 1 240px; min-width: 0; }
 .crm-prossimo i { font-style: normal; color: #605e5c; }
 .crm-prossimo-vai { flex: none; border-radius: 2px; background: #1267b4; padding: 3px 10px; color: #fff; font-weight: 600; }
+.crm-prossimo-cosa { display: block; margin-top: 2px; color: #323130; font-size: 12px; }
+.dark .crm-prossimo-cosa { color: #e1dfdd; }
+button.crm-prossimo-vai { border: 0; cursor: pointer; font-size: 13px; }
+/* guida al clic: contorno fisso sul pulsante da premere (nessuna animazione) */
+.guida-evidenzia { outline: 3px solid #1267b4 !important; outline-offset: 3px; box-shadow: 0 0 0 6px rgba(18, 103, 180, .18) !important; }
+.dark .guida-evidenzia { outline-color: #6cb8f6 !important; }
 .dark .crm-prossimo { background: #1b2a38; color: #f3f2f1; } .dark .crm-prossimo i { color: #c8c6c4; } .dark .crm-prossimo b { color: #6cb8f6; }
 
 @layer base {

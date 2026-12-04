@@ -1,4 +1,5 @@
 import { Link } from "@tanstack/react-router";
+import { prenotaGuida } from "@/lib/guidaClic";
 import { ArrowRight, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Saetta } from "@/components/Saetta";
@@ -33,8 +34,8 @@ function VocePasso({ passo, n, attuale, ultimo }: { passo: Passo; n: number; att
         <span className={`rounded-full px-3 py-0.5 text-xs font-semibold ${STILE[passo.stato]}`}>{passo.stato}</span>
       </div>
       <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm">{passo.motivo}</p>
-        {passo.to && <Button size="sm" variant={attuale ? "default" : "outline"} asChild><Link to={passo.to}>{passo.stato === "completo" ? "Rivedi" : "Apri"} <ArrowRight strokeWidth={1.5} /></Link></Button>}
+        <p className="text-sm">{passo.motivo}{passo.clic && passo.stato !== "completo" && <span className="mt-1 block text-muted-foreground">Cosa cliccare: {passo.clic.testo}</span>}</p>
+        {passo.to && <Button size="sm" variant={attuale ? "default" : "outline"} asChild><Link to={passo.to} onClick={() => prenotaGuida(passo.stato === "completo" ? undefined : passo.clic?.guida)}>{passo.stato === "completo" ? "Rivedi" : "Apri"} <ArrowRight strokeWidth={1.5} /></Link></Button>}
       </div>
     </div>
   </li>;
@@ -58,7 +59,7 @@ export function AssistentePage() {
       {!prossimo && <p className="mt-6 text-lg">Tutti i passi disponibili sono completi. 🎉</p>}
       </div>
       <Saetta saluto chiaro>{prossimo
-        ? <><strong>Ciao, sono Saetta!</strong> {comp.completi === 0 ? "Partiamo insieme:" : `Ottimo lavoro, sei al ${comp.percento}%.`} Il prossimo passo è <strong>{prossimo.titolo.toLowerCase()}</strong>. {prossimo.motivo}</>
+        ? <><strong>Ciao, sono Saetta!</strong> {comp.completi === 0 ? "Partiamo insieme:" : `Ottimo lavoro, sei al ${comp.percento}%.`} Il prossimo passo è <strong>{prossimo.titolo.toLowerCase()}</strong>. {prossimo.motivo}{prossimo.clic ? <> Cosa cliccare: {prossimo.clic.testo}</> : null}</>
         : <><strong>Complimenti!</strong> Hai completato tutti i passi disponibili. Ricordati le verifiche periodiche.</>}</Saetta>
     </div></section>
     <main className="mx-auto max-w-5xl px-4 py-10">

@@ -222,7 +222,7 @@ export function RischioPage() {
             <p>Con SPD diversi per zona: <strong>{perZona.lps === "nessuno" ? "nessun LPS" : `LPS di livello ${perZona.lps}`}</strong> e {stato.zone.map((z) => `${z.nome}: ${perZona.spd[z.id] === "nessuno" ? "nessun SPD" : `SPD ${perZona.spd[z.id]}`}`).join(" · ")} (R ≤ RT e F ≤ FT in tutte le zone).</p>
             <Button variant="outline" className="mt-2" onClick={() => { salva({ zone: stato.zone.map((z) => ({ ...z, spd: perZona.spd[z.id] ?? null })) }); setProt({ ...prot, lps: perZona.lps }); setMsg("SPD per zona applicati: li vedi in ogni zona e nella tabella."); }}>Applica gli SPD per zona</Button>
           </div>}
-          <div className="mt-3 flex flex-wrap items-center gap-3"><Button onClick={usaLivello} disabled={!minima}><Save strokeWidth={1.5} />{minima && minima.protezione.lps !== "nessuno" ? `Usa LPL ${minima.protezione.lps} nel progetto` : "Salva l'esito nel progetto"}</Button>{msg && <span className="text-sm">{msg}</span>}</div>
+          <div className="mt-3 flex flex-wrap items-center gap-3"><Button data-guida="rischio-salva" onClick={usaLivello} disabled={!minima}><Save strokeWidth={1.5} />{minima && minima.protezione.lps !== "nessuno" ? `Usa LPL ${minima.protezione.lps} nel progetto` : "Salva l'esito nel progetto"}</Button>{msg && <span className="text-sm">{msg}</span>}</div>
         </div>
       </section>
     </main>
