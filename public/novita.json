@@ -2,6 +2,15 @@
   "nota": "Registro degli aggiornamenti di Progettazione LPS. Una voce per aggiornamento, la più recente per prima (app: lps). Viene mostrato nella barra \"Aggiorna app\", nel riquadro Novità e nella pagina Novità di OBO Hub. Le novità solo grafiche (animazioni, sigle, aspetto) non si mostrano: restano conservate in 'grafica_non_mostrata'.",
   "aggiornamenti": [
     {
+      "id": "2026-12-04-lps-104",
+      "data": "2026-12-04",
+      "app": "lps",
+      "titolo": "Progetti: il numero CRM non è obbligatorio",
+      "voci": [
+        "Un progetto nuovo si crea anche senza numero CRM: basta il nome. Se il numero c'è, va scritto identico a quello del CRM."
+      ]
+    },
+    {
       "id": "2026-12-04-lps-103",
       "data": "2026-12-04",
       "app": "lps",
