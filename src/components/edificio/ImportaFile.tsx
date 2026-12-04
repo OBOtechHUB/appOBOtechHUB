@@ -15,7 +15,7 @@ import { leggiImmagine, leggiPdf, type PianoImportato } from "@/lib/leggiPdf";
 import { leggiDWG } from "@/lib/leggiDwg";
 import { DwgTroppoPesante } from "@/lib/erroriDwg";
 import { SOGLIA_DWG_PESANTE, dwgLeggeroAutomatico } from "@/lib/conversioneDwg";
-import { LAYER_CONTORNO, type LetturaCad } from "@/lib/letturaCad";
+import { LAYER_CONTORNO, unisciLetture, type LetturaCad } from "@/lib/letturaCad";
 import { campioneTratti, type Vista } from "@/calcoli/importazione/viste";
 import { areaPoligono } from "@/calcoli/importazione/analisiPianta";
 import { altezzeDaProspetti, trovaProspetti, type AltezzeProspetti } from "@/calcoli/importazione/altezzeProspetti";
@@ -33,7 +33,7 @@ const fmt = (v: number, d = 2) => v.toLocaleString("it-IT", { maximumFractionDig
  * Importazione guidata di disegni e modelli da fonti diverse (CAD 2D, modelli 3D, PDF, immagini di pianta).
  * Per ogni file propone l'unità o la scala più plausibile, chiede conferma e permette la verifica con una misura nota.
  */
-export function ImportaFile({ onImporta, paginaIntera = false, daAprire }: { onImporta: (m: ModelloEdificio) => void; /** accetta i file trascinati in qualsiasi punto della pagina */ paginaIntera?: boolean; /** file da aprire subito (es. dalla documentazione del progetto) */ daAprire?: File[] | null }) {
+export function ImportaFile({ onImporta, paginaIntera = false, daAprire, senzaZona = false }: { onImporta: (m: ModelloEdificio) => void; /** senza la zona di caricamento: i file arrivano solo da `daAprire` (in Dati edificio si carica una volta sola, nella documentazione) */ senzaZona?: boolean; /** accetta i file trascinati in qualsiasi punto della pagina */ paginaIntera?: boolean; /** file da aprire subito (es. dalla documentazione del progetto) */ daAprire?: File[] | null }) {
   const [trascina, setTrascina] = useState(false), [lps, setLps] = useState<ModelloIfcLps | null>(null);
   const [tipo, setTipo] = useState<Tipo | null>(null);
   const [files, setFiles] = useState<File[]>([]);
@@ -101,20 +101,25 @@ export function ImportaFile({ onImporta, paginaIntera = false, daAprire }: { onI
     setFiles(lista);
     await esegui(async () => {
       if (/\.(dxf|dwg)$/i.test(main.name)) {
-        let r: LetturaCad;
-        if (/\.dwg$/i.test(main.name)) {
-          try { r = await leggiDWG(main); }
+        const leggiUno = async (f: File): Promise<LetturaCad> => {
+          if (!/\.dwg$/i.test(f.name)) return leggiDXF(f, 1);
+          try { return await leggiDWG(f); }
           catch (e) {
             if (!(e instanceof DwgTroppoPesante)) throw e;
             // il lettore del browser si è fermato: conversione esterna in automatico, poi si legge la versione leggera
-            try { r = await leggiDXF(await dwgLeggeroAutomatico(main, setAttesa), 1); } finally { setAttesa(""); }
+            try { return await leggiDXF(await dwgLeggeroAutomatico(f, setAttesa), 1); } finally { setAttesa(""); }
           }
-        } else r = await leggiDXF(main, 1);
+        };
+        // più disegni CAD insieme (planimetria + prospetti in file separati): si leggono tutti e si affiancano, la pianta per prima
+        const cad = lista.filter((f) => /\.(dxf|dwg)$/i.test(f.name)).sort((a, b) => Number(/prospett|sezion|elevation|section|facciat/i.test(a.name)) - Number(/prospett|sezion|elevation|section|facciat/i.test(b.name)));
+        const letture: LetturaCad[] = [];
+        for (const f of cad.length > 1 ? cad : [main]) letture.push(await leggiUno(f));
+        const r = unisciLetture(letture);
         if (!r.layers.length || (!r.poligoni.length && !r.tratti.length)) throw new Error("Nel disegno non ci sono linee utilizzabili nello spazio modello: prova a salvarlo di nuovo dal CAD oppure importa il PDF della pianta.");
         setTipo("dxf");
         // più disegni nello stesso file (piante, prospetti, particolari): prima si sceglie quale usare
         // (solo nei file grandi: una pianta semplice con due edifici staccati resta un disegno solo)
-        if (r.viste.length > 1 && r.tratti.length > 3000) { setIntero(r); setDxf(null); } else usaLettura(r);
+        if (r.viste.length > 1 && (r.tratti.length > 3000 || letture.length > 1)) { setIntero(r); setDxf(null); } else usaLettura(r);
       } else if (/\.pdf$/i.test(main.name)) {
         const p = await leggiPdf(main, 1);
         setPiano(p); setRapporto(p.scalaTesto); setTipo("pdf");
@@ -260,6 +265,7 @@ export function ImportaFile({ onImporta, paginaIntera = false, daAprire }: { onI
   });
   return (
     <div className="space-y-4">
+      {!senzaZona && <>
       <p className="text-sm text-muted-foreground">
         Carica un disegno o un modello: <strong>DWG, DXF</strong>, <strong>PDF</strong>, immagini di pianta (PNG, JPG), <strong>OBJ, STL, PLY, GLB/GLTF, FBX, IFC, STEP, IGES</strong>.
         Prima di importare l'app controlla la scala, ti propone quella più realistica e ti chiede di confermarla.
@@ -270,6 +276,7 @@ export function ImportaFile({ onImporta, paginaIntera = false, daAprire }: { onI
         <span className="text-xs text-muted-foreground">DWG, DXF, PDF, PNG/JPG, OBJ, STL, PLY, GLB/GLTF, FBX, IFC, STEP, IGES{paginaIntera ? " · puoi rilasciarlo in qualsiasi punto della pagina" : ""}</span>
         <input type="file" className="sr-only" multiple accept={ACCETTA} disabled={busy} onChange={(e) => { const l = [...(e.target.files ?? [])]; e.target.value = ""; if (l.length) void scegli(l); }} />
       </label>
+      </>}
       {main && <span className="ml-3 text-sm text-muted-foreground">{main.name}{files.length > 1 ? ` + ${files.length - 1} file collegati` : ""}</span>}
       {attesa && <p role="status" className="border-l-4 border-primary pl-3 text-sm font-semibold">{attesa}</p>}
       {errore && <p role="alert" className="border-l-4 border-destructive pl-3 text-sm text-destructive">{errore}</p>}

@@ -1,7 +1,7 @@
 /** Lettura comune di DXF e DWG: polilinee chiuse, layer, unità dichiarata e testi. Logica senza dipendenze dal browser. */
 import { massimo, minimo } from "@/lib/estremi";
 import { corpoSchema, type Corpo } from "@/calcoli/edificio/tipi";
-import type { Unita } from "@/calcoli/importazione/scala";
+import { UNITA, type Unita } from "@/calcoli/importazione/scala";
 import { type PoliCad, type TestoCad } from "@/calcoli/importazione/analisiPianta";
 import { contorniDaTratti } from "@/calcoli/importazione/contorni";
 import { nellaZona, visteDelDisegno, type Vista, type Zona } from "@/calcoli/importazione/viste";
@@ -58,3 +58,28 @@ export function letturaDaPolilinee(poli: PoliCad[], unita: Unita | null, prefiss
   };
 }
 
+
+/**
+ * Più disegni in file separati (planimetria + prospetti, Marco 04/12/2026) → una lettura sola, come se fossero
+ * affiancati nello stesso file: il primo resta dov'è, gli altri si mettono a destra, staccati, nella stessa unità
+ * del primo. Così valgono la scelta della pianta e le altezze dai prospetti già fatte per i file con più disegni.
+ */
+export function unisciLetture(letture: LetturaCad[], prefisso = "DXF"): LetturaCad {
+  if (letture.length === 1) return letture[0]!;
+  const metri = (u: Unita | null) => UNITA.find((x) => x.id === u)?.metri ?? null;
+  const base = letture[0]!, mBase = metri(base.unita);
+  const poli: PoliCad[] = [], testi: TestoCad[] = [];
+  let xLibero = -Infinity, lato = 0;
+  for (const l of letture) {
+    const m = metri(l.unita), k = mBase && m ? m / mBase : 1;
+    const xs = l.tratti.flatMap((p) => p.punti.map((q) => q[0] * k)), ys = l.tratti.flatMap((p) => p.punti.map((q) => q[1] * k));
+    if (!xs.length) continue;
+    const x0 = minimo(xs), x1 = massimo(xs), y0 = minimo(ys), y1 = massimo(ys);
+    lato = Math.max(lato, x1 - x0, y1 - y0);
+    const dx = xLibero === -Infinity ? 0 : xLibero + lato - x0, dy = xLibero === -Infinity ? 0 : -y0;
+    for (const p of l.tratti) poli.push({ ...p, punti: p.punti.map((q) => [q[0] * k + dx, q[1] * k + dy] as [number, number]) });
+    for (const t of l.testi) testi.push({ ...t, x: t.x * k + dx, y: t.y * k + dy });
+    xLibero = x1 + dx;
+  }
+  return letturaDaPolilinee(poli, base.unita, prefisso, testi);
+}

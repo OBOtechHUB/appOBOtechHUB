@@ -18,8 +18,8 @@ describe("Dati edificio: importazione con dimensioni automatiche", () => {
     const root = createRootRoute();
     const route = createRoute({ getParentRoute: () => root, path: "/", component: DatiEdificioPage });
     render(<RouterProvider router={createRouter({ routeTree: root.addChildren([route]), history: createMemoryHistory({ initialEntries: ["/"] }) })} />);
-    await waitFor(() => expect(screen.getByText(/Importa un disegno o un modello/)).toBeInTheDocument());
-    const input = document.querySelector('#importa-edificio input[type="file"]') as HTMLInputElement;
+    await waitFor(() => expect(screen.getByText(/Dal disegno all'edificio/)).toBeInTheDocument());
+    const input = screen.getByLabelText("Scegli i documenti") as HTMLInputElement; // una sola zona di caricamento: la documentazione
     fireEvent.change(input, { target: { files: [file("pianta.dxf", dxfMm)] } });
     await waitFor(() => expect(screen.getByText(/Il file indica millimetri/)).toBeInTheDocument());
     fireEvent.change(screen.getByPlaceholderText(/il DXF è solo in pianta/), { target: { value: "9" } });

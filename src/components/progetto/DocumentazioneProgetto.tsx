@@ -11,9 +11,9 @@ import { Button } from "@/components/ui/button";
 import { aggiornaEsteso, leggiEsteso, useAttivo, useEsteso, type DocumentoProgetto } from "@/lib/statoProgetto";
 import { caricaDocumento, fileDocumento, linkDocumentoProgetto } from "@/lib/documentazione";
 import { chiediConversione, conversioniProgetto, dwgPesante, fileLeggero, testoStato, MANCA_SQL_23, type ConversioneDwg } from "@/lib/conversioneDwg";
-import { CATEGORIE_DOCUMENTO, dimensioneLeggibile, importabileNelModello, type CategoriaDocumento } from "@/calcoli/progetto/documentazione";
+import { CATEGORIE_DOCUMENTO, categoriaDocumento, dimensioneLeggibile, importabileNelModello, type CategoriaDocumento } from "@/calcoli/progetto/documentazione";
 
-export function DocumentazioneProgetto({ onImportaModello }: { onImportaModello?: (f: File) => void }) {
+export function DocumentazioneProgetto({ onImportaModello }: { /** file da cui ricavare l'edificio (uno, oppure planimetria + prospetti insieme) */ onImportaModello?: (f: File[]) => void }) {
   const attivo = useAttivo(), s = useEsteso(), { user } = useAuth();
   const docs = (s.documentazione ?? []).filter((d) => !d.eliminato);
   const [trascina, setTrascina] = useState(false), [busy, setBusy] = useState(""), [msg, setMsg] = useState(""), [nascosti, setNascosti] = useState(false);
@@ -22,14 +22,19 @@ export function DocumentazioneProgetto({ onImportaModello }: { onImportaModello?
   const cambia = (id: string, p: Partial<DocumentoProgetto>) => salva((leggiEsteso().documentazione ?? []).map((d) => (d.id === id ? { ...d, ...p } : d)));
 
   async function carica(files: File[]) {
-    if (!attivo) { setMsg("Apri o crea prima un progetto (Progetti): i documenti si salvano nel progetto."); return; }
+    // disegni e modelli da cui si ricava l'edificio: CAD e 3D sempre, PDF e immagini solo se sono piante o prospetti
+    const perEdificio = onImportaModello ? files.filter((f) => importabileNelModello(f.name) && (!/\.(pdf|png|jpe?g|webp)$/i.test(f.name) || ["planimetria", "prospetti"].includes(categoriaDocumento(f.name, f.type)))) : [];
+    const avvia = () => { if (perEdificio.length) onImportaModello?.(perEdificio); };
+    const poi = perEdificio.length ? ` Adesso: più sotto, in «Dal disegno all'edificio», ${perEdificio.length > 1 ? "scegli la pianta delle coperture, " : ""}conferma la scala e premi «Importa»; il modello va anche in Edificio 3D.` : "";
+    if (!attivo) { setMsg(perEdificio.length ? `Nessun progetto aperto: i file non si salvano nella documentazione, ma li uso per ricavare l'edificio.${poi}` : "Apri o crea prima un progetto (Progetti): i documenti si salvano nel progetto."); avvia(); return; }
     setMsg(""); let ok = 0; const errori: string[] = [];
     for (const [i, f] of files.entries()) {
       setBusy(`Carico ${i + 1} di ${files.length}: ${f.name}`);
       try { const d = await caricaDocumento(attivo.id, f, (fatto, tot) => { if (tot > 1) setBusy(`Carico ${i + 1} di ${files.length}: ${f.name} – pezzo ${Math.min(fatto + 1, tot)} di ${tot}`); }); salva([...(leggiEsteso().documentazione ?? []), d]); ok++; }
       catch (e) { errori.push(e instanceof Error ? e.message : `${f.name}: non caricato`); }
     }
-    setBusy(""); setMsg([ok ? `${ok} ${ok === 1 ? "documento caricato" : "documenti caricati"}.` : "", ...errori].filter(Boolean).join(" "));
+    setBusy(""); setMsg([ok ? `${ok} ${ok === 1 ? "documento caricato" : "documenti caricati"}: controlla il tipo di ognuno nell'elenco (planimetria, prospetti, relazione, ATEX…).` : "", ...errori].filter(Boolean).join(" ") + poi);
+    avvia();
   }
   /** «Elimina»: il documento sparisce dal progetto; per la regola «non si cancella nulla» il file resta nell'archivio e la voce resta segnata come eliminata */
   function elimina(d: DocumentoProgetto) {
@@ -81,7 +86,7 @@ export function DocumentazioneProgetto({ onImportaModello }: { onImportaModello?
         if (!stato || stato.stato === "errore") { const c = await chiediConversione(attivo?.id ?? "", d); setConv((v) => ({ ...v, [d.percorso]: c })); stato = c; }
         if (stato.stato !== "fatto") { setDaUsare(d.percorso); setMsg(`${d.nome} è troppo pesante per il browser: lo sto convertendo in una versione leggera. Lascia aperta la pagina: appena è pronto l'importazione parte da sola.`); return; }
       }
-      const pronta = stato?.stato === "fatto" ? stato : undefined; const f = pronta ? await fileLeggero(pronta, d.nome) : await fileDocumento(d); if (!f) throw new Error("Documento non scaricato."); onImportaModello?.(f); setMsg(`${d.nome}: segui l'importazione qui sotto.`); }
+      const pronta = stato?.stato === "fatto" ? stato : undefined; const f = pronta ? await fileLeggero(pronta, d.nome) : await fileDocumento(d); if (!f) throw new Error("Documento non scaricato."); onImportaModello?.([f]); setMsg(`${d.nome}: segui l'importazione qui sotto.`); }
     catch (e) { setMsg(e instanceof Error ? e.message : "Importazione non riuscita."); } finally { setBusy(""); }
   }
   const visibili = docs.filter((d) => nascosti || !d.nascosto), quantiNascosti = docs.filter((d) => d.nascosto).length;
@@ -97,7 +102,7 @@ export function DocumentazioneProgetto({ onImportaModello }: { onImportaModello?
       onDrop={(e) => { e.preventDefault(); e.stopPropagation(); setTrascina(false); const l = [...e.dataTransfer.files]; if (l.length) void carica(l); }}>
       <FileUp className="size-7 text-primary" strokeWidth={1.5} />
       <span><b>Trascina qui i documenti</b> oppure tocca per sceglierli</span>
-      <span className="text-xs text-muted-foreground">PDF, DWG, DXF, IFC, Word, Excel, immagini, ZIP…</span>
+      <span className="text-xs text-muted-foreground">PDF, DWG, DXF, IFC e modelli 3D, Word, Excel, immagini, ZIP… · disegni e modelli si aprono da soli per ricavare l'edificio</span>
     </div>
     <input ref={input} type="file" multiple className="hidden" aria-label="Scegli i documenti" onChange={(e) => { const l = [...(e.target.files ?? [])]; e.currentTarget.value = ""; if (l.length) void carica(l); }} />
     {busy && <p role="status" className="mt-2 text-sm">{busy}</p>}

@@ -2,6 +2,16 @@
   "nota": "Registro degli aggiornamenti di Progettazione LPS. Una voce per aggiornamento, la più recente per prima (app: lps). Viene mostrato nella barra \"Aggiorna app\", nel riquadro Novità e nella pagina Novità di OBO Hub. Le novità solo grafiche (animazioni, sigle, aspetto) non si mostrano: restano conservate in 'grafica_non_mostrata'.",
   "aggiornamenti": [
     {
+      "id": "2026-12-04-lps-99",
+      "data": "2026-12-04",
+      "app": "lps",
+      "titolo": "Dati edificio: un solo punto dove caricare i file",
+      "voci": [
+        "In Dati edificio si carica una volta sola, in «Documentazione del progetto»: il file si salva nel progetto, scegli il tipo (planimetria, prospetti, relazione, ATEX…) e, se è un disegno o un modello, l'importazione dell'edificio parte da sola più sotto. Dopo il caricamento l'app scrive i passi successivi.",
+        "Planimetria e prospetti in file separati (DWG o DXF) caricati insieme: l'app li affianca, ti fa scegliere la pianta delle coperture e ricava le altezze dai prospetti, come per i file con più disegni."
+      ]
+    },
+    {
       "id": "2026-12-04-lps-98",
       "data": "2026-12-04",
       "app": "lps",

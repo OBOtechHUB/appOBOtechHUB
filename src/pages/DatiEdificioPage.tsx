@@ -79,16 +79,16 @@ export function DatiEdificioPage() {
       </Link>
       <div className="mt-2 flex flex-wrap items-center justify-between gap-3"><h1 className="font-display text-2xl font-bold">Dati edificio</h1><Button type="button" variant="outline" onClick={caricaEsempio}>Carica esempio di prova</Button></div>
       {user && !attivo && <p className="mt-3 rounded-md border-l-4 border-destructive bg-muted/40 px-3 py-2 text-sm"><strong>Nessun progetto aperto.</strong> Stai lavorando sul «lavoro corrente», che è uno solo per questo dispositivo: se cambi nome ed edificio, modello 3D, analisi del rischio e computo restano quelli di prima. Per tenere separati due lavori apri o crea un progetto per ciascuno in <Link to="/progetti" className="underline">Progetti</Link>.</p>}
-      <DocumentazioneProgetto onImportaModello={(f) => { setDaAprire([f]); setTimeout(() => document.getElementById("importa-edificio")?.scrollIntoView({ behavior: "smooth", block: "start" }), 50); }} />
+      <DocumentazioneProgetto onImportaModello={(f) => { setDaAprire(f); setTimeout(() => document.getElementById("importa-edificio")?.scrollIntoView({ behavior: "auto", block: "start" }), 50); }} />
       <ControlloProgetto voci={controllo} />
       <RevisioniProgetto problemi={problemiProgetto} />
 
       <div className="mt-3 grid gap-3 md:grid-cols-[minmax(0,1fr)_280px]">
         <form className="space-y-3" onSubmit={(e) => e.preventDefault()}>
           <details id="importa-edificio" className="crm-sezione" open>
-            <summary className="crm-sezione-titolo cursor-pointer">Importa un disegno o un modello (CAD, PDF, 3D)</summary>
-            <p className="mt-1 text-sm text-muted-foreground">Lunghezza, larghezza e altezza si compilano da sole dal file; il modello va anche in Edificio 3D.</p>
-            <div className="mt-3"><ImportaFile onImporta={importaDaFile} daAprire={daAprire} /></div>
+            <summary className="crm-sezione-titolo cursor-pointer">Dal disegno all'edificio (CAD, PDF, 3D)</summary>
+            <p className="mt-1 text-sm text-muted-foreground">Si carica una volta sola, qui sopra in «Documentazione del progetto»: disegni e modelli (DWG, DXF, PDF, immagini, OBJ, STL, PLY, GLB/GLTF, FBX, IFC, STEP, IGES) si aprono qui da soli; per uno già caricato premi «Usa per l'edificio». Con planimetria e prospetti insieme l'app ricava anche le altezze. Lunghezza, larghezza e altezza si compilano da sole; il modello va anche in Edificio 3D.</p>
+            <div className="mt-3"><ImportaFile onImporta={importaDaFile} daAprire={daAprire} senzaZona /></div>
             {inAttesa && <div role="alertdialog" aria-label="Modello già presente" className="mt-3 rounded-md border-2 border-accent bg-card p-3 text-sm">
               <p><strong>In questo progetto{d.nomeProgetto ? ` («${d.nomeProgetto}»)` : ""} c'è già un modello</strong> ({s.modello.corpi.length} {s.modello.corpi.length === 1 ? "corpo" : "corpi"}). Il file letto ne contiene {inAttesa.corpi.length}. Cosa faccio?</p>
               <div className="mt-2 flex flex-wrap gap-2">
