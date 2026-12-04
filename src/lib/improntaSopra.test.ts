@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { improntaSopra, quotaMinimaCopertura } from "./importEdificio";
-import type { Corpo } from "@/lib/statoProgetto";
+import type { Corpo } from "@/calcoli/edificio/tipi";
 
 /** due triangoli orizzontali che fanno un rettangolo alla quota z */
 const lastra = (x0: number, y0: number, x1: number, y1: number, z: number) => [x0, y0, z, x1, y0, z, x1, y1, z, x0, y0, z, x1, y1, z, x0, y1, z];
