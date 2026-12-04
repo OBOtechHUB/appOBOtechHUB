@@ -2,6 +2,17 @@
   "nota": "Registro degli aggiornamenti di Progettazione LPS. Una voce per aggiornamento, la più recente per prima (app: lps). Viene mostrato nella barra \"Aggiorna app\", nel riquadro Novità e nella pagina Novità di OBO Hub. Le novità solo grafiche (animazioni, sigle, aspetto) non si mostrano: restano conservate in 'grafica_non_mostrata'.",
   "aggiornamenti": [
     {
+      "id": "2026-12-04-lps-110",
+      "data": "2026-12-04",
+      "app": "lps",
+      "titolo": "Piante con tutti i layer: si importano lo stesso",
+      "voci": [
+        "Con «Seleziona tutti» i layer di una pianta BIM l'importazione non si blocca più per «troppi corpi»: i pezzi dentro una macchina contano come la macchina stessa, i layer pieni di piccoli dettagli (quadri elettrici, arredi) non diventano impianti, pilastri e apparecchiature fuori dall'edificio non diventano corpi.",
+        "Se restano più di 150 impianti si importano i più grandi; il messaggio dice cosa è stato lasciato fuori, e si può riprendere a mano nella tabella.",
+        "Il contorno esterno dell'edificio si calcola solo dai layer di muri, copertura, facciate e strutture, senza scale, ringhiere, serramenti e sezioni."
+      ]
+    },
+    {
       "id": "2026-12-04-lps-109",
       "data": "2026-12-04",
       "app": "lps",

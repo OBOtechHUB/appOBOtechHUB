@@ -20,7 +20,7 @@ import { LAYER_CONTORNO, unisciLetture, type LetturaCad } from "@/lib/letturaCad
 import { campioneTratti, nellaZona, type Vista } from "@/calcoli/importazione/viste";
 import { areaPoligono } from "@/calcoli/importazione/analisiPianta";
 import { NON_EDIFICIO, altezzeDaProspetti, trovaProspetti, type AltezzeProspetti } from "@/calcoli/importazione/altezzeProspetti";
-import { analizzaPianta, corpiDaPianta, sembraProspetto, type Ruolo } from "@/calcoli/importazione/analisiPianta";
+import { analizzaPianta, corpiDaPianta, layerPerContorno, MAX_IMPIANTI, sembraProspetto, type Ruolo } from "@/calcoli/importazione/analisiPianta";
 
 type Tipo = "dxf" | "3d" | "pdf" | "img";
 type P2 = [number, number];
@@ -168,7 +168,7 @@ export function ImportaFile({ onImporta, paginaIntera = false, daAprire, senzaZo
   const corpoQ = useMemo(() => (corpo1 ? applicaQuota0(corpo1, quota0) : null), [corpo1, quota0]);
   // ---------- contorni del disegno CAD: polilinee chiuse dei layer scelti e, se serve, il contorno esterno delle loro linee
   const chiusiScelti = useMemo(() => (tipo === "dxf" && dxf ? dxf.poligoni.filter((p) => layersSel.includes(p.layer)) : []), [tipo, dxf, layersSel]);
-  const contornoLinee = useMemo(() => { try { return tipo === "dxf" && dxf && layersSel.length ? dxf.contorno(layersSel) : []; } catch { return []; } }, [tipo, dxf, layersSel]);
+  const contornoLinee = useMemo(() => { try { return tipo === "dxf" && dxf && layersSel.length ? dxf.contorno(layerPerContorno(layersSel)) : []; } catch { return []; } }, [tipo, dxf, layersSel]);
   // il contorno serve quando le polilinee chiuse non coprono l'edificio (muri a doppia linea, blocchi esplosi)
   const areaContorno = contornoLinee.reduce((s, p) => s + Math.abs(areaPoligono(p.punti)), 0), areaMaxChiusi = chiusiScelti.reduce((m, p) => Math.max(m, Math.abs(areaPoligono(p.punti))), 0);
   const contornoUtile = contornoLinee.length > 0 && areaMaxChiusi < areaContorno * 0.6;
@@ -231,7 +231,9 @@ export function ImportaFile({ onImporta, paginaIntera = false, daAprire, senzaZo
       const corpi = [...daPianta, ...alti].map((c) => corpoSchema.parse({ id: crypto.randomUUID(), ...c }));
       if (!corpi.length) { setErrore(elementi.length ? "Niente da importare: tutti i contorni sono su «Non importare». Sono troppo piccoli per essere edifici (probabile prospetto o sezione). Se uno è davvero un corpo, sceglilo nella tabella." : "Nei layer scelti non ci sono polilinee chiuse da importare: scegli i layer con il contorno delle coperture."); return; }
       const parti = ([["corpo", "corpo", "corpi"], ["impianto", "impianto sul tetto", "impianti sul tetto"], ["lucernario", "lucernario", "lucernari"]] as const).map(([r, uno, piu]) => [contaRuolo(r), uno, piu] as const).filter(([n]) => n > 0).map(([n, uno, piu]) => `${n} ${n === 1 ? uno : piu}`);
-      onImporta({ corpi }); setFatto(`Importati ${parti.join(", ")} dai layer ${layersSel.join(", ")}${senzaAltezza && !(h > 0) ? `: l'altezza di ${senzaAltezza === 1 ? "un corpo" : `${senzaAltezza} corpi`} si imposta in Edificio 3D` : ". Le altezze si possono correggere in Edificio 3D"}.`); setAltezzaDxf(""); azzera();
+      const dettagli = elementi.filter((e) => e.motivo === "dettagli").length, troppi = elementi.filter((e) => e.motivo === "troppi").length;
+      const scarti = dettagli || troppi ? ` Non importati ${[dettagli ? `${dettagli} contorni piccoli dei layer di dettaglio (${[...new Set(elementi.filter((e) => e.motivo === "dettagli").map((e) => e.layer))].join(", ")})` : "", troppi ? `${troppi} impianti più piccoli oltre i ${MAX_IMPIANTI} più grandi` : ""].filter(Boolean).join(" e ")}: se servono, sceglili a mano nella tabella.` : "";
+      onImporta({ corpi }); setFatto(`Importati ${parti.join(", ")} dai layer ${layersSel.join(", ")}${senzaAltezza && !(h > 0) ? `: l'altezza di ${senzaAltezza === 1 ? "un corpo" : `${senzaAltezza} corpi`} si imposta in Edificio 3D` : ". Le altezze si possono correggere in Edificio 3D"}.${scarti}`); setAltezzaDxf(""); azzera();
     } else if (tipo === "3d" && corpoQ) {
       onImporta({ corpi: [scalaCorpo(corpoQ, fattore)] }); setFatto(`Modello importato: ${descriviDimensioni(dimFinali)}.`); azzera();
     }

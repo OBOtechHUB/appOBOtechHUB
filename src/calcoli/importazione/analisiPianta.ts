@@ -14,6 +14,8 @@ export interface ElementoPianta {
   id: number; layer: string; punti: P2[]; area: number; genitore: number | null; ruolo: Ruolo;
   /** altezza letta dai testi (m): gronda per i corpi, altezza sopra il tetto per impianti e lucernari */
   altezza: number | null; testo: string;
+  /** perché non si importa anche se potrebbe essere un impianto: «dettagli» = layer con troppi contorni piccoli, «troppi» = oltre MAX_IMPIANTI */
+  motivo?: "dettagli" | "troppi";
 }
 
 const uguali = (a: P2, b: P2) => Math.abs(a[0] - b[0]) < 1e-6 && Math.abs(a[1] - b[1]) < 1e-6;
@@ -75,6 +77,13 @@ export function sembraProspetto(nomeFile: string, elementi: { ruolo: Ruolo; area
 const PARTE_EDIFICIO = /wall|mur[oi]|paret|curtain|facciat|struct|strutt|pilastr|column|colonn|stair|scal[ae]|win(dow)?\b|finestr|door|port[ae]\b|railing|ringhier|parapett|floor|pavim|solai/i;
 /** layer o testi che dicono «impianto» anche dentro un layer di muri */
 const PAROLA_IMPIANTO = /impiant|uta\b|hvac|eqpm|equip|apparecch|mech|clima|condiz|ventil|fan\b|chiller|pompa|pump|fotovolt|pv\b|solar|antenn|camin|torrin/i;
+/** layer che non disegnano l'involucro (sezioni, scale, ringhiere, serramenti, pannelli, apparecchiature, quote, testi) */
+const NON_INVOLUCRO = /section|sezion|stair|scal[ae]|railing|ringhier|door|port[ae]\b|win(dow)?\b|finestr|panel|pannell|electr|elettr|\beq\b|furn|arred|anno|text|testo|dim|quot|grid|griglia|hatch|retin|symbol|simbol|tag\b/i;
+/** Layer da usare per il contorno esterno dell'edificio: senza quelli di dettaglio (che allargano il contorno fuori dall'edificio). */
+export function layerPerContorno(layers: string[]): string[] {
+  const f = layers.filter((l) => !NON_INVOLUCRO.test(l) && !PAROLA_IMPIANTO.test(l));
+  return f.length ? f : layers;
+}
 export function analizzaPianta(poli: PoliCad[], testi: TestoCad[], fattore: number): ElementoPianta[] {
   const chiuse = polilineeChiuse(poli).map((p) => ({ ...p, area: areaPoligono(p.punti) * fattore * fattore, c: baricentro(p.punti) }));
   // i più grandi prima: il genitore di un contorno è il più piccolo tra quelli più grandi che lo contengono
@@ -93,6 +102,7 @@ export function analizzaPianta(poli: PoliCad[], testi: TestoCad[], fattore: numb
       const g = ord[j]!;
       if (!nellIngombro(j, p.c[0], p.c[1])) continue; // fuori dall'ingombro: non può contenerlo
       if (doppio(g, p) || copie[j]) continue; // i doppioni non fanno da genitore
+      if (el[j]?.ruolo === "ignora") continue; // nemmeno i contorni scartati (cornici, sezioni, pezzi di muro)
       if (!dentroPoligono(p.c, g.punti)) continue;
       const dentro = p.punti.filter((q) => dentroPoligono(q, g.punti)).length / p.punti.length;
       if (dentro >= 0.9) { genitore = j; break; }
@@ -108,18 +118,53 @@ export function analizzaPianta(poli: PoliCad[], testi: TestoCad[], fattore: numb
     // contorni minuscoli o sottilissimi senza un corpo intorno: tratti di un prospetto, retini, simboli. Non sono edifici.
     const xs = p.punti.map((q) => q[0]), ys = p.punti.map((q) => q[1]);
     const latoMin = Math.min(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)) * fattore;
+    const parteEdificio = PARTE_EDIFICIO.test(p.layer) && !PAROLA_IMPIANTO.test(p.layer) && !PAROLA_IMPIANTO.test(testo);
+    const ruoloGenitore = genitore !== null ? el[genitore]?.ruolo : undefined;
     if (copia || p.area < 0.2) ruolo = "ignora";
     else if (genitore === null && (p.area < AREA_MINIMA_CORPO || latoMin < LATO_MINIMO_CORPO)) ruolo = "ignora";
+    // apparecchiature fuori dall'edificio (a terra): non sono corpi dell'edificio né impianti sul tetto
+    else if (genitore === null && PAROLA_IMPIANTO.test(p.layer)) ruolo = "ignora";
+    // pilastri, strutture, quadri elettrici isolati fuori dall'edificio: non sono corpi alti come l'edificio
+    else if (genitore === null && p.area < 50 && (parteEdificio || /electr|elettr|\beq\b|arred|furn|quadr/i.test(p.layer))) ruolo = "ignora";
+    // pezzi dentro un impianto o un lucernario (pannelli, griglie, ventole della stessa macchina): fanno parte di quello
+    // (Marco 04/12/2026: 2001 «impianti» dai dettagli delle apparecchiature con «Seleziona tutti» i layer)
+    else if (ruoloGenitore === "impianto" || ruoloGenitore === "lucernario") ruolo = "ignora";
+    // muri, solai, strutture, serramenti dentro un corpo: parti dell'edificio stesso, non corpi né impianti
+    else if (genitore !== null && parteEdificio) ruolo = "ignora";
     else if (genitore !== null) {
       const g = ord[genitore]!;
       // dentro un corpo: lucernario, impianto sul tetto, oppure un pezzo dell'edificio stesso (muri, facciate continue,
       // pilastri, scale, porte e finestre dei modelli BIM) che non va sul tetto (Marco 04/12/2026: 222 «impianti» inventati
       // dai pezzi di muro e di facciata del layer 15-wall / 15-curtain wall)
-      if (p.area / g.area < 0.4) ruolo = parolaLucernario.test(p.layer) || parolaLucernario.test(testo) ? "lucernario" : PARTE_EDIFICIO.test(p.layer) && !PAROLA_IMPIANTO.test(p.layer) && !PAROLA_IMPIANTO.test(testo) ? "ignora" : "impianto";
+      if (p.area / g.area < 0.4) ruolo = parolaLucernario.test(p.layer) || parolaLucernario.test(testo) ? "lucernario" : "impianto";
     }
     el.push({ id: k, layer: p.layer, punti: p.punti, area: p.area, genitore, ruolo, altezza: conAltezza?.h ?? null, testo });
   });
+  limitaImpianti(el);
   return el;
+}
+
+/** Il modello tiene al massimo 200 parti: gli impianti proposti sono al massimo questi (i più grandi). */
+export const MAX_IMPIANTI = 150;
+/** Un layer che non dice «impianto» e dà più di tanti contorni piccoli (mediana sotto 2 m²) contiene dettagli (quadri, arredi, simboli), non macchine sul tetto. */
+export const DETTAGLI_PER_LAYER = 100;
+
+/**
+ * Con «Seleziona tutti» i layer una pianta BIM dà migliaia di contorni piccoli (Marco 04/12/2026: 2001 impianti, import rifiutato).
+ * Si tolgono i layer di soli dettagli e, se restano troppi impianti, si tengono i più grandi. Gli scartati restano nella tabella
+ * su «Non importare» con il motivo: si possono riprendere a mano.
+ */
+export function limitaImpianti(el: ElementoPianta[]): void {
+  const perLayer = new Map<string, ElementoPianta[]>();
+  for (const e of el) if (e.ruolo === "impianto") { const l = perLayer.get(e.layer) ?? []; l.push(e); perLayer.set(e.layer, l); }
+  for (const [layer, lista] of perLayer) {
+    if (lista.length <= DETTAGLI_PER_LAYER || PAROLA_IMPIANTO.test(layer)) continue;
+    const aree = lista.map((e) => e.area).sort((a, b) => a - b);
+    if (aree[Math.floor(aree.length / 2)]! >= 2) continue;
+    for (const e of lista) { e.ruolo = "ignora"; e.motivo = "dettagli"; }
+  }
+  const sopra = el.filter((e) => e.ruolo === "impianto" || e.ruolo === "lucernario").sort((a, b) => b.area - a.area);
+  for (const e of sopra.slice(MAX_IMPIANTI)) { e.ruolo = "ignora"; e.motivo = "troppi"; }
 }
 
 export interface CorpoDaPianta { nome: string; impronta: P2[]; quotaBase: number; altezzaGronda: number; tipoTetto: "piano"; altezzaColmo: number; ruolo: "edificio" | "impianto" | "lucernario" }

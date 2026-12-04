@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { altezzaDaTesto, analizzaPianta, corpiDaPianta, sembraProspetto, type PoliCad } from "./analisiPianta";
+import { altezzaDaTesto, analizzaPianta, corpiDaPianta, layerPerContorno, MAX_IMPIANTI, sembraProspetto, type PoliCad } from "./analisiPianta";
 
 const rett = (layer: string, x: number, y: number, w: number, h: number, chiusa = true): PoliCad => ({ layer, chiusa, punti: [[x, y], [x + w, y], [x + w, y + h], [x, y + h]] });
 
@@ -81,5 +81,29 @@ describe("pezzi dell'edificio dentro la pianta (modelli BIM)", () => {
     expect(ruolo("15-curtain wall")).toBe("ignora");
     expect(el.filter((e) => e.layer === "15-roof" && e.ruolo === "impianto").length).toBe(1);
     expect(ruolo("M-HVAC")).toBe("impianto");
+  });
+});
+
+describe("«Seleziona tutti» i layer di una pianta BIM (Marco 04/12/2026: 2051 parti, import rifiutato)", () => {
+  it("i pezzi dentro una macchina fanno parte della macchina, non sono altri impianti", () => {
+    const el = analizzaPianta([rett("15-roof", 0, 0, 100, 50), rett("10-0-apparecchiature", 10, 10, 8, 4), rett("10-0-apparecchiature", 11, 11, 1, 1), rett("10-0-apparecchiature", 13, 11, 1, 1)], [], 1);
+    expect(el.filter((e) => e.ruolo === "impianto").length).toBe(1);
+  });
+  it("un layer con centinaia di contorni piccoli (quadri elettrici, arredi) è di dettaglio: non si importa e lo dice", () => {
+    const poli = [rett("15-roof", 0, 0, 200, 100), ...Array.from({ length: 150 }, (_, i) => rett("13-electrical eq", 5 + (i % 30) * 6, 5 + Math.floor(i / 30) * 15, 1, 1))];
+    const el = analizzaPianta(poli, [], 1);
+    expect(el.filter((e) => e.ruolo === "impianto").length).toBe(0);
+    expect(el.filter((e) => e.motivo === "dettagli").length).toBe(150);
+  });
+  it("oltre MAX_IMPIANTI si tengono i più grandi", () => {
+    const poli = [rett("15-roof", 0, 0, 1000, 1000), ...Array.from({ length: MAX_IMPIANTI + 20 }, (_, i) => rett("M-HVAC", 5 + (i % 20) * 40, 5 + Math.floor(i / 20) * 40, 2 + i * 0.01, 2))];
+    const el = analizzaPianta(poli, [], 1);
+    expect(el.filter((e) => e.ruolo === "impianto").length).toBe(MAX_IMPIANTI);
+    expect(el.filter((e) => e.motivo === "troppi").every((e) => e.area < 2.3 * 2)).toBe(true);
+  });
+  it("apparecchiature e pilastri fuori dall'edificio non diventano corpi; il contorno usa solo i layer dell'involucro", () => {
+    const el = analizzaPianta([rett("15-roof", 0, 0, 100, 50), rett("10-0-apparecchiature", 120, 0, 10, 5), rett("15-struct", 130, 20, 3, 3)], [], 1);
+    expect(el.filter((e) => e.ruolo === "corpo").map((e) => e.layer)).toEqual(["15-roof"]);
+    expect(layerPerContorno(["10-0-apparecchiature", "15-wall", "15-roof", "15-stairs", "Railings", "15-curtain panels", "15-curtain wall", "15-struct", "15-win", "13-electrical eq", "Sections", "15-floor", "15-doors"])).toEqual(["15-wall", "15-roof", "15-curtain wall", "15-struct", "15-floor"]);
   });
 });
