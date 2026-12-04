@@ -38,6 +38,8 @@ export function ImportaFile({ onImporta, paginaIntera = false, daAprire, senzaZo
   const [tipo, setTipo] = useState<Tipo | null>(null);
   const [files, setFiles] = useState<File[]>([]);
   const [attesa, setAttesa] = useState("");
+  /** più disegni insieme: quale file fa da pianta e quali da prospetti e sezioni (per dire a chi importa che cosa sta usando) */
+  const [ruoli, setRuoli] = useState<{ nome: string; pianta: boolean }[]>([]);
   const [busy, setBusy] = useState(false), [errore, setErrore] = useState(""), [fatto, setFatto] = useState("");
   // CAD e 3D
   // file con più disegni affiancati: la lettura intera resta qui finché non si sceglie il disegno da usare
@@ -59,12 +61,12 @@ export function ImportaFile({ onImporta, paginaIntera = false, daAprire, senzaZo
   const svgRef = useRef<SVGSVGElement | null>(null);
 
   function azzera() {
-    setLps(null); setTipo(null); setFiles([]); setErrore(""); setDxf(null); setIntero(null); setVistaScelta(null); setConContorno(true); setLayersSel([]); setScelte({}); setCorpo1(null); setPiano(null); setRapporto(null); setQuotaSel("auto"); setQuotaMan(""); setEscluseIfc([]);
+    setLps(null); setTipo(null); setFiles([]); setErrore(""); setRuoli([]); setDxf(null); setIntero(null); setVistaScelta(null); setConContorno(true); setLayersSel([]); setScelte({}); setCorpo1(null); setPiano(null); setRapporto(null); setQuotaSel("auto"); setQuotaMan(""); setEscluseIfc([]);
     setCal([]); setCalReale(""); setPoli([]); setAltezza(""); setReale(""); setUnita("m"); setModo("calibra"); setZoom(1);
   }
   async function esegui(f: () => Promise<void>) {
     setBusy(true); setErrore("");
-    try { await f(); } catch (e) { setErrore(e instanceof Error ? e.message : "File non leggibile."); } finally { setBusy(false); }
+    try { await f(); } catch (e) { setErrore(e instanceof Error ? e.message : "File non leggibile."); } finally { setBusy(false); setAttesa(""); }
   }
 
   /** La lettura da usare (tutto il file o il disegno scelto): layer proposti e unità. */
@@ -112,14 +114,25 @@ export function ImportaFile({ onImporta, paginaIntera = false, daAprire, senzaZo
         };
         // più disegni CAD insieme (planimetria + prospetti in file separati): si leggono tutti e si affiancano, la pianta per prima
         const cad = lista.filter((f) => /\.(dxf|dwg)$/i.test(f.name)).sort((a, b) => Number(/prospett|sezion|elevation|section|facciat/i.test(a.name)) - Number(/prospett|sezion|elevation|section|facciat/i.test(b.name)));
-        const letture: LetturaCad[] = [];
-        for (const f of cad.length > 1 ? cad : [main]) letture.push(await leggiUno(f));
+        const letture: LetturaCad[] = [], daLeggere = cad.length > 1 ? cad : [main];
+        const respiro = () => new Promise((ok) => window.setTimeout(ok, 40)); // lascia comparire il messaggio prima del lavoro pesante
+        for (const [i, f] of daLeggere.entries()) { setAttesa(daLeggere.length > 1 ? `Leggo il disegno ${i + 1} di ${daLeggere.length}: ${f.name}…` : `Leggo ${f.name}…`); await respiro(); letture.push(await leggiUno(f)); }
+        if (letture.length > 1) { setAttesa("Affianco i disegni, riconosco la pianta e cerco le altezze nei prospetti e nelle sezioni…"); await respiro(); }
         const r = unisciLetture(letture);
+        setAttesa("");
+        setRuoli(daLeggere.length > 1 ? daLeggere.map((f, i) => ({ nome: f.name, pianta: i === 0 })) : []);
         if (!r.layers.length || (!r.poligoni.length && !r.tratti.length)) throw new Error("Nel disegno non ci sono linee utilizzabili nello spazio modello: prova a salvarlo di nuovo dal CAD oppure importa il PDF della pianta.");
         setTipo("dxf");
         // più disegni nello stesso file (piante, prospetti, particolari): prima si sceglie quale usare
         // (solo nei file grandi: una pianta semplice con due edifici staccati resta un disegno solo)
-        if (r.viste.length > 1 && (r.tratti.length > 3000 || letture.length > 1)) { setIntero(r); setDxf(null); } else usaLettura(r);
+        if (r.viste.length > 1 && letture.length > 1) {
+          // più file: la pianta è il primo (quello segnato come planimetria), si sceglie da sola la sua zona; gli altri servono per le altezze
+          const xs = letture[0]!.tratti.flatMap((p) => p.punti.map((q) => q[0])), ys = letture[0]!.tratti.flatMap((p) => p.punti.map((q) => q[1]));
+          const b = { x0: minimo(xs), x1: massimo(xs), y0: minimo(ys), y1: massimo(ys) };
+          const sovrapposta = (v: Vista) => Math.max(0, Math.min(v.x1, b.x1) - Math.max(v.x0, b.x0)) * Math.max(0, Math.min(v.y1, b.y1) - Math.max(v.y0, b.y0));
+          let idx = 0; r.viste.forEach((v, i) => { if (sovrapposta(v) > sovrapposta(r.viste[idx]!)) idx = i; });
+          setIntero(r); setVistaScelta(idx); usaLettura(r.zona(r.viste[idx] as Vista));
+        } else if (r.viste.length > 1 && r.tratti.length > 3000) { setIntero(r); setDxf(null); } else usaLettura(r);
       } else if (/\.pdf$/i.test(main.name)) {
         const p = await leggiPdf(main, 1);
         setPiano(p); setRapporto(p.scalaTesto); setTipo("pdf");
@@ -130,7 +143,8 @@ export function ImportaFile({ onImporta, paginaIntera = false, daAprire, senzaZo
         setLps(leggiIfcLps(await main.text()));
       } else {
         const z = verticaleZProposto(main.name);
-        const c = await leggiMesh(lista, 1, z);
+        setAttesa(`Leggo il modello 3D ${main.name}: può servire qualche decina di secondi…`); await new Promise((ok) => window.setTimeout(ok, 40));
+        const c = await leggiMesh(lista, 1, z); setAttesa("");
         setVerticaleZ(z); setCorpo1(c); setTipo("3d");
         setUnita(proponiUnita(dimensioniCorpo(c), unitaDichiarata3D(main.name)).consigliata);
       }
@@ -281,6 +295,12 @@ export function ImportaFile({ onImporta, paginaIntera = false, daAprire, senzaZo
       {attesa && <p role="status" className="border-l-4 border-primary pl-3 text-sm font-semibold">{attesa}</p>}
       {errore && <p role="alert" className="border-l-4 border-destructive pl-3 text-sm text-destructive">{errore}</p>}
       {fatto && <p role="status" className="border-l-4 border-accent pl-3 text-sm">{fatto}</p>}
+      {ruoli.length > 1 && tipo === "dxf" && <div role="status" className="rounded-md border-l-4 border-primary bg-muted px-3 py-2 text-sm">
+        <p className="font-semibold">Che cosa sto usando ({ruoli.length} disegni insieme)</p>
+        <p className="mt-1"><b>Pianta delle coperture:</b> {ruoli.filter((x) => x.pianta).map((x) => x.nome).join(", ")} – da qui prendo i contorni dei corpi (l'ho scelta da sola: se non è quella giusta toccane un'altra nell'anteprima).</p>
+        <p className="mt-1"><b>Prospetti e sezioni:</b> {ruoli.filter((x) => !x.pianta).map((x) => x.nome).join(", ")} – da qui prendo le altezze dei corpi.</p>
+        <p className="mt-1 text-muted-foreground">Controlla scala e layer qui sotto e premi «Importa con questa scala»: l'edificio completo si apre in Edificio 3D.</p>
+      </div>}
       {tipo === "dxf" && intero && <ScegliVista lettura={intero} scelta={vistaScelta} conScelta={!!dxf} occupato={busy} onScegli={scegliVista} />}
       {tipo === "dxf" && dxf?.approssimato && <p className="border-l-4 border-amber-500 pl-3 text-sm">Nel disegno non ci sono contorni chiusi: ho usato il contorno esterno delle linee di ogni layer. Scegli il layer dell'edificio, controlla l'impronta nell'anteprima e correggila dopo in Edificio 3D se serve.</p>}
       {lps && <section className="rounded-md border border-primary p-4" aria-labelledby="h-ifc-lps">

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { createMemoryHistory, createRootRoute, createRoute, createRouter, RouterProvider } from "@tanstack/react-router";
 import { DatiEdificioPage } from "./DatiEdificioPage";
+import { leggiStatoBase } from "@/lib/progettoStore";
 
 function file(nome: string, contenuto: string): File {
   const f = new File([contenuto], nome);
@@ -17,16 +18,18 @@ describe("Dati edificio: importazione con dimensioni automatiche", () => {
   it("un DXF in millimetri compila L, W e H", async () => {
     const root = createRootRoute();
     const route = createRoute({ getParentRoute: () => root, path: "/", component: DatiEdificioPage });
-    render(<RouterProvider router={createRouter({ routeTree: root.addChildren([route]), history: createMemoryHistory({ initialEntries: ["/"] }) })} />);
+    const tre = createRoute({ getParentRoute: () => root, path: "/edificio-3d", component: () => <p>Edificio 3D aperto</p> });
+    render(<RouterProvider router={createRouter({ routeTree: root.addChildren([route, tre]), history: createMemoryHistory({ initialEntries: ["/"] }) })} />);
     await waitFor(() => expect(screen.getByText(/Dal disegno all'edificio/)).toBeInTheDocument());
     const input = screen.getByLabelText("Scegli i documenti") as HTMLInputElement; // una sola zona di caricamento: la documentazione
     fireEvent.change(input, { target: { files: [file("pianta.dxf", dxfMm)] } });
     await waitFor(() => expect(screen.getByText(/Il file indica millimetri/)).toBeInTheDocument());
     fireEvent.change(screen.getByPlaceholderText(/il DXF è solo in pianta/), { target: { value: "9" } });
     fireEvent.click(screen.getByText("Importa con questa scala"));
-    await waitFor(() => expect(screen.getByText(/Dimensioni compilate dal file/)).toBeInTheDocument());
-    expect((screen.getByLabelText("Lunghezza L (m)") as HTMLInputElement).value).toBe("24");
-    expect((screen.getByLabelText("Larghezza W (m)") as HTMLInputElement).value).toBe("12");
-    expect((screen.getByLabelText("Altezza H (m)") as HTMLInputElement).value).toBe("9");
+    // dopo «Importa» ci si trova in Edificio 3D, con le dimensioni già compilate
+    await waitFor(() => expect(screen.getByText("Edificio 3D aperto")).toBeInTheDocument());
+    const e = leggiStatoBase().edificio;
+    expect([e.L, e.W, e.H]).toEqual([24, 12, 9]);
+    expect(sessionStorage.getItem("lps-esito-import")).toMatch(/Edificio importato: 1 corpo/);
   });
 });

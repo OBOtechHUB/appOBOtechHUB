@@ -54,6 +54,9 @@ export function DatiEdificioPage() {
     // pianta non rettangolare (trapezi, L, U, corti): l'area di raccolta si calcola dalla pianta vera
     const nonRett = misurePianta(m.corpi.map((c) => c.impronta)).area < 0.95 * dx * dy;
     aggiornaDati({ L: r2(Math.max(dx, dy)), W: r2(Math.min(dx, dy)), ...(h > 0 ? { H: r2(h) } : {}), ...(nonRett ? { formaPianta: "pianta" as const } : {}) });
+    // dopo «Importa» ci si trova in Edificio 3D con l'edificio fatto (Marco 04/12/2026)
+    try { sessionStorage.setItem("lps-esito-import", `Edificio importato: ${m.corpi.length} ${m.corpi.length === 1 ? "corpo" : "corpi"}, ingombro ${fmt.format(Math.max(dx, dy))} × ${fmt.format(Math.min(dx, dy))} m${h > 0 ? `, altezza ${fmt.format(h)} m` : " (manca l'altezza: scrivila nella scheda del corpo)"}. Controlla il modello, poi scegli il livello di protezione e chiedi la proposta di captazione.`); } catch { /* sessione non disponibile */ }
+    window.setTimeout(() => void navigate({ to: "/edificio-3d" }), 0);
     setEsitoImport(`Dimensioni compilate dal file: L ${fmt.format(Math.max(dx, dy))} m, W ${fmt.format(Math.min(dx, dy))} m${h > 0 ? `, H ${fmt.format(h)} m` : " (manca l'altezza: scrivila nel campo H)"}. Il modello è anche in Edificio 3D.${nonRett ? " La pianta non è rettangolare: l'area di raccolta si calcola dalla pianta vera." : ""}`);
   }
   function caricaEsempio() {

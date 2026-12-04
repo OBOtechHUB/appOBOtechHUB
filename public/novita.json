@@ -2,6 +2,18 @@
   "nota": "Registro degli aggiornamenti di Progettazione LPS. Una voce per aggiornamento, la più recente per prima (app: lps). Viene mostrato nella barra \"Aggiorna app\", nel riquadro Novità e nella pagina Novità di OBO Hub. Le novità solo grafiche (animazioni, sigle, aspetto) non si mostrano: restano conservate in 'grafica_non_mostrata'.",
   "aggiornamenti": [
     {
+      "id": "2026-12-04-lps-103",
+      "data": "2026-12-04",
+      "app": "lps",
+      "titolo": "Importazione dei disegni: si capisce cosa fa e finisce in Edificio 3D",
+      "voci": [
+        "Con più disegni insieme l'app scrive che cosa sta usando: quale file fa da pianta delle coperture e quali da prospetti e sezioni per le altezze. La pianta la sceglie da sola (è il file che hai segnato come planimetria).",
+        "Durante la lettura compaiono i messaggi: «Leggo il disegno 2 di 5…», «Affianco i disegni e cerco le altezze…», anche per i modelli 3D e anche in Edificio 3D.",
+        "Dopo «Importa» ti trovi in Edificio 3D con l'edificio fatto e un messaggio che riassume cosa è stato importato.",
+        "Edificio 3D: un corpo si elimina con «Elimina corpo» nella sua scheda oppure selezionandolo nel modello e premendo «Elimina il corpo» nella barra."
+      ]
+    },
+    {
       "id": "2026-12-04-lps-102",
       "data": "2026-12-04",
       "app": "lps",
