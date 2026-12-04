@@ -296,6 +296,11 @@ export function ImportaFile({ onImporta, paginaIntera = false, daAprire, senzaZo
           {tipo === "dxf" && dxf && dxf.layers.length > 1 && (
             <fieldset className="mt-3">
               <legend className="text-sm font-medium">Layer da importare (tra parentesi le polilinee chiuse)</legend>
+              <div className="mt-1 flex flex-wrap gap-2 text-sm">
+                <button type="button" className="rounded-[4px] border border-border px-2 py-0.5 hover:border-primary hover:text-primary" onClick={() => { setScelte({}); setLayersSel([...dxf.layers]); }}>Seleziona tutti</button>
+                <button type="button" className="rounded-[4px] border border-border px-2 py-0.5 hover:border-primary hover:text-primary" onClick={() => { setScelte({}); setLayersSel([]); }}>Deseleziona tutti</button>
+                <span className="text-muted-foreground">{layersSel.length} di {dxf.layers.length} scelti</span>
+              </div>
               <div className="mt-1 flex max-h-40 flex-wrap gap-x-4 gap-y-1 overflow-y-auto text-sm">
                 {dxf.layers.map((l) => { const n = dxf.poligoni.filter((p) => p.layer === l).length; return (
                   <label key={l} className={`inline-flex items-center gap-1.5 ${n ? "" : "text-muted-foreground"}`}>
