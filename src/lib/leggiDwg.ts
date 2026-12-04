@@ -74,6 +74,20 @@ async function caricaLibreria(cartellaWasm?: string) {
   return libreria;
 }
 
+/**
+ * Il lettore DWG del browser si è fermato (memoria finita: «Aborted()», «out of memory»…). Il file va convertito
+ * fuori dal browser (conversione esterna, `dwgLeggeroAutomatico`): chi importa lo fa da solo (Marco 04/12/2026,
+ * pianta da meno di 40 MB che dava «Aborted(). Build with -sASSERTIONS for more info.»).
+ */
+export class DwgTroppoPesante extends Error {
+  constructor(file: File) {
+    super(`Questo DWG è troppo pesante per essere letto nel browser (${Math.round(file.size / 1048576)} MB). Caricalo in Dati edificio → «Documentazione del progetto» e premi «Converti»: quando è pronto, «Usa per l'edificio» apre la versione leggera. In alternativa, nel CAD salva solo la pianta che serve in un file nuovo con il comando MBLOCCO (WBLOCK).`);
+    this.name = "DwgTroppoPesante";
+  }
+}
+/** errore del lettore WebAssembly che vuol dire «non ce la faccio» (memoria finita o arresto del modulo) */
+const fermoDelLettore = (e: unknown) => (typeof WebAssembly !== "undefined" && e instanceof WebAssembly.RuntimeError) || /memory|memoria|alloc|abort/i.test(String((e as Error)?.message ?? e));
+
 /** Tutte le linee e i testi dello spazio modello di un DWG, con l'unità dichiarata (per la pianta e per i prospetti). */
 export async function trattiDWG(file: File, cartellaWasm?: string): Promise<{ tratti: PoliCad[]; testi: TestoCad[]; unita: Unita | null }> {
   if (file.size > 500 * 1024 * 1024) throw new Error("DWG oltre 500 MB.");
@@ -82,14 +96,14 @@ export async function trattiDWG(file: File, cartellaWasm?: string): Promise<{ tr
   let ptr: number | undefined;
   try { ptr = lettore.lib.dwg_read_data(await file.arrayBuffer(), lettore.tipoDwg); }
   catch (e) {
-    // il lettore DWG del browser non ha memoria per i disegni molto pesanti (provato con una pianta da 93 MB)
-    if (/memory|memoria|alloc/i.test(String((e as Error)?.message ?? e)))
-      throw new Error(`Questo DWG è troppo pesante per essere letto nel browser (${Math.round(file.size / 1048576)} MB). Caricalo in Dati edificio → «Documentazione del progetto» e premi «Converti»: quando è pronto, «Usa per l'edificio» apre la versione leggera. In alternativa, nel CAD salva solo la pianta che serve in un file nuovo con il comando MBLOCCO (WBLOCK).`);
+    // il lettore DWG del browser non ha memoria per i disegni molto pesanti (provato con una pianta da 93 MB; anche sotto 40 MB può fermarsi con «Aborted()»)
+    if (fermoDelLettore(e)) { libreria = null; throw new DwgTroppoPesante(file); }
     throw new Error("DWG non leggibile (versione non supportata o file danneggiato): salvalo come DXF dal CAD.");
   }
   if (ptr === undefined || ptr === 0) throw new Error("DWG non leggibile (versione non supportata o file danneggiato): salvalo come DXF dal CAD.");
   try {
-    const db = lettore.lib.convert(ptr);
+    let db: DbDwg;
+    try { db = lettore.lib.convert(ptr); } catch (e) { if (fermoDelLettore(e)) { libreria = null; throw new DwgTroppoPesante(file); } throw e; }
     // tutte le linee del disegno: polilinee, linee, archi, cerchi, spline, blocchi (non solo polilinee chiuse)
     const tratti = trattiDaEntita((db.entities ?? []) as EntitaCad[], blocchiDaDatabase(db));
     if (!tratti.length) throw new Error("Nel DWG non ci sono linee nello spazio modello: forse il disegno è solo nello spazio carta. Prova a salvarlo di nuovo dal CAD, oppure importa il PDF della pianta.");

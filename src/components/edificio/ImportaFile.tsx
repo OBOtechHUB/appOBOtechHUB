@@ -12,7 +12,7 @@ import {
 } from "@/calcoli/importazione/scala";
 import { ESTENSIONI_3D, applicaQuota0, dimensioniCorpo, fuoriInvolucro, leggiDXF, leggiMesh, quota0Proposta, scalaCorpo, unitaDichiarata3D, verticaleZProposto, type Corpo3D } from "@/lib/importEdificio";
 import { leggiImmagine, leggiPdf, type PianoImportato } from "@/lib/leggiPdf";
-import { leggiDWG } from "@/lib/leggiDwg";
+import { DwgTroppoPesante, leggiDWG } from "@/lib/leggiDwg";
 import { SOGLIA_DWG_PESANTE, dwgLeggeroAutomatico } from "@/lib/conversioneDwg";
 import { LAYER_CONTORNO, type LetturaCad } from "@/lib/letturaCad";
 import { campioneTratti, type Vista } from "@/calcoli/importazione/viste";
@@ -99,7 +99,15 @@ export function ImportaFile({ onImporta, paginaIntera = false, daAprire }: { onI
     setFiles(lista);
     await esegui(async () => {
       if (/\.(dxf|dwg)$/i.test(main.name)) {
-        const r: LetturaCad = /\.dwg$/i.test(main.name) ? await leggiDWG(main) : await leggiDXF(main, 1);
+        let r: LetturaCad;
+        if (/\.dwg$/i.test(main.name)) {
+          try { r = await leggiDWG(main); }
+          catch (e) {
+            if (!(e instanceof DwgTroppoPesante)) throw e;
+            // il lettore del browser si è fermato: conversione esterna in automatico, poi si legge la versione leggera
+            try { r = await leggiDXF(await dwgLeggeroAutomatico(main, setAttesa), 1); } finally { setAttesa(""); }
+          }
+        } else r = await leggiDXF(main, 1);
         if (!r.layers.length || (!r.poligoni.length && !r.tratti.length)) throw new Error("Nel disegno non ci sono linee utilizzabili nello spazio modello: prova a salvarlo di nuovo dal CAD oppure importa il PDF della pianta.");
         setTipo("dxf");
         // più disegni nello stesso file (piante, prospetti, particolari): prima si sceglie quale usare

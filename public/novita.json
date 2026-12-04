@@ -9,7 +9,8 @@
       "voci": [
         "Nella riga «Adesso» sotto le fasi del progetto c'è anche «Cosa cliccare»: il pulsante o il campo da usare per andare avanti (per esempio «Proponi captazione automatica», poi «Accetta»).",
         "«Mostrami dove» porta in vista quel pulsante e lo contorna in blu; con «Vai a …» si arriva sulla pagina giusta con il pulsante già evidenziato.",
-        "Anche nel Riepilogo ogni passo da fare indica cosa cliccare."
+        "Anche nel Riepilogo ogni passo da fare indica cosa cliccare.",
+        "Importazione DWG: se il lettore del browser si ferma (messaggio «Aborted()»), l'app salva il disegno nella documentazione del progetto, chiede la conversione in una versione leggera e continua l'importazione da sola appena è pronta."
       ]
     },
     {
