@@ -67,6 +67,8 @@ export async function leggiMesh(files:File[],scala:number,verticaleZ=false,esclu
   let object:InstanceType<typeof THREE.Object3D>|undefined;
   if(/\.obj$/i.test(main.name)){const {OBJLoader}=await import("three/examples/jsm/loaders/OBJLoader.js");object=new OBJLoader().parse(await main.text());}
   else if(/\.stl$/i.test(main.name)){const {STLLoader}=await import("three/examples/jsm/loaders/STLLoader.js");object=new THREE.Mesh(new STLLoader().parse(await main.arrayBuffer()));}
+  // FBX (anche quello esportato da Navisworks): Marco 04/12/2026
+  else if(/\.fbx$/i.test(main.name)){const {FBXLoader}=await import("three/examples/jsm/loaders/FBXLoader.js");object=new FBXLoader().parse(await main.arrayBuffer(),"");}
   else if(/\.ply$/i.test(main.name)){const {PLYLoader}=await import("three/examples/jsm/loaders/PLYLoader.js");object=new THREE.Mesh(new PLYLoader().parse(await main.arrayBuffer()));}
   else if(/\.(step|stp|iges|igs)$/i.test(main.name)){
     // STEP e IGES: triangolati con OpenCascade, coordinate in millimetri
@@ -133,7 +135,10 @@ export function applicaQuota0<C extends Corpo>(c:C,q:number):C{
   return corpoSchema.parse({...c,impronta:hull.length>=3?hull:c.impronta,altezzaGronda:maxZ,altezzaColmo:maxZ,mesh:{...c.mesh,posizioni:out}}) as C;
 }
 /** Formati 3D che si possono importare come corpo dell'edificio. */
-export const ESTENSIONI_3D=/\.(obj|stl|ply|glb|gltf|ifc|step|stp|iges|igs)$/i;
+export const ESTENSIONI_3D=/\.(obj|stl|ply|glb|gltf|fbx|ifc|step|stp|iges|igs)$/i;
+/** Navisworks (NWD/NWC/NWF): formato chiuso di Autodesk, nessun lettore libero. Si esporta da Navisworks in FBX (o si usa l'IFC/DWG di partenza). */
+export const ESTENSIONI_NAVISWORKS=/\.(nwd|nwc|nwf)$/i;
+export const MESSAGGIO_NAVISWORKS="I file di Navisworks (NWD, NWC, NWF) sono in un formato chiuso di Autodesk che nessun programma libero sa leggere. In Navisworks: scheda Output → Esporta scena → FBX, poi carica qui il file .fbx. In alternativa chiedi il modello IFC o i DWG da cui è stato fatto.";
 
 /** Unità dichiarata dal formato: glTF e IFC in metri, STEP/IGES in millimetri (come li legge OpenCascade); OBJ, STL e PLY non la indicano. */
 export function unitaDichiarata3D(nome:string):Unita|null{

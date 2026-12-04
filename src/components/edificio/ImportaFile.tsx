@@ -10,7 +10,7 @@ import {
   SCALE_COMUNI, UNITA, descriviDimensioni, differenzaRelativa, distanza2, fattoreDaMisura, metriPerPuntoPdf, metriUnita, nomeUnita,
   plausibile, proponiUnita, scalaComuneVicina, type PropostaUnita, type Unita,
 } from "@/calcoli/importazione/scala";
-import { ESTENSIONI_3D, applicaQuota0, dimensioniCorpo, fuoriInvolucro, leggiDXF, leggiMesh, quota0Proposta, scalaCorpo, unitaDichiarata3D, verticaleZProposto, type Corpo3D } from "@/lib/importEdificio";
+import { ESTENSIONI_3D, ESTENSIONI_NAVISWORKS, MESSAGGIO_NAVISWORKS, applicaQuota0, dimensioniCorpo, fuoriInvolucro, leggiDXF, leggiMesh, quota0Proposta, scalaCorpo, unitaDichiarata3D, verticaleZProposto, type Corpo3D } from "@/lib/importEdificio";
 import { leggiImmagine, leggiPdf, type PianoImportato } from "@/lib/leggiPdf";
 import { leggiDWG } from "@/lib/leggiDwg";
 import { DwgTroppoPesante } from "@/lib/erroriDwg";
@@ -25,7 +25,7 @@ type Tipo = "dxf" | "3d" | "pdf" | "img";
 type P2 = [number, number];
 type LetturaDxf = LetturaCad;
 
-const ACCETTA = ".dxf,.dwg,.pdf,.png,.jpg,.jpeg,.webp,.obj,.stl,.ply,.glb,.gltf,.bin,.ifc,.step,.stp,.iges,.igs";
+const ACCETTA = ".dxf,.dwg,.pdf,.png,.jpg,.jpeg,.webp,.obj,.stl,.ply,.glb,.gltf,.bin,.fbx,.ifc,.step,.stp,.iges,.igs,.nwd,.nwc,.nwf";
 const num = (v: string) => Number(String(v).replace(",", "."));
 const fmt = (v: number, d = 2) => v.toLocaleString("it-IT", { maximumFractionDigits: d });
 
@@ -95,8 +95,9 @@ export function ImportaFile({ onImporta, paginaIntera = false, daAprire }: { onI
       catch (e) { setErrore(e instanceof Error ? e.message : "Conversione non riuscita."); setBusy(false); setAttesa(""); return; }
       setAttesa(""); setBusy(false);
     }
+    if (lista.length && lista.every((f) => ESTENSIONI_NAVISWORKS.test(f.name))) { setFiles(lista); setErrore(MESSAGGIO_NAVISWORKS); return; }
     const main = lista.find((f) => /\.(dxf|dwg|pdf|png|jpe?g|webp)$/i.test(f.name) || ESTENSIONI_3D.test(f.name));
-    if (!main) { setErrore("Formato non riconosciuto. Puoi importare DWG, DXF, PDF, immagini (PNG, JPG), OBJ, STL, PLY, GLB/GLTF, IFC, STEP e IGES."); return; }
+    if (!main) { setErrore("Formato non riconosciuto. Puoi importare DWG, DXF, PDF, immagini (PNG, JPG), OBJ, STL, PLY, GLB/GLTF, FBX, IFC, STEP e IGES."); return; }
     setFiles(lista);
     await esegui(async () => {
       if (/\.(dxf|dwg)$/i.test(main.name)) {
@@ -260,13 +261,13 @@ export function ImportaFile({ onImporta, paginaIntera = false, daAprire }: { onI
   return (
     <div className="space-y-4">
       <p className="text-sm text-muted-foreground">
-        Carica un disegno o un modello: <strong>DWG, DXF</strong>, <strong>PDF</strong>, immagini di pianta (PNG, JPG), <strong>OBJ, STL, PLY, GLB/GLTF, IFC, STEP, IGES</strong>.
+        Carica un disegno o un modello: <strong>DWG, DXF</strong>, <strong>PDF</strong>, immagini di pianta (PNG, JPG), <strong>OBJ, STL, PLY, GLB/GLTF, FBX, IFC, STEP, IGES</strong>.
         Prima di importare l'app controlla la scala, ti propone quella più realistica e ti chiede di confermarla.
       </p>
       <label onDragOver={(e) => { e.preventDefault(); setTrascina(true); }} onDragLeave={() => setTrascina(false)} onDrop={(e) => { e.preventDefault(); e.stopPropagation(); setTrascina(false); const l = [...e.dataTransfer.files]; if (l.length) void scegli(l); }}
         className={`flex cursor-pointer flex-col items-center justify-center gap-1 rounded-lg border-2 border-dashed px-4 py-6 text-center text-sm transition-colors ${trascina ? "border-primary bg-primary/10" : "border-input bg-card hover:border-primary"}`}>
         <span className="text-base font-semibold">{busy ? "Lettura in corso…" : trascina ? "Rilascia qui il file" : "Trascina qui il file oppure clicca per sceglierlo"}</span>
-        <span className="text-xs text-muted-foreground">DWG, DXF, PDF, PNG/JPG, OBJ, STL, PLY, GLB/GLTF, IFC, STEP, IGES{paginaIntera ? " · puoi rilasciarlo in qualsiasi punto della pagina" : ""}</span>
+        <span className="text-xs text-muted-foreground">DWG, DXF, PDF, PNG/JPG, OBJ, STL, PLY, GLB/GLTF, FBX, IFC, STEP, IGES{paginaIntera ? " · puoi rilasciarlo in qualsiasi punto della pagina" : ""}</span>
         <input type="file" className="sr-only" multiple accept={ACCETTA} disabled={busy} onChange={(e) => { const l = [...(e.target.files ?? [])]; e.target.value = ""; if (l.length) void scegli(l); }} />
       </label>
       {main && <span className="ml-3 text-sm text-muted-foreground">{main.name}{files.length > 1 ? ` + ${files.length - 1} file collegati` : ""}</span>}

@@ -79,7 +79,7 @@ export { DwgTroppoPesante } from "@/lib/erroriDwg";
 /** errore del lettore WebAssembly che vuol dire «non ce la faccio» (memoria finita o arresto del modulo) */
 const fermoDelLettore = (e: unknown) => (typeof WebAssembly !== "undefined" && e instanceof WebAssembly.RuntimeError) || /memory|memoria|alloc|abort/i.test(String((e as Error)?.message ?? e));
 /** un arresto del lettore su un file piccolo vuol dire file danneggiato o versione non supportata, non memoria finita */
-const DWG_GRANDE = 8 * 1024 * 1024;
+const DWG_GRANDE = 1024 * 1024; // il DWG di Marco da 3 MB (AutoCAD 2018) fermava il lettore: oltre 1 MB si prova la conversione esterna
 const troppoPesante = (e: unknown, file: File) => /memory|memoria|alloc/i.test(String((e as Error)?.message ?? e)) || (fermoDelLettore(e) && file.size > DWG_GRANDE);
 
 /** Tutte le linee e i testi dello spazio modello di un DWG, con l'unità dichiarata (per la pianta e per i prospetti). */

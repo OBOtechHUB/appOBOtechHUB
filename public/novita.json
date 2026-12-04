@@ -2,6 +2,18 @@
   "nota": "Registro degli aggiornamenti di Progettazione LPS. Una voce per aggiornamento, la più recente per prima (app: lps). Viene mostrato nella barra \"Aggiorna app\", nel riquadro Novità e nella pagina Novità di OBO Hub. Le novità solo grafiche (animazioni, sigle, aspetto) non si mostrano: restano conservate in 'grafica_non_mostrata'.",
   "aggiornamenti": [
     {
+      "id": "2026-12-04-lps-97",
+      "data": "2026-12-04",
+      "app": "lps",
+      "titolo": "DWG che non si aprono, FBX e Navisworks",
+      "voci": [
+        "Un DWG che il browser non riesce a leggere (messaggio «Aborted()»), anche se piccolo, va da solo alla conversione esterna e l'importazione continua appena è pronta.",
+        "Nella documentazione del progetto il pulsante «Converti» c'è per tutti i DWG, non solo per quelli pesanti.",
+        "Si possono importare anche modelli FBX.",
+        "I file di Navisworks (NWD, NWC, NWF) sono un formato chiuso di Autodesk: l'app lo dice e spiega come esportarli in FBX da Navisworks."
+      ]
+    },
+    {
       "id": "2026-12-04-lps-96",
       "data": "2026-12-04",
       "app": "lps",

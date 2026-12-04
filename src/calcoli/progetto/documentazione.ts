@@ -26,7 +26,7 @@ export function categoriaDocumento(nome: string, tipo = ""): CategoriaDocumento 
 }
 
 /** File che l'importazione dell'edificio sa leggere (pianta o modello). */
-export const importabileNelModello = (nome: string) => /\.(dxf|dwg|pdf|png|jpe?g|webp|ifc|obj|stl|ply|glb|gltf|step|stp|iges|igs)$/i.test(nome);
+export const importabileNelModello = (nome: string) => /\.(dxf|dwg|pdf|png|jpe?g|webp|ifc|obj|stl|ply|glb|gltf|fbx|step|stp|iges|igs)$/i.test(nome);
 
 export function dimensioneLeggibile(byte: number): string {
   if (byte < 1024) return `${byte} B`;
