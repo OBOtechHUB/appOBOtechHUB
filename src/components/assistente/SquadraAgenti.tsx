@@ -31,7 +31,7 @@ export function SquadraAgenti({ passi }: { passi: Passo[] }) {
   const attivo = useAttivo(), s = useEsteso(), d = useDatiEdificio();
   const [lettura, setLettura] = useState<{ dati: DatoTrovato[]; scelti: Set<number> } | null>(null), [busy, setBusy] = useState(""), [msg, setMsg] = useState(""), [azioneMsg, setAzioneMsg] = useState<"progetto" | "documenti" | null>(null);
   const statoDi = (a: Agente) => { const p = passi.filter((x) => a.passi.includes(x.id)); return p.length && p.every((x) => x.stato === "completo") ? "fatto" : p.some((x) => x.stato === "completo" || x.stato === "in corso") ? "in corso" : "da fare"; };
-  const docs = (s.documentazione ?? []).filter((x) => !x.nascosto);
+  const docs = (s.documentazione ?? []).filter((x) => !x.nascosto && !x.eliminato);
 
   async function leggi() {
     setAzioneMsg(null);

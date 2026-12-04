@@ -12,7 +12,8 @@ import {
 } from "@/calcoli/importazione/scala";
 import { ESTENSIONI_3D, applicaQuota0, dimensioniCorpo, fuoriInvolucro, leggiDXF, leggiMesh, quota0Proposta, scalaCorpo, unitaDichiarata3D, verticaleZProposto, type Corpo3D } from "@/lib/importEdificio";
 import { leggiImmagine, leggiPdf, type PianoImportato } from "@/lib/leggiPdf";
-import { DwgTroppoPesante, leggiDWG } from "@/lib/leggiDwg";
+import { leggiDWG } from "@/lib/leggiDwg";
+import { DwgTroppoPesante } from "@/lib/erroriDwg";
 import { SOGLIA_DWG_PESANTE, dwgLeggeroAutomatico } from "@/lib/conversioneDwg";
 import { LAYER_CONTORNO, type LetturaCad } from "@/lib/letturaCad";
 import { campioneTratti, type Vista } from "@/calcoli/importazione/viste";

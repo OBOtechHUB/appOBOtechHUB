@@ -4,6 +4,7 @@
  * (impronte dei corpi), i layer e l'unità dichiarata ($INSUNITS), come per il DXF.
  */
 import { risorsa } from "@/lib/base";
+import { DwgTroppoPesante } from "@/lib/erroriDwg";
 import { unitaDaInsunits, type Unita } from "@/calcoli/importazione/scala";
 
 import type { PoliCad, TestoCad } from "@/calcoli/importazione/analisiPianta";
@@ -74,17 +75,7 @@ async function caricaLibreria(cartellaWasm?: string) {
   return libreria;
 }
 
-/**
- * Il lettore DWG del browser si è fermato (memoria finita: «Aborted()», «out of memory»…). Il file va convertito
- * fuori dal browser (conversione esterna, `dwgLeggeroAutomatico`): chi importa lo fa da solo (Marco 04/12/2026,
- * pianta da meno di 40 MB che dava «Aborted(). Build with -sASSERTIONS for more info.»).
- */
-export class DwgTroppoPesante extends Error {
-  constructor(file: File) {
-    super(`Questo DWG è troppo pesante per essere letto nel browser (${Math.round(file.size / 1048576)} MB). Caricalo in Dati edificio → «Documentazione del progetto» e premi «Converti»: quando è pronto, «Usa per l'edificio» apre la versione leggera. In alternativa, nel CAD salva solo la pianta che serve in un file nuovo con il comando MBLOCCO (WBLOCK).`);
-    this.name = "DwgTroppoPesante";
-  }
-}
+export { DwgTroppoPesante } from "@/lib/erroriDwg";
 /** errore del lettore WebAssembly che vuol dire «non ce la faccio» (memoria finita o arresto del modulo) */
 const fermoDelLettore = (e: unknown) => (typeof WebAssembly !== "undefined" && e instanceof WebAssembly.RuntimeError) || /memory|memoria|alloc|abort/i.test(String((e as Error)?.message ?? e));
 /** un arresto del lettore su un file piccolo vuol dire file danneggiato o versione non supportata, non memoria finita */

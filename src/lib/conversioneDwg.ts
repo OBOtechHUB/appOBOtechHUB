@@ -66,7 +66,7 @@ export async function dwgLeggeroAutomatico(file: File, stato: (testo: string) =>
   const attivo = leggiAttivo();
   if (!attivo) throw new Error(`${file.name} è troppo pesante per il browser (${Math.round(file.size / 1048576)} MB) e va convertito, ma la conversione lavora sui documenti di un progetto: apri o crea prima un progetto (Progetti), poi trascina di nuovo il file.`);
   // lo stesso file già caricato nella documentazione (stesso nome e stessa dimensione) non si carica due volte
-  let doc = (leggiEsteso().documentazione ?? []).find((d) => d.nome === file.name.slice(0, 260) && d.dimensione === file.size);
+  let doc = (leggiEsteso().documentazione ?? []).find((d) => !d.eliminato && d.nome === file.name.slice(0, 260) && d.dimensione === file.size);
   if (!doc) {
     stato(`${file.name} è troppo pesante per il browser: lo salvo nella documentazione del progetto…`);
     doc = await caricaDocumento(attivo.id, file, (fatto, tot) => { if (tot > 1) stato(`Salvo ${file.name} nella documentazione del progetto: pezzo ${Math.min(fatto + 1, tot)} di ${tot}…`); });

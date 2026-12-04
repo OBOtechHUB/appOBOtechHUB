@@ -5,7 +5,8 @@
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { FileUp, ExternalLink, EyeOff, Eye, Boxes, RefreshCw } from "lucide-react";
+import { FileUp, ExternalLink, EyeOff, Eye, Boxes, RefreshCw, Trash2 } from "lucide-react";
+import { useAuth } from "@/lib/auth";
 import { Button } from "@/components/ui/button";
 import { aggiornaEsteso, leggiEsteso, useAttivo, useEsteso, type DocumentoProgetto } from "@/lib/statoProgetto";
 import { caricaDocumento, fileDocumento, linkDocumentoProgetto } from "@/lib/documentazione";
@@ -13,8 +14,8 @@ import { chiediConversione, conversioniProgetto, dwgPesante, fileLeggero, testoS
 import { CATEGORIE_DOCUMENTO, dimensioneLeggibile, importabileNelModello, type CategoriaDocumento } from "@/calcoli/progetto/documentazione";
 
 export function DocumentazioneProgetto({ onImportaModello }: { onImportaModello?: (f: File) => void }) {
-  const attivo = useAttivo(), s = useEsteso();
-  const docs = s.documentazione ?? [];
+  const attivo = useAttivo(), s = useEsteso(), { user } = useAuth();
+  const docs = (s.documentazione ?? []).filter((d) => !d.eliminato);
   const [trascina, setTrascina] = useState(false), [busy, setBusy] = useState(""), [msg, setMsg] = useState(""), [nascosti, setNascosti] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const salva = (lista: DocumentoProgetto[]) => aggiornaEsteso({ documentazione: lista });
@@ -29,6 +30,12 @@ export function DocumentazioneProgetto({ onImportaModello }: { onImportaModello?
       catch (e) { errori.push(e instanceof Error ? e.message : `${f.name}: non caricato`); }
     }
     setBusy(""); setMsg([ok ? `${ok} ${ok === 1 ? "documento caricato" : "documenti caricati"}.` : "", ...errori].filter(Boolean).join(" "));
+  }
+  /** «Elimina»: il documento sparisce dal progetto; per la regola «non si cancella nulla» il file resta nell'archivio e la voce resta segnata come eliminata */
+  function elimina(d: DocumentoProgetto) {
+    if (typeof window !== "undefined" && !window.confirm(`Eliminare «${d.nome}» dal progetto? Non comparirà più nell'elenco.`)) return;
+    cambia(d.id, { eliminato: { il: new Date().toISOString(), da: user?.email ?? "" } });
+    setMsg(`«${d.nome}» eliminato dal progetto.`);
   }
   async function apri(d: DocumentoProgetto) {
     if (d.parti) { // file grande caricato a pezzi: si ricompone e si scarica
@@ -104,6 +111,7 @@ export function DocumentazioneProgetto({ onImportaModello }: { onImportaModello?
       {dwgPesante(d) && (!conv[d.percorso] || conv[d.percorso]?.stato === "errore") && <Button size="sm" variant="outline" disabled={!!busy} title="Prepara una versione leggera del disegno su un computer esterno (pochi minuti)" onClick={() => void converti(d)}><RefreshCw />{conv[d.percorso] ? "Riprova la conversione" : "Converti"}</Button>}
       {onImportaModello && importabileNelModello(d.nome) && <Button size="sm" variant="outline" disabled={!!busy} title="Ricava l'edificio dal disegno" onClick={() => void importa(d)}><Boxes />Usa per l'edificio</Button>}
       <Button size="sm" variant="ghost" title={d.nascosto ? "Mostra di nuovo" : "Nascondi dall'elenco (il file resta)"} aria-label={d.nascosto ? `Mostra ${d.nome}` : `Nascondi ${d.nome}`} onClick={() => cambia(d.id, { nascosto: !d.nascosto })}>{d.nascosto ? <Eye /> : <EyeOff />}</Button>
+      <Button size="sm" variant="ghost" className="text-destructive" title="Elimina dal progetto (per esempio un file che non si riesce a caricare)" aria-label={`Elimina ${d.nome}`} onClick={() => elimina(d)}><Trash2 /></Button>
     </li>)}</ul>}
     {quantiNascosti > 0 && <button type="button" className="mt-2 text-xs text-muted-foreground underline" onClick={() => setNascosti(!nascosti)}>{nascosti ? "Nascondi" : "Mostra"} i documenti nascosti ({quantiNascosti})</button>}
   </section>;
