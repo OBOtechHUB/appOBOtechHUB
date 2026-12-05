@@ -2,6 +2,17 @@
   "nota": "Registro degli aggiornamenti di Progettazione LPS. Una voce per aggiornamento, la più recente per prima (app: lps). Viene mostrato nella barra \"Aggiorna app\", nel riquadro Novità e nella pagina Novità di OBO Hub. Le novità solo grafiche (animazioni, sigle, aspetto) non si mostrano: restano conservate in 'grafica_non_mostrata'.",
   "aggiornamenti": [
     {
+      "id": "2026-12-05-lps-1",
+      "data": "2026-12-05",
+      "app": "lps",
+      "titolo": "Importazione pianta: ogni contorno ha il suo numero",
+      "voci": [
+        "Nell'anteprima della pianta ogni contorno ha il numero della tabella, anche quelli segnati «Non importare» (in grigio).",
+        "Passando su una riga il contorno si accende in arancione nel disegno; cliccando un contorno nel disegno si trova la sua riga nella tabella.",
+        "Con «Nascondi quelli da non importare» spariscono dal disegno e dalla tabella quelli che non porti nel modello."
+      ]
+    },
+    {
       "id": "2026-12-04-lps-110",
       "data": "2026-12-04",
       "app": "lps",
