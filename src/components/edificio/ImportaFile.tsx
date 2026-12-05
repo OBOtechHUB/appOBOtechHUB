@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEven
 import { eIfcLps, leggiIfcLps, type ModelloIfcLps } from "@/calcoli/cad/ifc";
 import { aggiornaEsteso, leggiEsteso } from "@/lib/statoProgetto";
 import { Button } from "@/components/ui/button";
+import { Maximize2, X } from "lucide-react";
 import { Campo, inputCls } from "@/components/Campo";
 import type { ModelloEdificio } from "@/calcoli/edificio/tipi";
 import { corpoSchema } from "@/calcoli/edificio/tipi";
@@ -539,20 +540,48 @@ function AnteprimaPianta({ elementi, onRuolo, onAltezza }: { elementi: ElementoV
   const righeRef = useRef<Map<number, HTMLTableRowElement>>(new Map());
   const visibili = nascondi ? vista.filter((e) => e.ruolo !== "ignora") : vista;
   const righe = nascondi ? elementi.filter((e) => e.ruolo !== "ignora") : elementi;
-  const base = Math.max(w, h) / 55, minimoCar = Math.max(w, h) / 260;
-  const carattere = (e: ElementoVista) => { const bx = massimo(e.punti.map((p) => p[0])) - minimo(e.punti.map((p) => p[0])), by = massimo(e.punti.map((p) => p[1])) - minimo(e.punti.map((p) => p[1])); return Math.min(base, Math.max(minimoCar, Math.min(bx, by) * 0.7)); };
+  const base = Math.max(w, h) / 55;
+  const latoMin = (e: ElementoVista) => Math.min(massimo(e.punti.map((p) => p[0])) - minimo(e.punti.map((p) => p[0])), massimo(e.punti.map((p) => p[1])) - minimo(e.punti.map((p) => p[1])));
   const scegli = (id: number) => { setAcceso(id); righeRef.current.get(id)?.scrollIntoView?.({ block: "nearest" }); };
+  // clic sul contorno: lo porta nel modello o lo toglie (Marco 05/12/2026); «Non importare» → impianto se sta dentro un corpo, se no corpo
+  const scambia = (e: ElementoVista) => { onRuolo(e.id, e.ruolo !== "ignora" ? "ignora" : e.genitore !== null ? "impianto" : "corpo"); scegli(e.id); };
+  const [schermo, setSchermo] = useState(false);
+  const [zoom, setZoom] = useState(1);
+  useEffect(() => { if (!schermo) return; const esc = (ev: KeyboardEvent) => { if (ev.key === "Escape") setSchermo(false); }; window.addEventListener("keydown", esc); return () => window.removeEventListener("keydown", esc); }, [schermo]);
+  // nel riquadro piccolo i numeri dei contorni minuscoli non si leggerebbero: si scrivono solo dove ci stanno; a schermo intero tutti
+  const disegno = (grande: boolean) => {
+    const minimoCar = Math.max(w, h) / (grande ? 3000 : 260);
+    const conTesto = visibili.filter((e) => e.ruolo !== "ignora" || acceso === e.id || latoMin(e) * 0.7 >= minimoCar);
+    const car = (e: ElementoVista) => acceso === e.id && !grande ? base * 1.3 : Math.min(base, Math.max(minimoCar, latoMin(e) * 0.7));
+    return <svg viewBox={`${x0 - m} ${-(y1 + m)} ${w + 2 * m} ${h + 2 * m}`} className={grande ? "block bg-white" : "max-h-[520px] w-full rounded-md border bg-white"} style={grande ? { width: `${zoom * 100}%`, height: "auto" } : undefined} role="img" aria-label={grande ? "Pianta a schermo intero" : "Anteprima della pianta importata"}>
+      {visibili.map((e) => (
+        <polygon key={e.id} points={e.punti.map((p) => `${p[0]},${-p[1]}`).join(" ")} fill={COLORI[e.ruolo]} fillOpacity={e.ruolo === "corpo" ? 0.12 : e.ruolo === "ignora" ? 0.1 : 0.35} stroke={acceso === e.id ? "#f39b00" : COLORI[e.ruolo]} strokeOpacity={e.ruolo === "ignora" && acceso !== e.id ? 0.6 : 1} strokeWidth={Math.max(w, h) / ((acceso === e.id ? 150 : e.ruolo === "ignora" ? 1000 : 400) * (grande ? Math.max(1, zoom) : 1))} style={{ cursor: "pointer" }} onClick={() => scambia(e)} onMouseEnter={() => setAcceso(e.id)}><title>{`${num(e)} · ${NOMI_RUOLO[e.ruolo]} · ${e.layer} – clic per ${e.ruolo === "ignora" ? "importarlo" : "non importarlo"}`}</title></polygon>
+      ))}
+      {conTesto.filter((e) => acceso !== e.id).concat(conTesto.filter((e) => acceso === e.id)).map((e) => (
+        <text key={e.id} x={e.punti.reduce((s, p) => s + p[0], 0) / e.punti.length} y={-e.punti.reduce((s, p) => s + p[1], 0) / e.punti.length} fontSize={car(e)} fontWeight={600} textAnchor="middle" dominantBaseline="middle" fill={acceso === e.id ? "#f39b00" : e.ruolo === "ignora" ? "#6b7280" : "#282A31"} stroke="#ffffff" strokeWidth={car(e) / 8} paintOrder="stroke" style={{ cursor: "pointer" }} onClick={() => scambia(e)}>{num(e)}</text>
+      ))}
+    </svg>;
+  };
   return (
     <div className="mt-3 space-y-3">
-      <svg viewBox={`${x0 - m} ${-(y1 + m)} ${w + 2 * m} ${h + 2 * m}`} className="max-h-[520px] w-full rounded-md border bg-white" role="img" aria-label="Anteprima della pianta importata">
-        {visibili.map((e) => (
-          <polygon key={e.id} points={e.punti.map((p) => `${p[0]},${-p[1]}`).join(" ")} fill={COLORI[e.ruolo]} fillOpacity={e.ruolo === "corpo" ? 0.12 : e.ruolo === "ignora" ? 0.1 : 0.35} stroke={acceso === e.id ? "#f39b00" : COLORI[e.ruolo]} strokeOpacity={e.ruolo === "ignora" && acceso !== e.id ? 0.6 : 1} strokeWidth={Math.max(w, h) / (acceso === e.id ? 150 : e.ruolo === "ignora" ? 1000 : 400)} style={{ cursor: "pointer" }} onClick={() => scegli(e.id)} onMouseEnter={() => setAcceso(e.id)}><title>{`${num(e)} · ${NOMI_RUOLO[e.ruolo]} · ${e.layer}`}</title></polygon>
-        ))}
-        {visibili.filter((e) => acceso !== e.id).concat(visibili.filter((e) => acceso === e.id)).map((e) => (
-          <text key={e.id} x={e.punti.reduce((s, p) => s + p[0], 0) / e.punti.length} y={-e.punti.reduce((s, p) => s + p[1], 0) / e.punti.length} fontSize={acceso === e.id ? base * 1.3 : carattere(e)} fontWeight={600} textAnchor="middle" dominantBaseline="middle" fill={acceso === e.id ? "#f39b00" : e.ruolo === "ignora" ? "#6b7280" : "#282A31"} stroke="#ffffff" strokeWidth={Math.max(w, h) / 600} paintOrder="stroke" style={{ cursor: "pointer" }} onClick={() => scegli(e.id)}>{num(e)}</text>
-        ))}
-      </svg>
-      {ignorati > 0 && <p className="text-sm text-muted-foreground">{ignorati} contorni sono segnati «Non importare» (dettagli, simboli, pezzi di muro): hanno il numero in grigio. Passa su una riga per vederla accesa nel disegno, o clicca un contorno per trovarlo nella tabella. <button type="button" className="text-primary underline" onClick={() => setNascondi(!nascondi)}>{nascondi ? "Mostra anche quelli da non importare" : "Nascondi quelli da non importare"}</button></p>}
+      <div className="relative">
+        {disegno(false)}
+        <Button type="button" variant="outline" size="sm" className="absolute right-2 top-2 bg-card" title="Apri la pianta a tutto schermo con lo zoom: si leggono i numeri di tutti i contorni" onClick={() => { setZoom(1); setSchermo(true); }}><Maximize2 />Schermo intero</Button>
+      </div>
+      {schermo && <div className="fixed inset-0 z-50 flex flex-col bg-background" role="dialog" aria-label="Pianta a schermo intero">
+        <div className="flex flex-wrap items-center gap-2 border-b bg-card p-2">
+          <strong className="text-sm">Pianta: clic su un contorno per importarlo o non importarlo</strong>
+          <Button type="button" variant="outline" size="sm" onClick={() => setZoom((z) => Math.max(1, z / 1.5))} aria-label="Riduci">−</Button>
+          <span className="w-14 text-center font-mono text-xs">{Math.round(zoom * 100)} %</span>
+          <Button type="button" variant="outline" size="sm" onClick={() => setZoom((z) => Math.min(30, z * 1.5))} aria-label="Ingrandisci">+</Button>
+          <Button type="button" variant="outline" size="sm" onClick={() => setNascondi(!nascondi)}>{nascondi ? "Mostra anche quelli da non importare" : "Nascondi quelli da non importare"}</Button>
+          {acceso !== null && (() => { const e = elementi.find((x) => x.id === acceso); return e ? <span className="text-sm">N. {num(e)} · <span style={{ color: COLORI[e.ruolo] }}>{NOMI_RUOLO[e.ruolo]}</span> · {fmt(e.area, 1)} m² · {e.layer}</span> : null; })()}
+          <Button type="button" size="sm" className="ml-auto" onClick={() => setSchermo(false)}><X />Chiudi</Button>
+        </div>
+        <div className="flex-1 overflow-auto" onWheel={(ev) => { if (!ev.ctrlKey) return; ev.preventDefault(); setZoom((z) => Math.min(30, Math.max(1, ev.deltaY < 0 ? z * 1.2 : z / 1.2))); }}>{disegno(true)}</div>
+        <p className="border-t bg-card p-2 text-xs text-muted-foreground">Ingrandisci con + e − (o Ctrl + rotellina) e scorri per muoverti. Contorno arancione = impianto sul tetto, azzurro = lucernario, grigio scuro = corpo; numero grigio chiaro = «Non importare». Esc per chiudere.</p>
+      </div>}
+      {ignorati > 0 && <p className="text-sm text-muted-foreground">{ignorati} contorni sono segnati «Non importare» (numero grigio). Clic su un contorno nel disegno per importarlo o non importarlo; passa su una riga per vederla accesa nel disegno. I numeri dei contorni piccoli si leggono a «Schermo intero». <button type="button" className="text-primary underline" onClick={() => setNascondi(!nascondi)}>{nascondi ? "Mostra anche quelli da non importare" : "Nascondi quelli da non importare"}</button></p>}
       <div className="max-h-96 overflow-auto rounded-md border">
         <table className="w-full text-sm">
           <thead className="sticky top-0 bg-card"><tr className="border-b text-left"><th className="p-1.5">N.</th><th className="p-1.5">Cosa è</th><th className="p-1.5">Altezza (m)</th><th className="p-1.5">Area</th><th className="p-1.5">Layer · testo</th></tr></thead>

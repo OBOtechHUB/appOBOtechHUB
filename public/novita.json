@@ -7,8 +7,9 @@
       "app": "lps",
       "titolo": "Importazione pianta: ogni contorno ha il suo numero",
       "voci": [
-        "Nell'anteprima della pianta ogni contorno ha il numero della tabella, anche quelli segnati «Non importare» (in grigio).",
-        "Passando su una riga il contorno si accende in arancione nel disegno; cliccando un contorno nel disegno si trova la sua riga nella tabella.",
+        "Nell'anteprima della pianta ogni contorno ha il numero della tabella, anche quelli segnati «Non importare» (numero grigio).",
+        "Clic su un contorno nel disegno per importarlo o non importarlo; passando su una riga il contorno si accende in arancione.",
+        "«Schermo intero» apre la pianta grande con lo zoom (+ e −, o Ctrl + rotellina): si leggono anche i numeri dei contorni piccoli.",
         "Con «Nascondi quelli da non importare» spariscono dal disegno e dalla tabella quelli che non porti nel modello."
       ]
     },
