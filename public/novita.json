@@ -8,7 +8,7 @@
       "titolo": "Sezioni e pianta: copertura, parapetto e volume alto",
       "voci": [
         "Importando pianta e sezioni l'altezza dell'edificio è quella della copertura letta nelle sezioni, non più il punto più alto (che spesso è la cima di camini e impianti).",
-        "Se nelle sezioni la facciata sale oltre la copertura (parapetto o pannelli), l'altezza che sporge diventa un parapetto sul bordo, messo solo dove la pianta ha muri o pannelli e con il loro spessore; si può togliere con una spunta prima di importare.",
+        "Se nelle sezioni la facciata sale oltre la copertura (parapetto o pannelli), diventa un parapetto sul bordo, messo solo dove la pianta ha muri o pannelli e con il loro spessore; la proposta ci posa sopra il conduttore. Si può togliere con una spunta prima di importare.",
         "Un volume più alto visto nelle sezioni si cerca nella pianta (la zona chiusa dai muri) e diventa un corpo con la sua altezza; gli impianti che ci stanno sopra appoggiano lì.",
         "Nella proposta automatica la maglia non passa più dentro i volumi più alti."
       ]
