@@ -22,7 +22,7 @@ describe("Amministrazione: ordine delle app di OBO Hub", () => {
     stato.valore = '["mappa","lps"]';
     render(<OrdineApp />);
     await waitFor(() => expect(nomi().slice(0, 3)).toEqual(["mappa", "lps", "progetti"]));
-    expect(nomi()).toHaveLength(8);
+    expect(nomi()).toHaveLength(9);
   });
 
   it("con i pulsanti e con le frecce si sposta un'app; «Salva ordine» scrive l'elenco completo", async () => {
@@ -39,7 +39,7 @@ describe("Amministrazione: ordine delle app di OBO Hub", () => {
     fireEvent.click(salva());
     await waitFor(() => expect(stato.salvati).toHaveLength(1));
     expect(stato.salvati[0]!.chiave).toBe("ordine_app");
-    expect(JSON.parse(stato.salvati[0]!.valore)).toEqual(["lps", "mappa", "progetti", "prodotti", "torrette", "zavorra", "manutenzione", "admin"]);
+    expect(JSON.parse(stato.salvati[0]!.valore)).toEqual(["lps", "mappa", "progetti", "prodotti", "torrette", "zavorra", "spd", "manutenzione", "admin"]);
     await waitFor(() => expect(salva().disabled).toBe(true));
   });
 
