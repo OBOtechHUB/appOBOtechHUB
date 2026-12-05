@@ -19,19 +19,18 @@ import { CopiaSicurezza, giorniDallaCopia } from "@/components/accesso/CopiaSicu
 import { oggiFile, scaricaCsv } from "@/lib/csv";
 import { GraficoBarre } from "@/components/GraficoBarre";
 import { formattaNome } from "@/lib/nomi";
+import { useAppHub } from "@/lib/appHub";
+import { conSezione, perTutti, type AppHub } from "@/calcoli/hub/appHub";
 
 interface Richiesta { id: string; email: string; nome: string; azienda: string; motivo: string; stato: "in_attesa" | "approvata" | "rifiutata"; sezioni: string[]; creata_il: string; gestita_il: string | null }
 interface Evento { id: number; utente: string | null; email: string | null; evento: string; quando: string; dettagli: Record<string, unknown> }
 
 /** Richiesta di accesso a un'app da parte di chi ha già un account (OBO Hub, scheda bloccata; tabella richieste_app, SQL 21). */
 interface RichiestaApp { id: string; utente: string; email: string; nome: string; app: string; motivo: string; stato: "in_attesa" | "approvata" | "rifiutata"; creata_il: string; gestita_il: string | null }
-const NOMI_APP: Record<string, string> = { lps: "Progettazione LPS", mappa: "Mappa carichi ufficio tecnico", prodotti: "Prodotti OBO", zavorra: "Zavorra telai inverter WRR", torrette: "Configuratore torrette" };
-/** Sezioni da aggiungere per abilitare l'app (come hub/config.js): per LPS le sezioni predefinite (o tutte se non ce ne sono). */
-function sezioniPerApp(app: string, predefinite: string[]): string[] {
-  if (app === "mappa") return ["app_mappa"];
-  if (app === "prodotti") return ["app_prodotti"];
-  if (app === "zavorra") return ["app_zavorra"];
-  if (app === "torrette") return ["app_torrette"];
+/** Sezioni da aggiungere per abilitare l'app (da hub/config.js, letto dal sito): per LPS le sezioni predefinite (o tutte se non ce ne sono). */
+function sezioniPerApp(app: string, predefinite: string[], elenco: AppHub[]): string[] {
+  const a = elenco.find((x) => x.id === app);
+  if (a?.sezione) return [a.sezione];
   if (app === "lps") { const p = predefinite.filter((x) => !x.startsWith("app_") && x !== "tutte"); return p.length ? p : SEZIONI.filter((s) => !s.id.startsWith("app_")).map((s) => s.id); }
   return [];
 }
@@ -48,17 +47,18 @@ function Kpi({ titolo, valore, nota, evidenzia }: { titolo: string; valore: numb
 
 /** App di OBO Hub che una persona può usare, come in OBO Hub (hub/config.js): etichette leggibili. */
 function AppUtente({ ruolo, sezioni }: { ruolo: string; sezioni: string[] }) {
+  const elenco = useAppHub();
   const lps = SEZIONI.filter((s) => !s.id.startsWith("app_"));
   const tutte = ruolo === "admin" || sezioni.includes("tutte");
   const mieLps = lps.filter((s) => tutte || sezioni.includes(s.id));
   // Progetti è sempre attiva per tutti: compare per prima
-  const app: { nome: string; nota?: string }[] = [{ nome: "Progetti" }];
-  if (mieLps.length) app.push({ nome: "Progettazione LPS", nota: mieLps.length === lps.length ? "tutte le sezioni" : mieLps.map((s) => s.nome).join(", ") });
-  if (tutte || sezioni.includes("app_mappa")) app.push({ nome: "Mappa carichi" });
-  if (tutte || sezioni.includes("app_prodotti")) app.push({ nome: "Prodotti OBO" });
-  if (tutte || sezioni.includes("app_zavorra")) app.push({ nome: "Zavorra telai WRR" });
-  if (tutte || sezioni.includes("app_torrette")) app.push({ nome: "Configuratore torrette" });
-  if (ruolo === "admin") app.push({ nome: "Manutenzione app" }, { nome: "Amministrazione" });
+  // le app di OBO Hub nell'ordine di hub/config.js: quelle per tutti, LPS con le sue sezioni, quelle abilitate una per una
+  const app: { nome: string; nota?: string }[] = [];
+  for (const a of elenco) {
+    if (a.soloAdmin) { if (ruolo === "admin") app.push({ nome: a.nome }); continue; }
+    if (a.lps) { if (mieLps.length) app.push({ nome: a.nome, nota: mieLps.length === lps.length ? "tutte le sezioni" : mieLps.map((s) => s.nome).join(", ") }); continue; }
+    if (!a.sezione || tutte || sezioni.includes(a.sezione)) app.push({ nome: a.nome });
+  }
   return <div>
     {tutte && ruolo !== "admin" && <p className="mb-1 font-semibold">Tutte le app, anche quelle future</p>}
     {ruolo === "admin" && <p className="mb-1 font-semibold">Amministratore: tutte le app</p>}
@@ -68,6 +68,7 @@ function AppUtente({ ruolo, sezioni }: { ruolo: string; sezioni: string[] }) {
 }
 
 function SceltaSezioni({ valore, onChange }: { valore: string[]; onChange: (v: string[]) => void }) {
+  const elenco = useAppHub();
   const tutte = valore.includes("tutte");
   const cambia = (id: string, on: boolean) => onChange(on ? [...valore.filter((x) => x !== "tutte"), id] : valore.filter((x) => x !== id));
   const lps = SEZIONI.filter((s) => !s.id.startsWith("app_"));
@@ -76,11 +77,8 @@ function SceltaSezioni({ valore, onChange }: { valore: string[]; onChange: (v: s
     <label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" checked={tutte} onChange={(e) => onChange(e.target.checked ? ["tutte"] : [])} />Tutte le app e sezioni (anche quelle future)</label>
     {!tutte && <>
       <div><p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">App di OBO Hub</p>
-        <label className="mt-1 flex items-center gap-2 text-sm text-muted-foreground"><input type="checkbox" checked disabled />Progetti <span className="text-xs">(sempre attiva per tutti)</span></label>
-        <label className="mt-1 flex items-center gap-2 text-sm"><input type="checkbox" checked={valore.includes("app_mappa")} onChange={(e) => cambia("app_mappa", e.target.checked)} />Mappa carichi ufficio tecnico</label>
-        <label className="mt-1 flex items-center gap-2 text-sm"><input type="checkbox" checked={valore.includes("app_prodotti")} onChange={(e) => cambia("app_prodotti", e.target.checked)} />Prodotti OBO <span className="text-xs text-muted-foreground">(catalogo di obo.it e novità)</span></label>
-        <label className="mt-1 flex items-center gap-2 text-sm"><input type="checkbox" checked={valore.includes("app_zavorra")} onChange={(e) => cambia("app_zavorra", e.target.checked)} />Zavorra telai inverter WRR <span className="text-xs text-muted-foreground">(Magic PV Mount)</span></label>
-        <label className="mt-1 flex items-center gap-2 text-sm"><input type="checkbox" checked={valore.includes("app_torrette")} onChange={(e) => cambia("app_torrette", e.target.checked)} />Configuratore torrette <span className="text-xs text-muted-foreground">(torrette a pavimento UFS)</span></label>
+        {perTutti(elenco).map((x) => <label key={x.id} className="mt-1 flex items-center gap-2 text-sm text-muted-foreground"><input type="checkbox" checked disabled />{x.nome} <span className="text-xs">(sempre attiva per tutti)</span></label>)}
+        {conSezione(elenco).map((x) => <label key={x.id} className="mt-1 flex items-center gap-2 text-sm" title={x.descrizione}><input type="checkbox" checked={valore.includes(x.sezione!)} onChange={(e) => cambia(x.sezione!, e.target.checked)} />{x.nome}</label>)}
         <label className="mt-1 flex items-center gap-2 text-sm"><input type="checkbox" checked={tutteLps} onChange={(e) => onChange(e.target.checked ? [...new Set([...valore, ...lps.map((x) => x.id)])] : valore.filter((x) => x.startsWith("app_")))} />Progettazione LPS (tutte le sezioni)</label>
       </div>
       <div><p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Progettazione LPS · singole sezioni</p>
@@ -213,6 +211,8 @@ export function AdminPage() {
   useEffect(() => { void carica(); }, [carica]);
 
   const predefinite = (impostazioni["sezioni_predefinite"] ?? "").split(",").map((x) => x.trim()).filter(Boolean);
+  const elencoApp = useAppHub();
+  const NOMI_APP: Record<string, string> = Object.fromEntries(elencoApp.map((x) => [x.id, x.nome]));
   const inAttesa = richieste.filter((r) => r.stato === "in_attesa");
   const appInAttesa = (richiesteApp ?? []).filter((r) => r.stato === "in_attesa");
   const totaleAttesa = inAttesa.length + appInAttesa.length;
@@ -357,7 +357,7 @@ export function AdminPage() {
           <h2 className="text-lg font-semibold">Accesso alle app (personale con account)</h2>
           {richiesteApp === null && <p className="text-sm text-muted-foreground">Per ricevere le richieste di accesso alle app da OBO Hub esegui <strong>supabase/richieste-app.sql</strong> (SQL 21).</p>}
           {richiesteApp !== null && !appInAttesa.length && <p className="text-sm text-muted-foreground">Nessuna richiesta di accesso alle app in attesa.</p>}
-          {appInAttesa.map((r) => { const chi = profili.find((x) => x.utente === r.utente); const sez = sezioniPerApp(r.app, predefinite);
+          {appInAttesa.map((r) => { const chi = profili.find((x) => x.utente === r.utente); const sez = sezioniPerApp(r.app, predefinite, elencoApp);
             return <div key={r.id} className="rounded-lg border-[0.8px] border-primary p-4">
               <p className="text-lg font-semibold">{formattaNome(r.nome, r.email)} <span className="font-normal text-muted-foreground">chiede</span> {NOMI_APP[r.app] ?? r.app}</p>
               <p className="text-sm">{r.email} · {data(r.creata_il)}</p>{r.motivo && <p className="mt-2 max-w-3xl text-sm italic">“{r.motivo}”</p>}

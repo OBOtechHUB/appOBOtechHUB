@@ -1,3 +1,4 @@
+import { useAppHub } from "@/lib/appHub";
 import { useEffect, useMemo, useState } from "react";
 import { Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -5,7 +6,7 @@ import { db, SEZIONI } from "@/lib/accesso";
 import { dataOra, oggiFile, scaricaCsv } from "@/lib/csv";
 
 interface Riga { giorno: string; app: string; sezione: string; aperture: number; persone: number; visitatori: number }
-const NOMI_APP: Record<string, string> = { hub: "OBO Hub", lps: "Progettazione LPS", mappa: "Mappa carichi ufficio tecnico", prodotti: "Prodotti OBO", torrette: "Configuratore torrette" };
+const NOMI_FISSI: Record<string, string> = { hub: "OBO Hub", lps: "Progettazione LPS", mappa: "Mappa carichi ufficio tecnico", prodotti: "Prodotti OBO", torrette: "Configuratore torrette" };
 const NOMI_SEZ: Record<string, string> = {
   ...Object.fromEntries(SEZIONI.map((s) => [`lps:${s.id}`, s.nome])),
   "lps:home": "Home", "lps:norma": "Norma 62305: calcoli e tabelle", "lps:strumenti": "Strumenti", "lps:guida": "Guida",
@@ -36,6 +37,8 @@ function Barre({ voci, nome }: { voci: { k: string; aperture: number; giorni: nu
 
 /** Admin → Uso delle app: quali app e sezioni si usano davvero (amministratori esclusi). */
 export function UsoAdmin({ nomePersona }: { nomePersona: (utente: string | null, email: string | null) => string }) {
+  const elencoApp = useAppHub();
+  const NOMI_APP: Record<string, string> = { ...NOMI_FISSI, ...Object.fromEntries(elencoApp.map((x) => [x.id, x.nome])) };
   const [giorni, setGiorni] = useState(30);
   const [righe, setRighe] = useState<Riga[] | null>(null);
   const [problema, setProblema] = useState("");

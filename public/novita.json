@@ -2,6 +2,15 @@
   "nota": "Registro degli aggiornamenti di Progettazione LPS. Una voce per aggiornamento, la più recente per prima (app: lps). Viene mostrato nella barra \"Aggiorna app\", nel riquadro Novità e nella pagina Novità di OBO Hub. Le novità solo grafiche (animazioni, sigle, aspetto) non si mostrano: restano conservate in 'grafica_non_mostrata'.",
   "aggiornamenti": [
     {
+      "id": "2026-12-06-lps-1",
+      "data": "2026-12-06",
+      "app": "lps",
+      "titolo": "Amministrazione: le app nuove compaiono da sole",
+      "voci": [
+        "In Amministrazione l'elenco delle app di OBO Hub (Cambia sezioni, «App che può usare», richieste di accesso, registri) si legge dalla pagina iniziale: un'app nuova compare da sola, con la sua casella se si abilita persona per persona, o come «sempre attiva per tutti»."
+      ]
+    },
+    {
       "id": "2026-12-05-lps-5",
       "data": "2026-12-05",
       "app": "lps",

@@ -1,3 +1,4 @@
+import { useAppHub } from "@/lib/appHub";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Check, Download, RefreshCw, RotateCcw } from "lucide-react";
 import { dataOra, oggiFile, scaricaCsv } from "@/lib/csv";
@@ -6,7 +7,7 @@ import { inputCls } from "@/components/Campo";
 import { db } from "@/lib/accesso";
 
 interface Errore { id: number; quando: string; app: string; pagina: string; messaggio: string; dettagli: string; browser: string; versione: string; utente: string | null; volte: number; risolto: string | null }
-const NOMI_APP: Record<string, string> = { hub: "OBO Hub", lps: "Progettazione LPS", mappa: "Mappa carichi", prodotti: "Prodotti OBO", torrette: "Configuratore torrette" };
+const NOMI_FISSI: Record<string, string> = { hub: "OBO Hub", lps: "Progettazione LPS", mappa: "Mappa carichi", prodotti: "Prodotti OBO", torrette: "Configuratore torrette" };
 const data = (d: string) => new Date(d).toLocaleString("it-IT", { dateStyle: "short", timeStyle: "short" });
 /** Browser e sistema in parole semplici, dal testo del browser. */
 export function browserBreve(ua: string): string {
@@ -17,6 +18,8 @@ export function browserBreve(ua: string): string {
 
 /** Admin → Errori: errori del browser mandati dalle app (ultimi 90 giorni). */
 export function ErroriAdmin({ nomePersona }: { nomePersona: (utente: string | null, email: string | null) => string }) {
+  const elencoApp = useAppHub();
+  const NOMI_APP: Record<string, string> = { ...NOMI_FISSI, ...Object.fromEntries(elencoApp.map((x) => [x.id, x.nome])) };
   const [errori, setErrori] = useState<Errore[] | null>(null);
   const [problema, setProblema] = useState("");
   const [app, setApp] = useState("");
