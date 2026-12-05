@@ -1,6 +1,7 @@
 import { massimo, minimo } from "@/lib/estremi";
 import { analizzaProspetto } from "@/calcoli/importazione/prospetto";
-import { useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from "react";
+import { analizzaNumero } from "@/components/CampoNumero";
 import { eIfcLps, leggiIfcLps, type ModelloIfcLps } from "@/calcoli/cad/ifc";
 import { aggiornaEsteso, leggiEsteso } from "@/lib/statoProgetto";
 import { Button } from "@/components/ui/button";
@@ -546,20 +547,60 @@ function AnteprimaPianta({ elementi, onRuolo, onAltezza }: { elementi: ElementoV
   // clic sul contorno: lo porta nel modello o lo toglie (Marco 05/12/2026); «Non importare» → impianto se sta dentro un corpo, se no corpo
   const scambia = (e: ElementoVista) => { onRuolo(e.id, e.ruolo !== "ignora" ? "ignora" : e.genitore !== null ? "impianto" : "corpo"); scegli(e.id); };
   const [schermo, setSchermo] = useState(false);
+  const selRef = useRef<Set<number>>(new Set());
   const [zoom, setZoom] = useState(1);
-  useEffect(() => { if (!schermo) return; const esc = (ev: KeyboardEvent) => { if (ev.key === "Escape") setSchermo(false); }; window.addEventListener("keydown", esc); return () => window.removeEventListener("keydown", esc); }, [schermo]);
+  useEffect(() => { if (!schermo) return; const esc = (ev: KeyboardEvent) => { if (ev.key !== "Escape") return; if (selRef.current.size) setSel(new Set()); else setSchermo(false); }; window.addEventListener("keydown", esc); return () => window.removeEventListener("keydown", esc); }, [schermo]);
   // nel riquadro piccolo i numeri dei contorni minuscoli non si leggerebbero: si scrivono solo dove ci stanno; a schermo intero tutti
+  // selezione come in AutoCAD (Marco 05/12/2026): trascinando da sinistra a destra si prendono i contorni tutti dentro il
+  // rettangolo (finestra), da destra a sinistra quelli toccati (interseca); Maiusc aggiunge, il clic semplice resta importa / non importare
+  const [sel, setSel] = useState<Set<number>>(new Set());
+  const [rett, setRett] = useState<{ a: [number, number]; b: [number, number] } | null>(null);
+  const trascinato = useRef(false), inizio = useRef<{ p: [number, number]; px: [number, number]; agg: boolean } | null>(null);
+  const ingombri = useMemo(() => new Map(elementi.map((e) => [e.id, { x0: minimo(e.punti.map((p) => p[0])), x1: massimo(e.punti.map((p) => p[0])), y0: -massimo(e.punti.map((p) => p[1])), y1: -minimo(e.punti.map((p) => p[1])) }])), [elementi]);
+  const inSvg = (svg: SVGSVGElement, cx: number, cy: number): [number, number] => { const m2 = svg.getScreenCTM(); if (!m2) return [0, 0]; const q = new DOMPoint(cx, cy).matrixTransform(m2.inverse()); return [q.x, q.y]; };
+  const giu = (ev: ReactPointerEvent<SVGSVGElement>) => { if (ev.button !== 0) return; trascinato.current = false; inizio.current = { p: inSvg(ev.currentTarget, ev.clientX, ev.clientY), px: [ev.clientX, ev.clientY], agg: ev.shiftKey || ev.ctrlKey }; };
+  const muovi = (ev: ReactPointerEvent<SVGSVGElement>) => {
+    const i0 = inizio.current; if (!i0) return;
+    if (!trascinato.current && Math.hypot(ev.clientX - i0.px[0], ev.clientY - i0.px[1]) < 6) return;
+    if (!trascinato.current) { trascinato.current = true; ev.currentTarget.setPointerCapture?.(ev.pointerId); }
+    setRett({ a: i0.p, b: inSvg(ev.currentTarget, ev.clientX, ev.clientY) });
+  };
+  const su = () => {
+    const i0 = inizio.current; inizio.current = null;
+    if (!trascinato.current || !rett || !i0) { setRett(null); return; }
+    const xa = Math.min(rett.a[0], rett.b[0]), xb = Math.max(rett.a[0], rett.b[0]), ya = Math.min(rett.a[1], rett.b[1]), yb = Math.max(rett.a[1], rett.b[1]);
+    const finestra = rett.b[0] >= rett.a[0];
+    const presi = visibili.filter((e) => { const g = ingombri.get(e.id)!; return finestra ? g.x0 >= xa && g.x1 <= xb && g.y0 >= ya && g.y1 <= yb : g.x1 >= xa && g.x0 <= xb && g.y1 >= ya && g.y0 <= yb; }).map((e) => e.id);
+    setSel((v) => new Set([...(i0.agg ? v : []), ...presi]));
+    setRett(null);
+  };
+  const clicContorno = (ev: ReactMouseEvent, e: ElementoVista) => {
+    if (trascinato.current) { trascinato.current = false; return; }
+    if (ev.shiftKey || ev.ctrlKey) { setSel((v) => { const n = new Set(v); if (n.has(e.id)) n.delete(e.id); else n.add(e.id); return n; }); scegli(e.id); return; }
+    scambia(e);
+  };
+  const assegna = (r: Ruolo | "auto") => { for (const id of sel) { const e = elementi.find((x) => x.id === id); if (e) onRuolo(id, r === "auto" ? (e.genitore !== null ? "impianto" : "corpo") : r); } setSel(new Set()); };
+  // selezione rapida (come QSELECT): per layer, per area massima, o simili a quello sotto il mouse
+  const layersPresenti = useMemo(() => [...new Set(elementi.map((e) => e.layer))].sort(), [elementi]);
+  const [qLayer, setQLayer] = useState(""), [qArea, setQArea] = useState(""), [qRuolo, setQRuolo] = useState<Ruolo | "">("");
+  const selezioneRapida = () => {
+    const amax = analizzaNumero(qArea);
+    setSel(new Set(visibili.filter((e) => (!qLayer || e.layer === qLayer) && (!qRuolo || e.ruolo === qRuolo) && (amax == null || e.area <= amax)).map((e) => e.id)));
+  };
+  const simili = (id: number) => { const e0 = elementi.find((x) => x.id === id); if (!e0) return; setSel(new Set(visibili.filter((e) => e.layer === e0.layer && Math.abs(e.area - e0.area) <= Math.max(0.05, e0.area * 0.1)).map((e) => e.id))); };
+  selRef.current = sel;
   const disegno = (grande: boolean) => {
     const minimoCar = Math.max(w, h) / (grande ? 3000 : 260);
     const conTesto = visibili.filter((e) => e.ruolo !== "ignora" || acceso === e.id || latoMin(e) * 0.7 >= minimoCar);
     const car = (e: ElementoVista) => acceso === e.id && !grande ? base * 1.3 : Math.min(base, Math.max(minimoCar, latoMin(e) * 0.7));
-    return <svg viewBox={`${x0 - m} ${-(y1 + m)} ${w + 2 * m} ${h + 2 * m}`} className={grande ? "block bg-white" : "max-h-[520px] w-full rounded-md border bg-white"} style={grande ? { width: `${zoom * 100}%`, height: "auto" } : undefined} role="img" aria-label={grande ? "Pianta a schermo intero" : "Anteprima della pianta importata"}>
+    return <svg viewBox={`${x0 - m} ${-(y1 + m)} ${w + 2 * m} ${h + 2 * m}`} className={grande ? "block bg-white" : "max-h-[520px] w-full rounded-md border bg-white"} style={grande ? { width: `${zoom * 100}%`, height: "auto", touchAction: "none" } : undefined} onPointerDown={grande ? giu : undefined} onPointerMove={grande ? muovi : undefined} onPointerUp={grande ? su : undefined} role="img" aria-label={grande ? "Pianta a schermo intero" : "Anteprima della pianta importata"}>
       {visibili.map((e) => (
-        <polygon key={e.id} points={e.punti.map((p) => `${p[0]},${-p[1]}`).join(" ")} fill={COLORI[e.ruolo]} fillOpacity={e.ruolo === "corpo" ? 0.12 : e.ruolo === "ignora" ? 0.1 : 0.35} stroke={acceso === e.id ? "#f39b00" : COLORI[e.ruolo]} strokeOpacity={e.ruolo === "ignora" && acceso !== e.id ? 0.6 : 1} strokeWidth={Math.max(w, h) / ((acceso === e.id ? 150 : e.ruolo === "ignora" ? 1000 : 400) * (grande ? Math.max(1, zoom) : 1))} style={{ cursor: "pointer" }} onClick={() => scambia(e)} onMouseEnter={() => setAcceso(e.id)}><title>{`${num(e)} · ${NOMI_RUOLO[e.ruolo]} · ${e.layer} – clic per ${e.ruolo === "ignora" ? "importarlo" : "non importarlo"}`}</title></polygon>
+        <polygon key={e.id} points={e.punti.map((p) => `${p[0]},${-p[1]}`).join(" ")} fill={COLORI[e.ruolo]} fillOpacity={e.ruolo === "corpo" ? 0.12 : e.ruolo === "ignora" ? 0.1 : 0.35} stroke={grande && sel.has(e.id) ? "#1e75c1" : acceso === e.id ? "#f39b00" : COLORI[e.ruolo]} strokeOpacity={e.ruolo === "ignora" && acceso !== e.id && !(grande && sel.has(e.id)) ? 0.6 : 1} strokeWidth={Math.max(w, h) / ((acceso === e.id || (grande && sel.has(e.id)) ? 150 : e.ruolo === "ignora" ? 1000 : 400) * (grande ? Math.max(1, zoom) : 1))} strokeDasharray={grande && sel.has(e.id) ? `${Math.max(w, h) / (300 * Math.max(1, zoom))}` : undefined} style={{ cursor: "pointer" }} onClick={(ev) => clicContorno(ev, e)} onMouseEnter={() => setAcceso(e.id)}><title>{`${num(e)} · ${NOMI_RUOLO[e.ruolo]} · ${e.layer} – clic per ${e.ruolo === "ignora" ? "importarlo" : "non importarlo"}`}</title></polygon>
       ))}
       {conTesto.filter((e) => acceso !== e.id).concat(conTesto.filter((e) => acceso === e.id)).map((e) => (
-        <text key={e.id} x={e.punti.reduce((s, p) => s + p[0], 0) / e.punti.length} y={-e.punti.reduce((s, p) => s + p[1], 0) / e.punti.length} fontSize={car(e)} fontWeight={600} textAnchor="middle" dominantBaseline="middle" fill={acceso === e.id ? "#f39b00" : e.ruolo === "ignora" ? "#6b7280" : "#282A31"} stroke="#ffffff" strokeWidth={car(e) / 8} paintOrder="stroke" style={{ cursor: "pointer" }} onClick={() => scambia(e)}>{num(e)}</text>
+        <text key={e.id} x={e.punti.reduce((s, p) => s + p[0], 0) / e.punti.length} y={-e.punti.reduce((s, p) => s + p[1], 0) / e.punti.length} fontSize={car(e)} fontWeight={600} textAnchor="middle" dominantBaseline="middle" fill={acceso === e.id ? "#f39b00" : e.ruolo === "ignora" ? "#6b7280" : "#282A31"} stroke="#ffffff" strokeWidth={car(e) / 8} paintOrder="stroke" style={{ cursor: "pointer" }} onClick={(ev) => clicContorno(ev, e)}>{num(e)}</text>
       ))}
+      {grande && rett && <rect x={Math.min(rett.a[0], rett.b[0])} y={Math.min(rett.a[1], rett.b[1])} width={Math.abs(rett.b[0] - rett.a[0])} height={Math.abs(rett.b[1] - rett.a[1])} fill={rett.b[0] >= rett.a[0] ? "rgba(30,117,193,.12)" : "rgba(34,160,80,.12)"} stroke={rett.b[0] >= rett.a[0] ? "#1e75c1" : "#22a050"} strokeWidth={Math.max(w, h) / (800 * Math.max(1, zoom))} strokeDasharray={rett.b[0] >= rett.a[0] ? undefined : `${Math.max(w, h) / (200 * Math.max(1, zoom))}`} pointerEvents="none" />}
     </svg>;
   };
   return (
@@ -570,7 +611,7 @@ function AnteprimaPianta({ elementi, onRuolo, onAltezza }: { elementi: ElementoV
       </div>
       {schermo && <div className="fixed inset-0 z-50 flex flex-col bg-background" role="dialog" aria-label="Pianta a schermo intero">
         <div className="flex flex-wrap items-center gap-2 border-b bg-card p-2">
-          <strong className="text-sm">Pianta: clic su un contorno per importarlo o non importarlo</strong>
+          <strong className="text-sm">Pianta: clic = importa / non importare · trascina = seleziona</strong>
           <Button type="button" variant="outline" size="sm" onClick={() => setZoom((z) => Math.max(1, z / 1.5))} aria-label="Riduci">−</Button>
           <span className="w-14 text-center font-mono text-xs">{Math.round(zoom * 100)} %</span>
           <Button type="button" variant="outline" size="sm" onClick={() => setZoom((z) => Math.min(30, z * 1.5))} aria-label="Ingrandisci">+</Button>
@@ -578,8 +619,25 @@ function AnteprimaPianta({ elementi, onRuolo, onAltezza }: { elementi: ElementoV
           {acceso !== null && (() => { const e = elementi.find((x) => x.id === acceso); return e ? <span className="text-sm">N. {num(e)} · <span style={{ color: COLORI[e.ruolo] }}>{NOMI_RUOLO[e.ruolo]}</span> · {fmt(e.area, 1)} m² · {e.layer}</span> : null; })()}
           <Button type="button" size="sm" className="ml-auto" onClick={() => setSchermo(false)}><X />Chiudi</Button>
         </div>
+        <div className="flex flex-wrap items-center gap-2 border-b bg-card p-2 text-sm">
+          <span className="text-xs font-semibold uppercase">Selezione rapida</span>
+          <select aria-label="Layer" className="h-8 rounded border border-input bg-background px-1 text-sm" value={qLayer} onChange={(ev) => setQLayer(ev.target.value)}><option value="">Tutti i layer</option>{layersPresenti.map((l) => <option key={l}>{l}</option>)}</select>
+          <select aria-label="Cosa è" className="h-8 rounded border border-input bg-background px-1 text-sm" value={qRuolo} onChange={(ev) => setQRuolo(ev.target.value as Ruolo | "")}><option value="">Qualsiasi tipo</option>{(Object.keys(NOMI_RUOLO) as Ruolo[]).map((r) => <option key={r} value={r}>{NOMI_RUOLO[r]}</option>)}</select>
+          <label className="flex items-center gap-1">area fino a <input aria-label="Area massima" className="h-8 w-16 rounded border border-input bg-background px-1 text-sm" inputMode="decimal" value={qArea} onChange={(ev) => setQArea(ev.target.value)} placeholder="m²" /> m²</label>
+          <Button type="button" variant="outline" size="sm" onClick={selezioneRapida}>Seleziona</Button>
+          {acceso !== null && <Button type="button" variant="outline" size="sm" title="Seleziona i contorni dello stesso layer con area simile (±10 %)" onClick={() => simili(acceso)}>Seleziona simili al N. {(() => { const e = elementi.find((x) => x.id === acceso); return e ? num(e) : ""; })()}</Button>}
+          {sel.size > 0 && <>
+            <span className="ml-2 font-semibold text-[#1e75c1]">{sel.size} selezionati:</span>
+            <Button type="button" size="sm" onClick={() => assegna("auto")} title="Impianto se sta dentro un corpo, se no corpo">Importa</Button>
+            <Button type="button" variant="outline" size="sm" onClick={() => assegna("corpo")}>Corpo</Button>
+            <Button type="button" variant="outline" size="sm" onClick={() => assegna("impianto")}>Impianto sul tetto</Button>
+            <Button type="button" variant="outline" size="sm" onClick={() => assegna("lucernario")}>Lucernario</Button>
+            <Button type="button" variant="outline" size="sm" className="text-destructive" onClick={() => assegna("ignora")}>Non importare</Button>
+            <Button type="button" variant="ghost" size="sm" onClick={() => setSel(new Set())}>Deseleziona</Button>
+          </>}
+        </div>
         <div className="flex-1 overflow-auto" onWheel={(ev) => { if (!ev.ctrlKey) return; ev.preventDefault(); setZoom((z) => Math.min(30, Math.max(1, ev.deltaY < 0 ? z * 1.2 : z / 1.2))); }}>{disegno(true)}</div>
-        <p className="border-t bg-card p-2 text-xs text-muted-foreground">Ingrandisci con + e − (o Ctrl + rotellina) e scorri per muoverti. Contorno arancione = impianto sul tetto, azzurro = lucernario, grigio scuro = corpo; numero grigio chiaro = «Non importare». Esc per chiudere.</p>
+        <p className="border-t bg-card p-2 text-xs text-muted-foreground">Ingrandisci con + e − (o Ctrl + rotellina) e scorri per muoverti. Trascina per selezionare come in AutoCAD: da sinistra a destra prende i contorni tutti dentro il riquadro, da destra a sinistra quelli toccati; Maiusc + clic o Maiusc + trascina aggiunge. Poi scegli cosa sono con i pulsanti in alto. Clic semplice = importa / non importare. Contorno arancione = impianto sul tetto, azzurro = lucernario, grigio scuro = corpo; numero grigio chiaro = «Non importare». Esc per chiudere.</p>
       </div>}
       {ignorati > 0 && <p className="text-sm text-muted-foreground">{ignorati} contorni sono segnati «Non importare» (numero grigio). Clic su un contorno nel disegno per importarlo o non importarlo; passa su una riga per vederla accesa nel disegno. I numeri dei contorni piccoli si leggono a «Schermo intero». <button type="button" className="text-primary underline" onClick={() => setNascondi(!nascondi)}>{nascondi ? "Mostra anche quelli da non importare" : "Nascondi quelli da non importare"}</button></p>}
       <div className="max-h-96 overflow-auto rounded-md border">

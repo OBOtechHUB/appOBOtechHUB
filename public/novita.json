@@ -2,6 +2,17 @@
   "nota": "Registro degli aggiornamenti di Progettazione LPS. Una voce per aggiornamento, la più recente per prima (app: lps). Viene mostrato nella barra \"Aggiorna app\", nel riquadro Novità e nella pagina Novità di OBO Hub. Le novità solo grafiche (animazioni, sigle, aspetto) non si mostrano: restano conservate in 'grafica_non_mostrata'.",
   "aggiornamenti": [
     {
+      "id": "2026-12-05-lps-3",
+      "data": "2026-12-05",
+      "app": "lps",
+      "titolo": "Pianta a schermo intero: selezione come in AutoCAD",
+      "voci": [
+        "A schermo intero trascina per selezionare: da sinistra a destra prendi i contorni tutti dentro il riquadro, da destra a sinistra quelli toccati; Maiusc aggiunge alla selezione.",
+        "Con i contorni selezionati scegli in un colpo cosa sono: Importa, Corpo, Impianto sul tetto, Lucernario o Non importare.",
+        "Selezione rapida: per layer, per tipo e per area massima, oppure «Seleziona simili» (stesso layer e area simile)."
+      ]
+    },
+    {
       "id": "2026-12-05-lps-2",
       "data": "2026-12-05",
       "app": "lps",
