@@ -2,6 +2,17 @@
   "nota": "Registro degli aggiornamenti di Progettazione LPS. Una voce per aggiornamento, la più recente per prima (app: lps). Viene mostrato nella barra \"Aggiorna app\", nel riquadro Novità e nella pagina Novità di OBO Hub. Le novità solo grafiche (animazioni, sigle, aspetto) non si mostrano: restano conservate in 'grafica_non_mostrata'.",
   "aggiornamenti": [
     {
+      "id": "2026-12-05-lps-4",
+      "data": "2026-12-05",
+      "app": "lps",
+      "titolo": "Edificio 3D: aggiungi tu gli elementi sul tetto",
+      "voci": [
+        "Nuovo pulsante «Elemento sul tetto»: scegli impianto (UTA, macchine), pannelli fonoassorbenti / barriera o lucernario, metti lunghezza, larghezza, altezza ed eventualmente la rotazione, poi clic sul tetto dove sta il centro.",
+        "L'elemento si appoggia sulla copertura e segue l'orientamento dell'edificio; si corregge nel riquadro «Parte selezionata» e si sposta con «Seleziona e sposta».",
+        "Nella proposta automatica la maglia gli gira attorno e, se sporge, si aggiungono le aste."
+      ]
+    },
+    {
       "id": "2026-12-05-lps-3",
       "data": "2026-12-05",
       "app": "lps",
