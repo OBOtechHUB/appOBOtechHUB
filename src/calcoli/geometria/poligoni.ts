@@ -17,10 +17,10 @@ export function allarga(poligoni: P2[][], d: number): P2[][] {
   return inflatePathsD(poligoni.map(aPath), d, JoinType.Miter, EndType.Polygon, 4, PRECISIONE).map(daPath).filter((p) => p.length >= 3);
 }
 
-/** Unione dei poligoni. */
+/** Unione dei poligoni (al centimetro). */
 export function unisci(poligoni: P2[][]): P2[][] {
   if (!poligoni.length) return [];
-  return unionD(poligoni.map(aPath) as PathsD, FillRule.NonZero, PRECISIONE).map(daPath).filter((p) => p.length >= 3);
+  return unionD(poligoni.map(aPath) as PathsD, FillRule.NonZero).map(daPath).filter((p) => p.length >= 3);
 }
 
 /** Toglie le parti più strette di 2 × d metri (restringe e riallarga): muri e linee che sporgono. */
