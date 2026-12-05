@@ -52,7 +52,7 @@ Deno.serve(async (req) => {
   return risposta({ ok: true });
 });
 
-const NOMI_APP: Record<string, string> = { lps: "Progettazione LPS", mappa: "Mappa carichi ufficio tecnico", prodotti: "Prodotti OBO", zavorra: "Zavorra telai inverter WRR", torrette: "Configuratore torrette" };
+const NOMI_APP: Record<string, string> = { lps: "Progettazione LPS", mappa: "Mappa carichi ufficio tecnico", prodotti: "Prodotti OBO", spd: "Conversione SPD", zavorra: "Zavorra telai inverter WRR", torrette: "Configuratore torrette" };
 
 /** Email all'amministratore per una richiesta di accesso a un'app (una sola volta per richiesta). */
 async function avvisoApp(req: Request, dati: Record<string, unknown>): Promise<Response> {
