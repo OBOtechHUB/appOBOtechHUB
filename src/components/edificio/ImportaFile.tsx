@@ -1,6 +1,6 @@
 import { massimo, minimo } from "@/lib/estremi";
 import { analizzaProspetto } from "@/calcoli/importazione/prospetto";
-import { useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from "react";
+import { memo, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent, type MutableRefObject, type PointerEvent as ReactPointerEvent } from "react";
 import { analizzaNumero } from "@/components/CampoNumero";
 import { eIfcLps, leggiIfcLps, type ModelloIfcLps } from "@/calcoli/cad/ifc";
 import { aggiornaEsteso, leggiEsteso } from "@/lib/statoProgetto";
@@ -527,20 +527,34 @@ const COLORI: Record<Ruolo, string> = { corpo: "#41525D", impianto: "#F39B00", l
 const NOMI_RUOLO: Record<Ruolo, string> = { corpo: "Corpo", impianto: "Impianto sul tetto", lucernario: "Lucernario", ignora: "Non importare" };
 type ElementoVista = ReturnType<typeof analizzaPianta>[number];
 
+/** Riga della tabella dei contorni: memorizzata, così passare con il mouse non ridisegna migliaia di righe. */
+const RigaContorno = memo(function RigaContorno({ e, n, acceso, righeRef, onAcceso, onRuolo, onAltezza }: { e: ElementoVista; n: number; acceso: boolean; righeRef: MutableRefObject<Map<number, HTMLTableRowElement>>; onAcceso: (id: number) => void; onRuolo: (id: number, r: Ruolo) => void; onAltezza: (id: number, h: string) => void }) {
+  return <tr ref={(el) => { if (el) righeRef.current.set(e.id, el); else righeRef.current.delete(e.id); }} className={`border-b ${acceso ? "bg-accent/30" : ""}`} onMouseEnter={() => onAcceso(e.id)}>
+    <td className="p-1.5 font-semibold" style={{ color: COLORI[e.ruolo] }}>{n}</td>
+    <td className="p-1.5"><select aria-label={`Ruolo del contorno ${n}`} className="h-8 rounded border border-input bg-background px-1 text-sm" value={e.ruolo} onFocus={() => onAcceso(e.id)} onChange={(ev) => onRuolo(e.id, ev.target.value as Ruolo)}>{(Object.keys(NOMI_RUOLO) as Ruolo[]).map((r) => <option key={r} value={r}>{NOMI_RUOLO[r]}</option>)}</select></td>
+    <td className="p-1.5"><input aria-label={`Altezza del contorno ${n}`} className="h-8 w-20 rounded border border-input bg-background px-1 text-sm" inputMode="decimal" placeholder="predef." defaultValue={e.altezza ? String(e.altezza).replace(".", ",") : ""} disabled={e.ruolo === "ignora"} onFocus={() => onAcceso(e.id)} onChange={(ev) => onAltezza(e.id, ev.target.value)} /></td>
+    <td className="p-1.5 font-mono text-xs">{fmt(e.area, 1)} m²</td>
+    <td className="max-w-[180px] truncate p-1.5 text-xs text-muted-foreground" title={`${e.layer}${e.testo ? ` · ${e.testo}` : ""}`}>{e.layer}{e.testo ? ` · ${e.testo}` : ""}</td>
+  </tr>;
+});
+
 /** Pianta letta dal CAD: ogni contorno con il suo ruolo (colore e numero) e la tabella per cambiarlo e scrivere l'altezza. */
 function AnteprimaPianta({ elementi, onRuolo, onAltezza }: { elementi: ElementoVista[]; onRuolo: (id: number, r: Ruolo) => void; onAltezza: (id: number, h: string) => void }) {
-  const xs = elementi.flatMap((e) => e.punti.map((p) => p[0])), ys = elementi.flatMap((e) => e.punti.map((p) => p[1]));
-  const x0 = minimo(xs), x1 = massimo(xs), y0 = minimo(ys), y1 = massimo(ys), w = x1 - x0 || 1, h = y1 - y0 || 1, m = Math.max(w, h) * 0.04;
-  const vista = [...elementi].sort((a, b) => b.area - a.area);
-  const num = (e: ElementoVista) => elementi.indexOf(e) + 1;
+  const { x0, x1, y0, y1 } = useMemo(() => { const xs = elementi.flatMap((e) => e.punti.map((p) => p[0])), ys = elementi.flatMap((e) => e.punti.map((p) => p[1])); return { x0: minimo(xs), x1: massimo(xs), y0: minimo(ys), y1: massimo(ys) }; }, [elementi]);
+  const w = x1 - x0 || 1, h = y1 - y0 || 1, m = Math.max(w, h) * 0.04;
+  const vista = useMemo(() => [...elementi].sort((a, b) => b.area - a.area), [elementi]);
+  // con migliaia di contorni tutto si calcola una volta sola (Marco 05/12/2026: «è un po' lenta la selezione»)
+  const numero = useMemo(() => new Map(elementi.map((e, i) => [e.id, i + 1])), [elementi]);
+  const perId = useMemo(() => new Map(elementi.map((e) => [e.id, e])), [elementi]);
+  const num = (e: ElementoVista) => numero.get(e.id) ?? 0;
   // ogni contorno ha il suo numero, anche quelli «Non importare», così si ritrovano nella tabella (Marco 05/12/2026);
   // se sono troppi si nascondono con un clic. Passando su una riga il contorno si accende nel disegno e viceversa.
-  const ignorati = elementi.filter((e) => e.ruolo === "ignora").length;
+  const ignorati = useMemo(() => elementi.filter((e) => e.ruolo === "ignora").length, [elementi]);
   const [nascondi, setNascondi] = useState(false);
   const [acceso, setAcceso] = useState<number | null>(null);
   const righeRef = useRef<Map<number, HTMLTableRowElement>>(new Map());
-  const visibili = nascondi ? vista.filter((e) => e.ruolo !== "ignora") : vista;
-  const righe = nascondi ? elementi.filter((e) => e.ruolo !== "ignora") : elementi;
+  const visibili = useMemo(() => nascondi ? vista.filter((e) => e.ruolo !== "ignora") : vista, [vista, nascondi]);
+  const righe = useMemo(() => nascondi ? elementi.filter((e) => e.ruolo !== "ignora") : elementi, [elementi, nascondi]);
   const base = Math.max(w, h) / 55;
   const latoMin = (e: ElementoVista) => Math.min(massimo(e.punti.map((p) => p[0])) - minimo(e.punti.map((p) => p[0])), massimo(e.punti.map((p) => p[1])) - minimo(e.punti.map((p) => p[1])));
   const scegli = (id: number) => { setAcceso(id); righeRef.current.get(id)?.scrollIntoView?.({ block: "nearest" }); };
@@ -554,7 +568,17 @@ function AnteprimaPianta({ elementi, onRuolo, onAltezza }: { elementi: ElementoV
   // selezione come in AutoCAD (Marco 05/12/2026): trascinando da sinistra a destra si prendono i contorni tutti dentro il
   // rettangolo (finestra), da destra a sinistra quelli toccati (interseca); Maiusc aggiunge, il clic semplice resta importa / non importare
   const [sel, setSel] = useState<Set<number>>(new Set());
-  const [rett, setRett] = useState<{ a: [number, number]; b: [number, number] } | null>(null);
+  const rett = useRef<{ a: [number, number]; b: [number, number] } | null>(null), rettEl = useRef<SVGRectElement | null>(null);
+  const disegnaRett = () => {
+    const el = rettEl.current, r = rett.current; if (!el) return;
+    if (!r) { el.setAttribute("visibility", "hidden"); return; }
+    const fin = r.b[0] >= r.a[0], k = Math.max(w, h) / Math.max(1, zoom);
+    el.setAttribute("visibility", "visible");
+    el.setAttribute("x", String(Math.min(r.a[0], r.b[0]))); el.setAttribute("y", String(Math.min(r.a[1], r.b[1])));
+    el.setAttribute("width", String(Math.abs(r.b[0] - r.a[0]))); el.setAttribute("height", String(Math.abs(r.b[1] - r.a[1])));
+    el.setAttribute("fill", fin ? "rgba(30,117,193,.12)" : "rgba(34,160,80,.12)"); el.setAttribute("stroke", fin ? "#1e75c1" : "#22a050");
+    el.setAttribute("stroke-width", String(k / 800)); if (fin) el.removeAttribute("stroke-dasharray"); else el.setAttribute("stroke-dasharray", String(k / 200));
+  };
   const trascinato = useRef(false), inizio = useRef<{ p: [number, number]; px: [number, number]; agg: boolean } | null>(null);
   const ingombri = useMemo(() => new Map(elementi.map((e) => [e.id, { x0: minimo(e.punti.map((p) => p[0])), x1: massimo(e.punti.map((p) => p[0])), y0: -massimo(e.punti.map((p) => p[1])), y1: -minimo(e.punti.map((p) => p[1])) }])), [elementi]);
   const inSvg = (svg: SVGSVGElement, cx: number, cy: number): [number, number] => { const m2 = svg.getScreenCTM(); if (!m2) return [0, 0]; const q = new DOMPoint(cx, cy).matrixTransform(m2.inverse()); return [q.x, q.y]; };
@@ -563,16 +587,16 @@ function AnteprimaPianta({ elementi, onRuolo, onAltezza }: { elementi: ElementoV
     const i0 = inizio.current; if (!i0) return;
     if (!trascinato.current && Math.hypot(ev.clientX - i0.px[0], ev.clientY - i0.px[1]) < 6) return;
     if (!trascinato.current) { trascinato.current = true; ev.currentTarget.setPointerCapture?.(ev.pointerId); }
-    setRett({ a: i0.p, b: inSvg(ev.currentTarget, ev.clientX, ev.clientY) });
+    rett.current = { a: i0.p, b: inSvg(ev.currentTarget, ev.clientX, ev.clientY) }; disegnaRett();
   };
   const su = () => {
     const i0 = inizio.current; inizio.current = null;
-    if (!trascinato.current || !rett || !i0) { setRett(null); return; }
-    const xa = Math.min(rett.a[0], rett.b[0]), xb = Math.max(rett.a[0], rett.b[0]), ya = Math.min(rett.a[1], rett.b[1]), yb = Math.max(rett.a[1], rett.b[1]);
-    const finestra = rett.b[0] >= rett.a[0];
+    const r = rett.current; rett.current = null; disegnaRett();
+    if (!trascinato.current || !r || !i0) return;
+    const xa = Math.min(r.a[0], r.b[0]), xb = Math.max(r.a[0], r.b[0]), ya = Math.min(r.a[1], r.b[1]), yb = Math.max(r.a[1], r.b[1]);
+    const finestra = r.b[0] >= r.a[0];
     const presi = visibili.filter((e) => { const g = ingombri.get(e.id)!; return finestra ? g.x0 >= xa && g.x1 <= xb && g.y0 >= ya && g.y1 <= yb : g.x1 >= xa && g.x0 <= xb && g.y1 >= ya && g.y0 <= yb; }).map((e) => e.id);
     setSel((v) => new Set([...(i0.agg ? v : []), ...presi]));
-    setRett(null);
   };
   const clicContorno = (ev: ReactMouseEvent, e: ElementoVista) => {
     if (trascinato.current) { trascinato.current = false; return; }
@@ -589,18 +613,37 @@ function AnteprimaPianta({ elementi, onRuolo, onAltezza }: { elementi: ElementoV
   };
   const simili = (id: number) => { const e0 = elementi.find((x) => x.id === id); if (!e0) return; setSel(new Set(visibili.filter((e) => e.layer === e0.layer && Math.abs(e.area - e0.area) <= Math.max(0.05, e0.area * 0.1)).map((e) => e.id))); };
   selRef.current = sel;
+  const puntiSvg = useMemo(() => new Map(elementi.map((e) => [e.id, e.punti.map((p) => `${p[0]},${-p[1]}`).join(" ")])), [elementi]);
+  const centri = useMemo(() => new Map(elementi.map((e) => [e.id, [e.punti.reduce((t, p) => t + p[0], 0) / e.punti.length, -e.punti.reduce((t, p) => t + p[1], 0) / e.punti.length] as [number, number]])), [elementi]);
+  const lati = useMemo(() => new Map(elementi.map((e) => [e.id, latoMin(e)])), [elementi]); // eslint-disable-line react-hooks/exhaustive-deps
+  // strato fisso: contorni e numeri, si ridisegna solo se cambiano i contorni, i ruoli o lo zoom (non al passaggio del mouse)
+  const strato = (grande: boolean, z: number) => {
+    const minimoCar = Math.max(w, h) / (grande ? 3000 : 260), k = grande ? Math.max(1, z) : 1;
+    const car = (e: ElementoVista) => Math.min(base, Math.max(minimoCar, lati.get(e.id)! * 0.7));
+    return <g>
+      {visibili.map((e) => <polygon key={e.id} data-id={e.id} points={puntiSvg.get(e.id)} fill={COLORI[e.ruolo]} fillOpacity={e.ruolo === "corpo" ? 0.12 : e.ruolo === "ignora" ? 0.1 : 0.35} stroke={COLORI[e.ruolo]} strokeOpacity={e.ruolo === "ignora" ? 0.6 : 1} strokeWidth={Math.max(w, h) / ((e.ruolo === "ignora" ? 1000 : 400) * k)} style={{ cursor: "pointer" }} />)}
+      {visibili.filter((e) => e.ruolo !== "ignora" || lati.get(e.id)! * 0.7 >= minimoCar).map((e) => { const c = centri.get(e.id)!, f = car(e); return <text key={e.id} data-id={e.id} x={c[0]} y={c[1]} fontSize={f} fontWeight={600} textAnchor="middle" dominantBaseline="middle" fill={e.ruolo === "ignora" ? "#6b7280" : "#282A31"} stroke="#ffffff" strokeWidth={f / 8} paintOrder="stroke" style={{ cursor: "pointer" }}>{num(e)}</text>; })}
+    </g>;
+  };
+  const stratoPiccolo = useMemo(() => schermo ? null : strato(false, 1), [visibili, schermo, puntiSvg]); // eslint-disable-line react-hooks/exhaustive-deps
+  const stratoGrande = useMemo(() => schermo ? strato(true, zoom) : null, [visibili, schermo, zoom, puntiSvg]); // eslint-disable-line react-hooks/exhaustive-deps
+  const idDa = (t: EventTarget) => { const v = (t as Element).getAttribute?.("data-id"); return v == null ? null : Number(v); };
   const disegno = (grande: boolean) => {
-    const minimoCar = Math.max(w, h) / (grande ? 3000 : 260);
-    const conTesto = visibili.filter((e) => e.ruolo !== "ignora" || acceso === e.id || latoMin(e) * 0.7 >= minimoCar);
-    const car = (e: ElementoVista) => acceso === e.id && !grande ? base * 1.3 : Math.min(base, Math.max(minimoCar, latoMin(e) * 0.7));
-    return <svg viewBox={`${x0 - m} ${-(y1 + m)} ${w + 2 * m} ${h + 2 * m}`} className={grande ? "block bg-white" : "max-h-[520px] w-full rounded-md border bg-white"} style={grande ? { width: `${zoom * 100}%`, height: "auto", touchAction: "none" } : undefined} onPointerDown={grande ? giu : undefined} onPointerMove={grande ? muovi : undefined} onPointerUp={grande ? su : undefined} role="img" aria-label={grande ? "Pianta a schermo intero" : "Anteprima della pianta importata"}>
-      {visibili.map((e) => (
-        <polygon key={e.id} points={e.punti.map((p) => `${p[0]},${-p[1]}`).join(" ")} fill={COLORI[e.ruolo]} fillOpacity={e.ruolo === "corpo" ? 0.12 : e.ruolo === "ignora" ? 0.1 : 0.35} stroke={grande && sel.has(e.id) ? "#1e75c1" : acceso === e.id ? "#f39b00" : COLORI[e.ruolo]} strokeOpacity={e.ruolo === "ignora" && acceso !== e.id && !(grande && sel.has(e.id)) ? 0.6 : 1} strokeWidth={Math.max(w, h) / ((acceso === e.id || (grande && sel.has(e.id)) ? 150 : e.ruolo === "ignora" ? 1000 : 400) * (grande ? Math.max(1, zoom) : 1))} strokeDasharray={grande && sel.has(e.id) ? `${Math.max(w, h) / (300 * Math.max(1, zoom))}` : undefined} style={{ cursor: "pointer" }} onClick={(ev) => clicContorno(ev, e)} onMouseEnter={() => setAcceso(e.id)}><title>{`${num(e)} · ${NOMI_RUOLO[e.ruolo]} · ${e.layer} – clic per ${e.ruolo === "ignora" ? "importarlo" : "non importarlo"}`}</title></polygon>
-      ))}
-      {conTesto.filter((e) => acceso !== e.id).concat(conTesto.filter((e) => acceso === e.id)).map((e) => (
-        <text key={e.id} x={e.punti.reduce((s, p) => s + p[0], 0) / e.punti.length} y={-e.punti.reduce((s, p) => s + p[1], 0) / e.punti.length} fontSize={car(e)} fontWeight={600} textAnchor="middle" dominantBaseline="middle" fill={acceso === e.id ? "#f39b00" : e.ruolo === "ignora" ? "#6b7280" : "#282A31"} stroke="#ffffff" strokeWidth={car(e) / 8} paintOrder="stroke" style={{ cursor: "pointer" }} onClick={(ev) => clicContorno(ev, e)}>{num(e)}</text>
-      ))}
-      {grande && rett && <rect x={Math.min(rett.a[0], rett.b[0])} y={Math.min(rett.a[1], rett.b[1])} width={Math.abs(rett.b[0] - rett.a[0])} height={Math.abs(rett.b[1] - rett.a[1])} fill={rett.b[0] >= rett.a[0] ? "rgba(30,117,193,.12)" : "rgba(34,160,80,.12)"} stroke={rett.b[0] >= rett.a[0] ? "#1e75c1" : "#22a050"} strokeWidth={Math.max(w, h) / (800 * Math.max(1, zoom))} strokeDasharray={rett.b[0] >= rett.a[0] ? undefined : `${Math.max(w, h) / (200 * Math.max(1, zoom))}`} pointerEvents="none" />}
+    const k = Math.max(w, h) / (grande ? Math.max(1, zoom) : 1);
+    const ea = acceso !== null ? perId.get(acceso) : undefined;
+    const selezionati = grande && sel.size ? visibili.filter((e) => sel.has(e.id)) : [];
+    return <svg viewBox={`${x0 - m} ${-(y1 + m)} ${w + 2 * m} ${h + 2 * m}`} className={grande ? "block bg-white" : "max-h-[520px] w-full rounded-md border bg-white"} style={grande ? { width: `${zoom * 100}%`, height: "auto", touchAction: "none" } : undefined}
+      onPointerDown={grande ? giu : undefined} onPointerMove={grande ? muovi : undefined} onPointerUp={grande ? su : undefined}
+      onClick={(ev) => { const id = idDa(ev.target); const e = id !== null ? perId.get(id) : undefined; if (e) clicContorno(ev, e); else trascinato.current = false; }}
+      onMouseOver={(ev) => { const id = idDa(ev.target); if (id !== null && id !== acceso) setAcceso(id); }}
+      role="img" aria-label={grande ? "Pianta a schermo intero" : "Anteprima della pianta importata"}>
+      {grande ? stratoGrande : stratoPiccolo}
+      {selezionati.map((e) => <polygon key={e.id} points={puntiSvg.get(e.id)} fill="#1e75c1" fillOpacity={0.15} stroke="#1e75c1" strokeWidth={k / 150} strokeDasharray={`${k / 300}`} pointerEvents="none" />)}
+      {ea && (!nascondi || ea.ruolo !== "ignora") && <g pointerEvents="none">
+        <polygon points={puntiSvg.get(ea.id)} fill="none" stroke="#f39b00" strokeWidth={k / 150} />
+        <text x={centri.get(ea.id)![0]} y={centri.get(ea.id)![1]} fontSize={grande ? Math.min(base, Math.max(Math.max(w, h) / 3000, lati.get(ea.id)! * 0.7)) * 1.2 : base * 1.3} fontWeight={700} textAnchor="middle" dominantBaseline="middle" fill="#f39b00" stroke="#ffffff" strokeWidth={base / 10} paintOrder="stroke">{num(ea)}</text>
+      </g>}
+      {grande && <rect ref={rettEl} visibility="hidden" pointerEvents="none" />}
     </svg>;
   };
   return (
@@ -644,15 +687,7 @@ function AnteprimaPianta({ elementi, onRuolo, onAltezza }: { elementi: ElementoV
         <table className="w-full text-sm">
           <thead className="sticky top-0 bg-card"><tr className="border-b text-left"><th className="p-1.5">N.</th><th className="p-1.5">Cosa è</th><th className="p-1.5">Altezza (m)</th><th className="p-1.5">Area</th><th className="p-1.5">Layer · testo</th></tr></thead>
           <tbody>
-            {righe.map((e) => (
-              <tr key={e.id} ref={(el) => { if (el) righeRef.current.set(e.id, el); else righeRef.current.delete(e.id); }} className={`border-b ${acceso === e.id ? "bg-accent/30" : ""}`} onMouseEnter={() => setAcceso(e.id)}>
-                <td className="p-1.5 font-semibold" style={{ color: COLORI[e.ruolo] }}>{num(e)}</td>
-                <td className="p-1.5"><select aria-label={`Ruolo del contorno ${num(e)}`} className="h-8 rounded border border-input bg-background px-1 text-sm" value={e.ruolo} onFocus={() => setAcceso(e.id)} onChange={(ev) => onRuolo(e.id, ev.target.value as Ruolo)}>{(Object.keys(NOMI_RUOLO) as Ruolo[]).map((r) => <option key={r} value={r}>{NOMI_RUOLO[r]}</option>)}</select></td>
-                <td className="p-1.5"><input aria-label={`Altezza del contorno ${num(e)}`} className="h-8 w-20 rounded border border-input bg-background px-1 text-sm" inputMode="decimal" placeholder="predef." defaultValue={e.altezza ? String(e.altezza).replace(".", ",") : ""} disabled={e.ruolo === "ignora"} onFocus={() => setAcceso(e.id)} onChange={(ev) => onAltezza(e.id, ev.target.value)} /></td>
-                <td className="p-1.5 font-mono text-xs">{fmt(e.area, 1)} m²</td>
-                <td className="max-w-[180px] truncate p-1.5 text-xs text-muted-foreground" title={`${e.layer}${e.testo ? ` · ${e.testo}` : ""}`}>{e.layer}{e.testo ? ` · ${e.testo}` : ""}</td>
-              </tr>
-            ))}
+            {righe.map((e) => <RigaContorno key={e.id} e={e} n={num(e)} acceso={acceso === e.id} righeRef={righeRef} onAcceso={setAcceso} onRuolo={onRuolo} onAltezza={onAltezza} />)}
           </tbody>
         </table>
         <p className="p-2 text-xs text-muted-foreground">Contorni piccoli dentro un corpo = impianti sul tetto (o lucernari se il layer o il testo lo dice). Le altezze scritte nel disegno dentro il contorno ("+12,50", "H=9") sono già lette; per impianti e lucernari è l'altezza sopra il tetto.</p>
