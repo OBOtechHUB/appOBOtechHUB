@@ -8,7 +8,7 @@ import type { P2, PoliCad } from "./analisiPianta";
 
 import { apertura } from "@/calcoli/geometria/poligoni";
 
-export type OpzioniContorno = { /** parti più sottili di 2 × questa frazione del lato si tolgono (0 = tutte restano) */ sottile?: number; /** lato massimo della griglia in celle */ griglia?: number; /** aperture chiuse: frazione del lato maggiore del disegno */ chiusura?: number; /** area minima di un contorno, frazione dell'ingombro */ areaMinima?: number };
+export type OpzioniContorno = { /** invece del contorno esterno, le zone chiuse dalle linee dentro l'edificio */ regioni?: boolean; /** parti più sottili di 2 × questa frazione del lato si tolgono (0 = tutte restano) */ sottile?: number; /** lato massimo della griglia in celle */ griglia?: number; /** aperture chiuse: frazione del lato maggiore del disegno */ chiusura?: number; /** area minima di un contorno, frazione dell'ingombro */ areaMinima?: number };
 
 export function areaConSegno(p: P2[]): number { let a = 0; for (let i = 0; i < p.length; i++) { const q = p[(i + 1) % p.length]!; a += p[i]![0] * q[1] - q[0] * p[i]![1]; } return a / 2; }
 
@@ -113,6 +113,21 @@ export function contornoEsterno(poli: PoliCad[], opz: OpzioniContorno = {}): P2[
   // riallarga l'impronta, così resta solo quello che è più largo di 2 × rs celle (≈ 1/90 del lato del disegno)
   const rs = Math.max(1, Math.round((opz.sottile ?? 0.0055) * (opz.griglia ?? 1100)));
   if (rs > 0 && (opz.sottile ?? 0.0055) > 0) dentro = allarga(allarga(dentro, 0, rs), 1, rs);
+  if (opz.regioni) {
+    // zone chiuse dalle linee dentro l'edificio (es. il contorno di un volume più alto disegnato con le sue linee)
+    const zona = new Int32Array(nx * ny); let nz = 0; const out: P2[][] = [];
+    const ingombroR = (x1 - x0) * (y1 - y0), minimaR = (opz.areaMinima ?? 0.01) * ingombroR;
+    for (let c0 = 0; c0 < nx * ny; c0++) {
+      if (grosse[c0] || fuori[c0] || zona[c0]) continue;
+      nz++; const celle: number[] = [c0]; zona[c0] = nz; const coda = [c0];
+      while (coda.length) { const c = coda.pop()!, i = c % nx; for (const v of [i > 0 ? c - 1 : -1, i < nx - 1 ? c + 1 : -1, c - nx, c + nx]) if (v >= 0 && v < nx * ny && !grosse[v] && !fuori[v] && !zona[v]) { zona[v] = nz; celle.push(v); coda.push(v); } }
+      if (celle.length * cella * cella < minimaR / 4) continue;
+      const m = new Uint8Array(nx * ny); for (const c of celle) m[c] = 1;
+      const anelliZ = anelliDaMaschera(allarga(m, 1), nx, ny, ox, oy, cella).map((a) => ({ a, area: areaConSegno(a) })).filter((x) => x.area > minimaR).sort((a, b) => b.area - a.area);
+      if (anelliZ[0]) out.push(semplificaAnello(anelliZ[0].a, cella * 1.6));
+    }
+    return out.filter((a) => a.length >= 3).sort((a, b) => areaConSegno(b) - areaConSegno(a));
+  }
   const anelli = anelliDaMaschera(dentro, nx, ny, ox, oy, cella);
   const ingombro = (x1 - x0) * (y1 - y0), minima = (opz.areaMinima ?? 0.01) * ingombro;
   return anelli

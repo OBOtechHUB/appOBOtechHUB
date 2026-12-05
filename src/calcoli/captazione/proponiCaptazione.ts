@@ -357,6 +357,22 @@ export function rettangoloAttorno(c: Corpo, margine: number): Punto2[] {
  * (vengono interrotti) e attorno a ogni impianto si aggiunge un anello sul tetto che richiude le maglie.
  * Gli impianti restano nella verifica con la sfera: se sporgono, la proposta aggiunge le aste.
  */
+/**
+ * La maglia di una copertura non passa dentro un corpo più alto che ci sta sopra (es. il volume alto trovato dalle sezioni,
+ * Marco 05/12/2026): i tratti dentro la sua impronta si tolgono, quelli fuori restano e si chiudono sul suo bordo.
+ */
+export function togliDentroCorpiAlti(linee: Linea[], edifici: Corpo[]): Linea[] {
+  const out: Linea[] = [];
+  for (const l of linee) {
+    if (l.ruolo !== "piano") { out.push(l); continue; }
+    const z = l.punti[0]![2];
+    const alti = edifici.filter((e) => !e.mesh && (e.quotaBase ?? 0) + e.altezzaGronda > z + 0.5 && (e.quotaBase ?? 0) < z).map((e) => e.impronta);
+    if (!alti.length) { out.push(l); continue; }
+    tagliaLinee([l.punti], alti, false).forEach((punti) => out.push({ punti, ruolo: l.ruolo }));
+  }
+  return out;
+}
+
 export function aggiraImpianti(linee: Linea[], edifici: Corpo[], impianti: Corpo[], dz: number): Linea[] {
   if (!impianti.length) return linee;
   // fascia attorno all'impianto: la sua impronta vera allargata di DISTANZA_DA_IMPIANTI (Clipper2, spigoli vivi)
@@ -413,6 +429,7 @@ export function proponiCaptazione(corpi: Corpo[], par: ParametriProposta): Propo
         captazioneFalde(c, par.latoMaglia, dz).forEach((punti, i) => linee.push({ punti, ruolo: i === 1 ? "colmo" : "falda" }));
       } else magliaTettoPiano(c, par.latoMaglia, dz, par.orientamentoMaglia).forEach((punti) => linee.push({ punti, ruolo: "piano" }));
     }
+    if (edifici.length > 1) linee = togliDentroCorpiAlti(linee, edifici);
     if (edifici.length) linee = aggiraImpianti(linee, edifici, impianti, dz);
   }
   const supFalda0 = SUPPORTI_FALDA[par.manto ?? "tegole"] ?? SUPPORTI_FALDA["tegole"]!;

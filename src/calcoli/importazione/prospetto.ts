@@ -28,12 +28,32 @@ export interface AnalisiProspetto {
   avvisi: string[];
   /** x del disegno (unità del file) a cui corrisponde lo 0 del profilo */
   xSinistra: number;
+  /** copertura, parapetto o pannelli sul bordo e volumi più alti, dalle linee orizzontali della facciata (null se non si trovano) */
+  copertura: CoperturaProspetto | null;
+}
+
+/**
+ * Livelli della copertura letti in una sezione (Marco 05/12/2026): la sommità del disegno è spesso la cima di camini e
+ * impianti, non il tetto. Il bordo superiore della facciata è la linea orizzontale più lunga di muri e pannelli; se poco
+ * sotto (0,25 – 1,6 m) c'è un'altra linea lunga, quella è la copertura e la differenza è l'altezza del parapetto o dei
+ * pannelli che sporgono sopra il tetto. Le linee lunghe più in alto sono volumi più alti.
+ */
+export interface CoperturaProspetto {
+  /** quota della copertura (m) */
+  quota: number;
+  /** quota del bordo superiore di parapetto o pannelli (m), null se non sporgono */
+  bordo: number | null;
+  /** quote dei volumi più alti (m), dal più basso */
+  superiori: number[];
 }
 
 /** layer di sole annotazioni: non fanno parte della sagoma dell'edificio */
 const ANNOTAZIONI = /LEVL|LIVEL|GRID|GRIGL|ASSI|DETL|ANNO|TEXT|TEST|DIM|QUOT|SYMB|IDEN|TITL|CART|DEFPOINTS/i;
 const LIVELLI = /LEVL|LIVEL|LEVEL|QUOTE?\b/i;
 const PASSO = 0.25; // m: larghezza delle colonne del profilo
+/** layer della facciata e della copertura (non impianti, ringhiere, serramenti, scale, arredi) */
+const FACCIATA = /wall|mur[oi]|paret|curtain|facciat|panel|pannell|roof|copert|tetto|struct|strutt|parapet|attic|cladd|rivest/i;
+const NON_FACCIATA = /electr|elettr|\beq\b|apparecch|equip|impiant|mech|hvac|plumb|idraul|railing|ringhier|door|port[ae]\b|win(dow)?\b|finestr|stair|scal[ae]|entour|furn|arred|site|terren|topo/i;
 
 /** testo pulito dai codici di formato di MTEXT (\A1; \fArial|b0; {…} \P) */
 export function testoPulito(t: string): string {
@@ -154,7 +174,43 @@ export function analizzaProspetto(tratti: PoliCad[], testi: TestoCad[], fattore:
   }
   // gradini stretti (antenne, parapetti, comignoli sotto 1 m) uniti al vicino più alto: restano nella linea
   const profilo = gradini.filter((g) => g.x2 - g.x1 >= 1).map(({ x1, x2, quota }) => ({ x1: Math.round(x1 * 100) / 100, x2: Math.round(x2 * 100) / 100, quota }));
-  return { livelli: unici, profilo, linea, larghezza: Math.round(largo * f * 100) / 100, sommita, fondo, zero, avvisi, xSinistra: xMin };
+  return { livelli: unici, profilo, linea, larghezza: Math.round(largo * f * 100) / 100, sommita, fondo, zero, avvisi, xSinistra: xMin, copertura: coperturaDaLinee(tratti, q, f) };
+}
+
+/** Livelli della copertura dalle linee orizzontali di facciata (vedi CoperturaProspetto). */
+function coperturaDaLinee(tratti: PoliCad[], q: (y: number) => number, f: number): CoperturaProspetto | null {
+  // quota più alta della facciata (muri, pannelli, copertura, struttura) colonna per colonna: senza camini, impianti, ringhiere
+  const passo = PASSO / f, su = new Map<number, number>();
+  for (const t of tratti) {
+    if (!FACCIATA.test(t.layer) || NON_FACCIATA.test(t.layer) || ANNOTAZIONI.test(t.layer)) continue;
+    const p = t.punti, n = t.chiusa ? p.length : p.length - 1;
+    for (let k = 0; k < n; k++) {
+      const [x1, y1] = p[k]!, [x2, y2] = p[(k + 1) % p.length]!;
+      if (!Number.isFinite(x1 + y1 + x2 + y2)) continue;
+      const i1 = Math.floor(Math.min(x1, x2) / passo), i2 = Math.floor(Math.max(x1, x2) / passo);
+      if (i2 - i1 > 200000) continue;
+      const y = Math.max(y1, y2);
+      for (let i = i1; i <= i2; i++) { const v = su.get(i); if (v === undefined || y > v) su.set(i, y); }
+    }
+  }
+  // larghezza per quota (a passi di 10 cm), poi quote vicine (entro 30 cm) unite
+  const per = new Map<number, number>();
+  for (const y of su.values()) { const qq = q(y); if (qq < 3) continue; const k = Math.round(qq / 0.1); per.set(k, (per.get(k) ?? 0) + PASSO); }
+  const gruppi: { quota: number; largo: number; max: number }[] = [];
+  for (const [k, l] of [...per.entries()].sort((a, b) => a[0] - b[0])) {
+    const u = gruppi[gruppi.length - 1], qq = k * 0.1;
+    if (u && qq - u.quota <= 0.3 + 1e-9) { if (l > u.max) { u.quota = qq; u.max = l; } u.largo += l; } else gruppi.push({ quota: qq, largo: l, max: l });
+  }
+  const totale = gruppi.reduce((t, g) => t + g.largo, 0);
+  const livelli = gruppi.filter((g) => g.largo >= Math.max(8, totale * 0.12));
+  if (!livelli.length) return null;
+  const r2 = (x: number) => Math.round(x * 100) / 100;
+  // la copertura principale è il livello più basso tra quelli che coprono molta larghezza; un livello tra 0,3 e 1,6 m più su
+  // è il bordo di parapetti o pannelli che sporgono; quelli ancora più alti sono volumi più alti
+  const tetto = livelli[0]!;
+  const bordo = gruppi.filter((g) => g.quota >= tetto.quota + 0.3 - 1e-9 && g.quota <= tetto.quota + 1.6 + 1e-9 && g.largo >= 5).reduce<{ quota: number; largo: number } | null>((m, g) => (!m || g.largo > m.largo ? g : m), null);
+  const superiori = livelli.slice(1).filter((g) => g.quota > tetto.quota + 1.6).map((g) => r2(g.quota));
+  return { quota: r2(tetto.quota), bordo: bordo ? r2(bordo.quota) : null, superiori };
 }
 
 /** La quota del profilo sopra un tratto [x1, x2] (m da sinistra): la più alta e quella che copre più larghezza. */

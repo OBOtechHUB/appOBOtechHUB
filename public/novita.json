@@ -2,6 +2,18 @@
   "nota": "Registro degli aggiornamenti di Progettazione LPS. Una voce per aggiornamento, la più recente per prima (app: lps). Viene mostrato nella barra \"Aggiorna app\", nel riquadro Novità e nella pagina Novità di OBO Hub. Le novità solo grafiche (animazioni, sigle, aspetto) non si mostrano: restano conservate in 'grafica_non_mostrata'.",
   "aggiornamenti": [
     {
+      "id": "2026-12-05-lps-5",
+      "data": "2026-12-05",
+      "app": "lps",
+      "titolo": "Sezioni e pianta: copertura, parapetto e volume alto",
+      "voci": [
+        "Importando pianta e sezioni l'altezza dell'edificio è quella della copertura letta nelle sezioni, non più il punto più alto (che spesso è la cima di camini e impianti).",
+        "Se nelle sezioni la facciata sale oltre la copertura (parapetto o pannelli), l'altezza che sporge diventa un parapetto sul bordo, messo solo dove la pianta ha muri o pannelli e con il loro spessore; si può togliere con una spunta prima di importare.",
+        "Un volume più alto visto nelle sezioni si cerca nella pianta (la zona chiusa dai muri) e diventa un corpo con la sua altezza; gli impianti che ci stanno sopra appoggiano lì.",
+        "Nella proposta automatica la maglia non passa più dentro i volumi più alti."
+      ]
+    },
+    {
       "id": "2026-12-05-lps-4",
       "data": "2026-12-05",
       "app": "lps",

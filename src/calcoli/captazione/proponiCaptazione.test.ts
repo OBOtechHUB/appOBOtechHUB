@@ -161,4 +161,11 @@ describe("proposta automatica della captazione", () => {
     const p = proponiCaptazione([rett("C", 0, 0, 40, 20, 8), { ...rett("I", 10, 5, 4, 4, 1.5), quotaBase: 8, nome: "Impianto sul tetto 1" }], LPL_II);
     expect(p.conduttori.filter((c) => c.tipo === "captazione").every((c) => c.punti.every((q) => q[2] < 9))).toBe(true);
   });
+  it("volume alto sopra la copertura: la maglia bassa non passa dentro il volume", () => {
+    const p = proponiCaptazione([rett("C", 0, 0, 60, 40, 8), rett("V", 15, 10, 30, 20, 14)], LPL_II);
+    const bassi = p.conduttori.filter((c) => c.tipo === "captazione" && c.punti.every((q) => q[2] < 9));
+    const dentro = (x: number, y: number) => x > 15.05 && x < 44.95 && y > 10.05 && y < 29.95;
+    expect(bassi.some((c) => c.punti.some((q) => dentro(q[0], q[1])))).toBe(false);
+    expect(bassi.length).toBeGreaterThan(0);
+  });
 });

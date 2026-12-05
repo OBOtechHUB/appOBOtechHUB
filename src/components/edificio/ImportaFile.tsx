@@ -1,5 +1,7 @@
 import { massimo, minimo } from "@/lib/estremi";
-import { analizzaProspetto } from "@/calcoli/importazione/prospetto";
+import { analizzaProspetto, type CoperturaProspetto } from "@/calcoli/importazione/prospetto";
+import { parapettoDaPianta, riassumiCoperture } from "@/calcoli/importazione/parapetto";
+import { contornoEsterno } from "@/calcoli/importazione/contornoEsterno";
 import { memo, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent, type MutableRefObject, type PointerEvent as ReactPointerEvent } from "react";
 import { analizzaNumero } from "@/components/CampoNumero";
 import { eIfcLps, leggiIfcLps, type ModelloIfcLps } from "@/calcoli/cad/ifc";
@@ -43,6 +45,8 @@ export function ImportaFile({ onImporta, paginaIntera = false, daAprire, senzaZo
   const [attesa, setAttesa] = useState("");
   /** più disegni insieme: quale file fa da pianta e quali da prospetti e sezioni (per dire a chi importa che cosa sta usando) */
   const [ruoli, setRuoli] = useState<{ nome: string; pianta: boolean }[]>([]), [altezzeSezioni, setAltezzeSezioni] = useState<number[]>([]);
+  // copertura, parapetto/pannelli sul bordo e volumi più alti letti nelle sezioni (Marco 05/12/2026)
+  const [coperturaSez, setCoperturaSez] = useState<{ tetto: number; bordo: number | null; superiori: number[]; cima: number } | null>(null), [conParapetto, setConParapetto] = useState(true);
   const [busy, setBusy] = useState(false), [errore, setErrore] = useState(""), [fatto, setFatto] = useState("");
   // CAD e 3D
   // file con più disegni affiancati: la lettura intera resta qui finché non si sceglie il disegno da usare
@@ -64,7 +68,7 @@ export function ImportaFile({ onImporta, paginaIntera = false, daAprire, senzaZo
   const svgRef = useRef<SVGSVGElement | null>(null);
 
   function azzera() {
-    setLps(null); setTipo(null); setFiles([]); setErrore(""); setRuoli([]); setAltezzeSezioni([]); setDxf(null); setIntero(null); setVistaScelta(null); setConContorno(true); setLayersSel([]); setScelte({}); setCorpo1(null); setPiano(null); setRapporto(null); setQuotaSel("auto"); setQuotaMan(""); setEscluseIfc([]);
+    setLps(null); setTipo(null); setFiles([]); setErrore(""); setRuoli([]); setAltezzeSezioni([]); setCoperturaSez(null); setDxf(null); setIntero(null); setVistaScelta(null); setConContorno(true); setLayersSel([]); setScelte({}); setCorpo1(null); setPiano(null); setRapporto(null); setQuotaSel("auto"); setQuotaMan(""); setEscluseIfc([]);
     setCal([]); setCalReale(""); setPoli([]); setAltezza(""); setReale(""); setUnita("m"); setModo("calibra"); setZoom(1);
   }
   async function esegui(f: () => Promise<void>) {
@@ -129,9 +133,12 @@ export function ImportaFile({ onImporta, paginaIntera = false, daAprire, senzaZo
         if (letture.length > 1) {
           // altezza dell'edificio dalle sezioni (un disegno per file, dallo zero del disegno): si propone la più alta
           const m = UNITA.find((x) => x.id === r.unita)?.metri ?? null;
-          const sommita: number[] = [];
-          if (m) for (const v of r.viste.slice(1)) { const d = r.zona(v); const a = analizzaProspetto(d.tratti, d.testi, m, { escludi: NON_EDIFICIO, zeroLibero: true }); if (a.sommita > 2 && a.sommita < 300) sommita.push(a.sommita); }
-          if (sommita.length) { const h = Math.max(...sommita); setAltezzaDxf((x) => x || h.toFixed(1).replace(".", ",")); setAltezzeSezioni(sommita); }
+          const sommita: number[] = [], coperture: CoperturaProspetto[] = [];
+          if (m) for (const v of r.viste.slice(1)) { const d = r.zona(v); const a = analizzaProspetto(d.tratti, d.testi, m, { escludi: NON_EDIFICIO, zeroLibero: true }); if (a.sommita > 2 && a.sommita < 300) { sommita.push(a.sommita); if (a.copertura && a.copertura.quota < a.sommita + 0.01) coperture.push(a.copertura); } }
+          // la sommità è spesso la cima di camini e impianti: l'altezza predefinita è la copertura vista nelle sezioni
+          const rc = riassumiCoperture(coperture);
+          setCoperturaSez(rc && sommita.length ? { ...rc, cima: Math.max(...sommita) } : null);
+          if (sommita.length) { const h = rc ? rc.tetto : Math.max(...sommita); setAltezzaDxf((x) => x || h.toFixed(1).replace(".", ",")); setAltezzeSezioni(sommita); }
         }
         if (!r.layers.length || (!r.poligoni.length && !r.tratti.length)) throw new Error("Nel disegno non ci sono linee utilizzabili nello spazio modello: prova a salvarlo di nuovo dal CAD oppure importa il PDF della pianta.");
         setTipo("dxf");
@@ -230,12 +237,40 @@ export function ImportaFile({ onImporta, paginaIntera = false, daAprire, senzaZo
         return q !== null && q > 0 ? { ...c, quotaBase: q } : c;
       });
       const alti = A ? A.corpi.slice(1).map((c, i) => ({ nome: `Corpo alto ${i + 1} (dai prospetti)`, impronta: c.impronta.map((p) => [p[0] * fattore, p[1] * fattore] as [number, number]), quotaBase: 0, altezzaGronda: c.altezza, tipoTetto: "piano" as const, altezzaColmo: c.altezza, ruolo: "edificio" as const })) : [];
-      const corpi = [...daPianta, ...alti].map((c) => corpoSchema.parse({ id: crypto.randomUUID(), ...c }));
+      // dalle sezioni: volume più alto (la zona chiusa dai muri nella pianta) e parapetto o pannelli sul bordo (verificati sulla pianta)
+      const extra: typeof alti = [];
+      let notaSez = "";
+      const principale0 = daPianta.filter((c) => c.ruolo === "edificio").sort((a, b) => areaPoligono(b.impronta) - areaPoligono(a.impronta))[0];
+      if (coperturaSez && principale0 && !A) {
+        const aP = areaPoligono(principale0.impronta), dentro = (x: number, y: number, p: [number, number][]) => { let d = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) { const [xi, yi] = p[i]!, [xj, yj] = p[j]!; if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) d = !d; } return d; };
+        const centro = (p: [number, number][]) => [p.reduce((t, q) => t + q[0], 0) / p.length, p.reduce((t, q) => t + q[1], 0) / p.length] as const;
+        const qSup = coperturaSez.superiori[0];
+        if (qSup !== undefined) {
+          const muri = [...dxf.tratti, ...dxf.poligoni].filter((p) => /wall|mur[oi]|paret/i.test(p.layer) && !/curtain/i.test(p.layer));
+          const zone = muri.length ? contornoEsterno(muri, { regioni: true, areaMinima: 0.02 }).map((z) => z.map((q) => [q[0] * fattore, q[1] * fattore] as [number, number])) : [];
+          const alta = zone.find((z) => { const a = areaPoligono(z), c = centro(z); return a > aP * 0.05 && a < aP * 0.85 && dentro(c[0], c[1], principale0.impronta); });
+          if (alta) {
+            extra.push({ nome: "Volume alto (dalle sezioni)", impronta: alta, quotaBase: 0, altezzaGronda: qSup, tipoTetto: "piano" as const, altezzaColmo: qSup, ruolo: "edificio" as const });
+            for (const c of daPianta) if (c.ruolo !== "edificio") { const k = centro(c.impronta); if (dentro(k[0], k[1], alta)) c.quotaBase = qSup; }
+            notaSez += ` Volume più alto a ${fmt(qSup, 1)} m (${fmt(areaPoligono(alta), 0)} m², dalla zona chiusa dai muri nella pianta): gli impianti che ci stanno sopra appoggiano lì.`;
+          } else notaSez += ` Nelle sezioni c'è un volume più alto a ${fmt(qSup, 1)} m, ma nella pianta non ho trovato la sua zona chiusa dai muri: aggiungilo in Edificio 3D.`;
+        }
+        if (coperturaSez.bordo !== null && conParapetto) {
+          const tuttiM = [...dxf.tratti, ...dxf.poligoni].map((e) => ({ ...e, punti: e.punti.map((q) => [q[0] * fattore, q[1] * fattore] as [number, number]) }));
+          const par = parapettoDaPianta(principale0.impronta, tuttiM, coperturaSez.tetto, coperturaSez.bordo - coperturaSez.tetto);
+          if (par.tratti.length && daPianta.length + extra.length + par.tratti.length <= 190) {
+            extra.push(...par.tratti);
+            notaSez += ` Parapetto / pannelli sul bordo: ${fmt(coperturaSez.bordo - coperturaSez.tetto, 2)} m sopra la copertura (dalle sezioni), spessore ${fmt(par.spessore, 2)} m, ${par.tuttoIlBordo ? "su tutto il perimetro (nella pianta non ho trovato muri o pannelli lungo il bordo: controlla)" : `su ${fmt(par.lunghezza, 0)} m dei ${fmt(par.perimetro, 0)} m di bordo, dove la pianta ha muri o pannelli`}.`;
+          }
+        }
+        if (coperturaSez.cima > coperturaSez.tetto + 2) notaSez += ` Il punto più alto delle sezioni è a ${fmt(coperturaSez.cima, 1)} m (camini, impianti): se servono aggiungili con «Elemento sul tetto».`;
+      }
+      const corpi = [...daPianta, ...alti, ...extra].map((c) => corpoSchema.parse({ id: crypto.randomUUID(), ...c }));
       if (!corpi.length) { setErrore(elementi.length ? "Niente da importare: tutti i contorni sono su «Non importare». Sono troppo piccoli per essere edifici (probabile prospetto o sezione). Se uno è davvero un corpo, sceglilo nella tabella." : "Nei layer scelti non ci sono polilinee chiuse da importare: scegli i layer con il contorno delle coperture."); return; }
       const parti = ([["corpo", "corpo", "corpi"], ["impianto", "impianto sul tetto", "impianti sul tetto"], ["lucernario", "lucernario", "lucernari"]] as const).map(([r, uno, piu]) => [contaRuolo(r), uno, piu] as const).filter(([n]) => n > 0).map(([n, uno, piu]) => `${n} ${n === 1 ? uno : piu}`);
       const dettagli = elementi.filter((e) => e.motivo === "dettagli").length, troppi = elementi.filter((e) => e.motivo === "troppi").length;
       const scarti = dettagli || troppi ? ` Non importati ${[dettagli ? `${dettagli} contorni piccoli dei layer di dettaglio (${[...new Set(elementi.filter((e) => e.motivo === "dettagli").map((e) => e.layer))].join(", ")})` : "", troppi ? `${troppi} impianti più piccoli oltre i ${MAX_IMPIANTI} più grandi` : ""].filter(Boolean).join(" e ")}: se servono, sceglili a mano nella tabella.` : "";
-      onImporta({ corpi }); setFatto(`Importati ${parti.join(", ")} dai layer ${layersSel.join(", ")}${senzaAltezza && !(h > 0) ? `: l'altezza di ${senzaAltezza === 1 ? "un corpo" : `${senzaAltezza} corpi`} si imposta in Edificio 3D` : ". Le altezze si possono correggere in Edificio 3D"}.${scarti}`); setAltezzaDxf(""); azzera();
+      onImporta({ corpi }); setFatto(`Importati ${parti.join(", ")} dai layer ${layersSel.join(", ")}${senzaAltezza && !(h > 0) ? `: l'altezza di ${senzaAltezza === 1 ? "un corpo" : `${senzaAltezza} corpi`} si imposta in Edificio 3D` : ". Le altezze si possono correggere in Edificio 3D"}.${notaSez}${scarti}`); setAltezzaDxf(""); azzera();
     } else if (tipo === "3d" && corpoQ) {
       onImporta({ corpi: [scalaCorpo(corpoQ, fattore)] }); setFatto(`Modello importato: ${descriviDimensioni(dimFinali)}.`); azzera();
     }
@@ -313,7 +348,9 @@ export function ImportaFile({ onImporta, paginaIntera = false, daAprire, senzaZo
         <p className="font-semibold">Che cosa sto usando ({ruoli.length} disegni insieme)</p>
         <p className="mt-1"><b>Pianta delle coperture:</b> {ruoli.filter((x) => x.pianta).map((x) => x.nome).join(", ")} – da qui prendo i contorni dei corpi (l'ho scelta da sola: se non è quella giusta toccane un'altra nell'anteprima).</p>
         <p className="mt-1"><b>Prospetti e sezioni:</b> {ruoli.filter((x) => !x.pianta).map((x) => x.nome).join(", ")} – da qui prendo le altezze.</p>
-        {altezzeSezioni.length > 0 && <p className="mt-1"><b>Altezze trovate nelle sezioni:</b> {altezzeSezioni.map((h) => `${h.toFixed(1).replace(".", ",")} m`).join(", ")}. Ho messo la più alta, {altezzaDxf || "—"} m, come altezza di gronda predefinita: cambiala qui sotto se serve; le parti più basse si correggono poi in Edificio 3D.</p>}
+        {altezzeSezioni.length > 0 && !coperturaSez && <p className="mt-1"><b>Altezze trovate nelle sezioni:</b> {altezzeSezioni.map((h) => `${h.toFixed(1).replace(".", ",")} m`).join(", ")}. Ho messo la più alta, {altezzaDxf || "—"} m, come altezza di gronda predefinita: cambiala qui sotto se serve; le parti più basse si correggono poi in Edificio 3D.</p>}
+        {coperturaSez && <div className="mt-1"><p><b>Dalle sezioni:</b> copertura a {fmt(coperturaSez.tetto, 1)} m{coperturaSez.bordo !== null ? `, parapetto o pannelli sul bordo fino a ${fmt(coperturaSez.bordo, 1)} m (${fmt(coperturaSez.bordo - coperturaSez.tetto, 2)} m sopra la copertura)` : ""}{coperturaSez.superiori.length ? `, volume più alto a ${coperturaSez.superiori.map((q) => fmt(q, 1)).join(" / ")} m` : ""}; punto più alto {fmt(coperturaSez.cima, 1)} m (camini e impianti, non la copertura). Ho messo la copertura, {altezzaDxf || "—"} m, come altezza predefinita: dove stanno parapetto e volume alto lo verifico sulla pianta quando importi.</p>
+          {coperturaSez.bordo !== null && <label className="mt-1 flex items-center gap-2"><input type="checkbox" checked={conParapetto} onChange={(e) => setConParapetto(e.target.checked)} />Aggiungi il parapetto / i pannelli sul bordo dove la pianta ha muri o pannelli</label>}</div>}
         <p className="mt-1 text-muted-foreground">Controlla scala e layer qui sotto e premi «Importa con questa scala»: l'edificio completo si apre in Edificio 3D.</p>
       </div>}
       {tipo === "dxf" && intero && <ScegliVista lettura={intero} scelta={vistaScelta} conScelta={!!dxf} occupato={busy} onScegli={scegliVista} />}
