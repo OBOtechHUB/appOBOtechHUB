@@ -357,6 +357,14 @@ export function rettangoloAttorno(c: Corpo, margine: number): Punto2[] {
  * (vengono interrotti) e attorno a ogni impianto si aggiunge un anello sul tetto che richiude le maglie.
  * Gli impianti restano nella verifica con la sfera: se sporgono, la proposta aggiunge le aste.
  */
+/** Conduttore sopra un parapetto (corpo sottile): la linea di mezzo del lato lungo, alla sua sommità. */
+export function sommitaParapetto(c: Corpo, dz: number): Punto3[] {
+  const r = rettangoloMinimo(c.impronta), th = (r.angolo * Math.PI) / 180, co = Math.cos(th), si = Math.sin(th);
+  const lungo = r.a >= r.b, h = (lungo ? r.a : r.b) / 2, z = (c.quotaBase ?? 0) + c.altezzaGronda + dz;
+  const ux = lungo ? co : -si, uy = lungo ? si : co;
+  return [[r.centro[0] - ux * h, r.centro[1] - uy * h, z], [r.centro[0] + ux * h, r.centro[1] + uy * h, z]];
+}
+
 /**
  * La maglia di una copertura non passa dentro un corpo più alto che ci sta sopra (es. il volume alto trovato dalle sezioni,
  * Marco 05/12/2026): i tratti dentro la sua impronta si tolgono, quelli fuori restano e si chiudono sul suo bordo.
@@ -366,7 +374,7 @@ export function togliDentroCorpiAlti(linee: Linea[], edifici: Corpo[]): Linea[] 
   for (const l of linee) {
     if (l.ruolo !== "piano") { out.push(l); continue; }
     const z = l.punti[0]![2];
-    const alti = edifici.filter((e) => !e.mesh && (e.quotaBase ?? 0) + e.altezzaGronda > z + 0.5 && (e.quotaBase ?? 0) < z).map((e) => e.impronta);
+    const alti = edifici.filter((e) => (e.quotaBase ?? 0) + e.altezzaGronda > z + 0.5 && (e.quotaBase ?? 0) < z).map((e) => e.impronta);
     if (!alti.length) { out.push(l); continue; }
     tagliaLinee([l.punti], alti, false).forEach((punti) => out.push({ punti, ruolo: l.ruolo }));
   }
@@ -414,9 +422,13 @@ export function proponiCaptazione(corpi: Corpo[], par: ParametriProposta): Propo
   // i corpi «esclusi dalla proposta» non entrano; impianti e lucernari non hanno maglia propria
   const tutti = corpi;
   corpi = tutti.filter((c) => !c.escluso);
+  // parapetti e pannelli sul bordo: il conduttore corre sopra di loro (fanno parte della maglia), non sono ostacoli per la sfera
+  const parapetti = corpi.filter((c) => ruoloCorpo(c) === "parapetto");
+  corpi = corpi.filter((c) => ruoloCorpo(c) !== "parapetto");
   const edifici = corpi.filter((c) => ruoloCorpo(c) === "edificio");
   const impianti = corpi.filter((c) => ruoloCorpo(c) !== "edificio");
-  if (tutti.length > corpi.length) avvisi.push(`${tutti.length - corpi.length} ${tutti.length - corpi.length === 1 ? "parte esclusa" : "parti escluse"} dalla proposta (scelta in Edificio 3D)`);
+  const nEsclusi = tutti.filter((c) => c.escluso).length;
+  if (nEsclusi) avvisi.push(`${nEsclusi} ${nEsclusi === 1 ? "parte esclusa" : "parti escluse"} dalla proposta (scelta in Edificio 3D)`);
 
   // 1. captazione a maglia
   let linee: Linea[] = [];
@@ -431,6 +443,7 @@ export function proponiCaptazione(corpi: Corpo[], par: ParametriProposta): Propo
     }
     if (edifici.length > 1) linee = togliDentroCorpiAlti(linee, edifici);
     if (edifici.length) linee = aggiraImpianti(linee, edifici, impianti, dz);
+    for (const c of parapetti) linee.push({ punti: sommitaParapetto(c, dz), ruolo: "piano" });
   }
   const supFalda0 = SUPPORTI_FALDA[par.manto ?? "tegole"] ?? SUPPORTI_FALDA["tegole"]!;
   const supFalda = { falda: allineaSupporto(supFalda0.falda, par.particolari), colmo: allineaSupporto(supFalda0.colmo, par.particolari) };

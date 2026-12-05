@@ -35,7 +35,7 @@ describe("parapetto verificato sulla pianta", () => {
     expect(e.lunghezza).toBeGreaterThan(46);
     expect(e.lunghezza).toBeLessThan(50);
     expect(e.spessore).toBeCloseTo(0.05, 3);
-    expect(e.tratti.every((t) => t.quotaBase === 14.2 && t.altezzaGronda === 0.8 && t.ruolo === "impianto")).toBe(true);
+    expect(e.tratti.every((t) => t.quotaBase === 14.2 && t.altezzaGronda === 0.8 && t.ruolo === "parapetto")).toBe(true);
   });
   it("senza niente nella pianta: su tutto il perimetro, e lo dice", () => {
     const e = parapettoDaPianta(contorno, [], 14.2, 0.8);

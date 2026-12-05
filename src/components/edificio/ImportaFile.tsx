@@ -238,7 +238,7 @@ export function ImportaFile({ onImporta, paginaIntera = false, daAprire, senzaZo
       });
       const alti = A ? A.corpi.slice(1).map((c, i) => ({ nome: `Corpo alto ${i + 1} (dai prospetti)`, impronta: c.impronta.map((p) => [p[0] * fattore, p[1] * fattore] as [number, number]), quotaBase: 0, altezzaGronda: c.altezza, tipoTetto: "piano" as const, altezzaColmo: c.altezza, ruolo: "edificio" as const })) : [];
       // dalle sezioni: volume più alto (la zona chiusa dai muri nella pianta) e parapetto o pannelli sul bordo (verificati sulla pianta)
-      const extra: typeof alti = [];
+      const extra: { nome: string; impronta: [number, number][]; quotaBase: number; altezzaGronda: number; tipoTetto: "piano"; altezzaColmo: number; ruolo: "edificio" | "parapetto" }[] = [];
       let notaSez = "";
       const principale0 = daPianta.filter((c) => c.ruolo === "edificio").sort((a, b) => areaPoligono(b.impronta) - areaPoligono(a.impronta))[0];
       if (coperturaSez && principale0 && !A) {

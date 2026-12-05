@@ -15,12 +15,14 @@ export const NOMI_RUOLO: Record<RuoloCorpo, string> = {
   edificio: "Edificio / copertura",
   impianto: "Impianto sul tetto (UTA, macchine, apparecchiature)",
   lucernario: "Lucernario",
+  parapetto: "Parapetto / pannelli sul bordo",
 };
 
 const SPIEGA: Record<RuoloCorpo, string> = {
   edificio: "Riceve la maglia sul tetto e le calate sulle pareti.",
   impianto: "Niente maglia sopra: la maglia del tetto gli gira attorno a 0,5 m e, se sporge dalla sfera, la proposta mette le aste.",
   lucernario: "Niente maglia sopra: la maglia del tetto gli gira attorno a 0,5 m; se sporge, la proposta mette le aste.",
+  parapetto: "La proposta posa il conduttore sopra il parapetto (o i pannelli), lungo il bordo: fa parte della maglia.",
 };
 
 export function PannelloParte({ corpo, onModifica, onElimina, onChiudi }: { corpo: Corpo; onModifica: (p: Partial<Corpo>) => void; onElimina: () => void; onChiudi: () => void }) {

@@ -2,7 +2,7 @@
  * Parapetto o pannelli che sporgono sopra la copertura lungo il bordo (Marco 05/12/2026): l'altezza viene dalle sezioni
  * (bordo della facciata sopra la copertura), dove stanno e quanto sono spessi lo dice la pianta: si guarda lungo ogni lato
  * del contorno dove ci sono muri o pannelli disegnati vicino al bordo. Ogni tratto diventa una parte sottile appoggiata
- * sulla copertura (ruolo impianto: la maglia gli passa accanto e, se sporge, la proposta mette le aste).
+ * sulla copertura (ruolo parapetto: la proposta ci posa sopra il conduttore lungo il bordo).
  * Logica pura, in metri.
  */
 import type { P2, PoliCad } from "./analisiPianta";
@@ -11,7 +11,7 @@ import { rettangoloMinimo } from "../captazione/verificaMaglia";
 const DI_BORDO = /wall|mur[oi]|paret|curtain|panel|pannell|parapet|attic|facciat|cladd|rivest/i;
 const NON_BORDO = /electr|elettr|\beq\b|apparecch|equip|impiant|railing|ringhier|door|port[ae]\b|win(dow)?\b|finestr|stair|scal[ae]|furn|arred|anno|text|testo|dim|quot|grid/i;
 
-export interface TrattoParapetto { nome: string; impronta: P2[]; quotaBase: number; altezzaGronda: number; tipoTetto: "piano"; altezzaColmo: number; ruolo: "impianto" }
+export interface TrattoParapetto { nome: string; impronta: P2[]; quotaBase: number; altezzaGronda: number; tipoTetto: "piano"; altezzaColmo: number; ruolo: "parapetto" }
 export interface EsitoParapetto { tratti: TrattoParapetto[]; /** metri di bordo con il parapetto */ lunghezza: number; /** perimetro del contorno */ perimetro: number; spessore: number; /** true se nella pianta non c'era niente vicino al bordo e si è messo su tutto il perimetro */ tuttoIlBordo: boolean }
 
 const areaSegno = (p: P2[]) => p.reduce((s, a, i) => { const b = p[(i + 1) % p.length]!; return s + a[0] * b[1] - b[0] * a[1]; }, 0) / 2;
@@ -78,7 +78,7 @@ export function parapettoDaPianta(contorno: P2[], elementi: PoliCad[], quotaTett
     const p1: P2 = [A[0] + ux * l.da, A[1] + uy * l.da], p2: P2 = [A[0] + ux * l.a, A[1] + uy * l.a];
     const impronta: P2[] = [p1, p2, [p2[0] + nx * spessore, p2[1] + ny * spessore], [p1[0] + nx * spessore, p1[1] + ny * spessore]];
     lunghezza += l.a - l.da;
-    tratti.push({ nome: `Parapetto / pannelli sul bordo ${i + 1}`, impronta, quotaBase: quotaTetto, altezzaGronda: altezza, tipoTetto: "piano", altezzaColmo: altezza, ruolo: "impianto" });
+    tratti.push({ nome: `Parapetto / pannelli sul bordo ${i + 1}`, impronta, quotaBase: quotaTetto, altezzaGronda: altezza, tipoTetto: "piano", altezzaColmo: altezza, ruolo: "parapetto" });
   }
   return { tratti, lunghezza: Math.round(lunghezza * 10) / 10, perimetro: Math.round(perimetro * 10) / 10, spessore: Math.round(spessore * 1000) / 1000, tuttoIlBordo };
 }

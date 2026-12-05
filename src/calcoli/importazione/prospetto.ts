@@ -96,7 +96,7 @@ export function analizzaProspetto(tratti: PoliCad[], testi: TestoCad[], fattore:
     }
   }
   const colonne = [...su.keys()].sort((a, b) => a - b);
-  if (!colonne.length) return { livelli: [], profilo: [], linea: [], larghezza: 0, sommita: 0, fondo: 0, zero: "disegno", avvisi: ["Nel disegno non ci sono linee dell'edificio."], xSinistra: 0 };
+  if (!colonne.length) return { livelli: [], profilo: [], linea: [], larghezza: 0, sommita: 0, fondo: 0, zero: "disegno", avvisi: ["Nel disegno non ci sono linee dell'edificio."], xSinistra: 0, copertura: null };
   const xMin = colonne[0]! * passo, xMax = (colonne[colonne.length - 1]! + 1) * passo, largo = xMax - xMin;
 
   // ---- livelli: linee orizzontali lunghe ----
