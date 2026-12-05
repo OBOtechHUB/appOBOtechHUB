@@ -6,6 +6,8 @@
  */
 import type { P2, PoliCad } from "./analisiPianta";
 
+import { apertura } from "@/calcoli/geometria/poligoni";
+
 export type OpzioniContorno = { /** parti più sottili di 2 × questa frazione del lato si tolgono (0 = tutte restano) */ sottile?: number; /** lato massimo della griglia in celle */ griglia?: number; /** aperture chiuse: frazione del lato maggiore del disegno */ chiusura?: number; /** area minima di un contorno, frazione dell'ingombro */ areaMinima?: number };
 
 export function areaConSegno(p: P2[]): number { let a = 0; for (let i = 0; i < p.length; i++) { const q = p[(i + 1) % p.length]!; a += p[i]![0] * q[1] - q[0] * p[i]![1]; } return a / 2; }
@@ -126,16 +128,16 @@ export function contornoEsterno(poli: PoliCad[], opz: OpzioniContorno = {}): P2[
  * resta solo quello che è più largo di 2 × `spessore` m. Null se non cambia niente.
  */
 export function senzaSporgenze(impronta: P2[], spessore = 1): P2[] | null {
-  const xs = impronta.map((p) => p[0]), ys = impronta.map((p) => p[1]);
-  const lato = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys));
-  if (!(lato > 0) || impronta.length < 4) return null;
-  const griglia = Math.min(2000, Math.max(200, Math.ceil(lato / 0.1)));
-  const [nuova] = contornoEsterno([{ layer: "", punti: impronta, chiusa: true }], { griglia, chiusura: 0, sottile: spessore / lato, areaMinima: 0.001 });
+  if (impronta.length < 4) return null;
+  // restringe e riallarga di `spessore` m con Clipper2: resta la parte principale, con gli spigoli esatti
+  const parti = apertura(impronta, spessore).map((p) => ({ p, a: Math.abs(areaConSegno(p)) })).sort((x, y) => y.a - x.a);
+  const nuova = parti[0]?.p;
   if (!nuova || nuova.length < 3) return null;
-  const a0 = Math.abs(areaConSegno(impronta)), a1 = Math.abs(areaConSegno(nuova));
+  const xs = impronta.map((p) => p[0]), ys = impronta.map((p) => p[1]);
+  const a0 = Math.abs(areaConSegno(impronta)), a1 = parti[0]!.a;
   const dx = Math.max(...xs) - Math.min(...xs), dy = Math.max(...ys) - Math.min(...ys);
   const x1s = nuova.map((p) => p[0]), y1s = nuova.map((p) => p[1]);
   const dx1 = Math.max(...x1s) - Math.min(...x1s), dy1 = Math.max(...y1s) - Math.min(...y1s);
   // cambia qualcosa solo se si accorcia l'ingombro o l'area cala di più dello 0,5 %
-  return dx - dx1 > 0.3 || dy - dy1 > 0.3 || a0 - a1 > a0 * 0.005 ? nuova : null;
+  return dx - dx1 > 0.3 || dy - dy1 > 0.3 || a0 - a1 > a0 * 0.005 ? semplificaAnello(nuova, 0.01) : null;
 }

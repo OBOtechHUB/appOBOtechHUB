@@ -21,6 +21,7 @@ import {
 } from "./sferaRotolante";
 import { verificaMaglia, verificaCombinata, rettangoloMinimo, type RisultatoCombinato } from "./verificaMaglia";
 import { ruoloCorpo } from "../edificio/tipi";
+import { allarga, tagliaLinee, unisci } from "../geometria/poligoni";
 import type { ConduttoreCAD, ComponenteCAD, AstaCAD } from "../cad/esportaCAD";
 import { allinea, type ParticolareLib } from "../particolari/allinea";
 import dati from "@/dati/tabella/prodotti-lps.json"; // tabella condivisa «Progettazione LPS – Dati dei prodotti»
@@ -358,27 +359,29 @@ export function rettangoloAttorno(c: Corpo, margine: number): Punto2[] {
  */
 export function aggiraImpianti(linee: Linea[], edifici: Corpo[], impianti: Corpo[], dz: number): Linea[] {
   if (!impianti.length) return linee;
+  // fascia attorno all'impianto: la sua impronta vera allargata di DISTANZA_DA_IMPIANTI (Clipper2, spigoli vivi)
   const zone = impianti.map((c) => {
-    const rett = rettangoloAttorno(c, DISTANZA_DA_IMPIANTI - 0.01);
+    const fascia = unisci(allarga([c.impronta], DISTANZA_DA_IMPIANTI - 0.01));
     const cx = c.impronta.reduce((s, p) => s + p[0], 0) / c.impronta.length, cy = c.impronta.reduce((s, p) => s + p[1], 0) / c.impronta.length;
     const sotto = edifici.filter((e) => puntoInPoligono(cx, cy, e.impronta));
     const zTetto = (c.quotaBase ?? 0) > 0 ? c.quotaBase! : sotto.length ? Math.max(...sotto.map((e) => (e.quotaBase ?? 0) + e.altezzaGronda)) : 0;
-    return { c, rett, sotto, zTetto, zCima: (c.quotaBase ?? 0) + c.altezzaGronda };
+    return { c, fascia, sotto, zTetto, zCima: (c.quotaBase ?? 0) + c.altezzaGronda };
   });
   const out: Linea[] = [];
   for (const l of linee) {
     if (l.ruolo !== "piano") { out.push(l); continue; }
     const z = l.punti[0]![2];
-    const vicine = zone.filter((q) => z <= q.zCima + 0.05);
+    const vicine = zone.filter((q) => z <= q.zCima + 0.05).flatMap((q) => q.fascia);
     if (!vicine.length) { out.push(l); continue; }
-    spezzaPolilinea(l.punti, (x, y) => !vicine.some((q) => puntoInPoligono(x, y, q.rett))).forEach((punti) => out.push({ punti, ruolo: l.ruolo }));
+    tagliaLinee([l.punti], vicine, false).forEach((punti) => out.push({ punti, ruolo: l.ruolo }));
   }
   for (const q of zone) {
     const z = q.zTetto + dz;
-    const anello: Punto3[] = [...q.rett, q.rett[0]!].map(([x, y]) => [x, y, z] as Punto3);
-    // l'anello resta sul tetto: fuori dal bordo o dentro un altro impianto non si posa
-    const sulTetto = (x: number, y: number) => (!q.sotto.length || q.sotto.some((e) => puntoInPoligono(x, y, e.impronta))) && !zone.some((o) => o !== q && puntoInPoligono(x, y, o.rett));
-    spezzaPolilinea(anello, sulTetto).forEach((punti) => out.push({ punti, ruolo: "piano" }));
+    // l'anello resta sul tetto: fuori dal bordo o dentro la fascia di un altro impianto non si posa
+    const anelli = q.fascia.map((f) => [...f, f[0]!].map(([x, y]) => [x, y, z] as Punto3));
+    const sulTetto = q.sotto.length ? tagliaLinee(anelli, q.sotto.map((e) => e.impronta), true) : anelli;
+    const altre = zone.filter((o) => o !== q).flatMap((o) => o.fascia);
+    tagliaLinee(sulTetto, altre, false).forEach((punti) => out.push({ punti, ruolo: "piano" }));
   }
   return out;
 }
