@@ -43,7 +43,7 @@ export const APP_HUB_RISERVA: AppHub[] = appDaConfig([
   { id: "prodotti", nome: "Prodotti OBO", abilitataSe: (s: string[]) => s.includes("app_prodotti") },
   { id: "torrette", nome: "Configuratore torrette", abilitataSe: (s: string[]) => s.includes("app_torrette") },
   { id: "zavorra", nome: "Zavorra telai inverter WRR", abilitataSe: (s: string[]) => s.includes("app_zavorra") },
-  { id: "spd", nome: "Conversione SPD", abilitataSe: () => true },
+  { id: "spd", nome: "Conversione SPD", abilitataSe: (s: string[]) => s.includes("app_spd") },
   { id: "manutenzione", nome: "Manutenzione app", soloAdmin: true },
   { id: "admin", nome: "Amministrazione", soloAdmin: true },
 ]);

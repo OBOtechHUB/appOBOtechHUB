@@ -14,7 +14,7 @@ describe("app di OBO Hub per l'Amministrazione", () => {
     expect(perTutti(l).map((a) => a.id)).toEqual(["aperta"]);
   });
   it("l'elenco di riserva ha le app di oggi con le loro sezioni", () => {
-    expect(conSezione(APP_HUB_RISERVA).map((a) => a.sezione)).toEqual(["app_mappa", "app_prodotti", "app_torrette", "app_zavorra"]);
-    expect(perTutti(APP_HUB_RISERVA).map((a) => a.id)).toEqual(["progetti", "spd"]);
+    expect(conSezione(APP_HUB_RISERVA).map((a) => a.sezione)).toEqual(["app_mappa", "app_prodotti", "app_torrette", "app_zavorra", "app_spd"]);
+    expect(perTutti(APP_HUB_RISERVA).map((a) => a.id)).toEqual(["progetti"]);
   });
 });
