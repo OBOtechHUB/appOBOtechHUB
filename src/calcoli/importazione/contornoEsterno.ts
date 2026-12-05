@@ -6,7 +6,7 @@
  */
 import type { P2, PoliCad } from "./analisiPianta";
 
-export type OpzioniContorno = { /** lato massimo della griglia in celle */ griglia?: number; /** aperture chiuse: frazione del lato maggiore del disegno */ chiusura?: number; /** area minima di un contorno, frazione dell'ingombro */ areaMinima?: number };
+export type OpzioniContorno = { /** parti più sottili di 2 × questa frazione del lato si tolgono (0 = tutte restano) */ sottile?: number; /** lato massimo della griglia in celle */ griglia?: number; /** aperture chiuse: frazione del lato maggiore del disegno */ chiusura?: number; /** area minima di un contorno, frazione dell'ingombro */ areaMinima?: number };
 
 export function areaConSegno(p: P2[]): number { let a = 0; for (let i = 0; i < p.length; i++) { const q = p[(i + 1) % p.length]!; a += p[i]![0] * q[1] - q[0] * p[i]![1]; } return a / 2; }
 
@@ -75,6 +75,7 @@ export function contornoEsterno(poli: PoliCad[], opz: OpzioniContorno = {}): P2[
   const lato = Math.max(x1 - x0, y1 - y0);
   if (!Number.isFinite(lato) || !(lato > 0)) return [];
   const r = Math.max(2, Math.round((opz.chiusura ?? 0.012) * (opz.griglia ?? 1100)));
+  const rChiusura = r;
   const cella = lato / (opz.griglia ?? 1100), bordo = r + 2;
   const nx = Math.ceil((x1 - x0) / cella) + 2 * bordo + 1, ny = Math.ceil((y1 - y0) / cella) + 2 * bordo + 1;
   const ox = x0 - bordo * cella, oy = y0 - bordo * cella;
@@ -88,7 +89,7 @@ export function contornoEsterno(poli: PoliCad[], opz: OpzioniContorno = {}): P2[
     }
   }
   // allarga (o restringe) una maschera di r celle, a quadrato: due passate, righe e colonne
-  const allarga = (m: Uint8Array, valore: 0 | 1): Uint8Array => {
+  const allarga = (m: Uint8Array, valore: 0 | 1, r = rChiusura): Uint8Array => {
     const t = new Uint8Array(m.length), out = new Uint8Array(m.length);
     for (let j = 0; j < ny; j++) { let ultimo = -1e9; for (let i = 0; i < nx; i++) { if (m[j * nx + i] === valore) ultimo = i; t[j * nx + i] = i - ultimo <= r ? 1 : 0; } ultimo = 1e9; for (let i = nx - 1; i >= 0; i--) { if (m[j * nx + i] === valore) ultimo = i; if (ultimo - i <= r) t[j * nx + i] = 1; } }
     for (let i = 0; i < nx; i++) { let ultimo = -1e9; for (let j = 0; j < ny; j++) { if (t[j * nx + i]) ultimo = j; out[j * nx + i] = j - ultimo <= r ? 1 : 0; } ultimo = 1e9; for (let j = ny - 1; j >= 0; j--) { if (t[j * nx + i]) ultimo = j; if (ultimo - j <= r) out[j * nx + i] = 1; } }
@@ -105,7 +106,11 @@ export function contornoEsterno(poli: PoliCad[], opz: OpzioniContorno = {}): P2[
     if (j < ny - 1 && !grosse[c + nx] && !fuori[c + nx]) { fuori[c + nx] = 1; pila.push(c + nx); }
   }
   // l'impronta torna alla sua misura: si toglie l'allargamento (il fuori si allarga di r celle)
-  const dentro = allarga(fuori, 1).map((v) => (v ? 0 : 1)) as Uint8Array;
+  let dentro = allarga(fuori, 1).map((v) => (v ? 0 : 1)) as Uint8Array;
+  // via le parti sottili che sporgono (un muro o una linea che esce dall'edificio, Marco 05/12/2026): si restringe e si
+  // riallarga l'impronta, così resta solo quello che è più largo di 2 × rs celle (≈ 1/90 del lato del disegno)
+  const rs = Math.max(1, Math.round((opz.sottile ?? 0.0055) * (opz.griglia ?? 1100)));
+  if (rs > 0 && (opz.sottile ?? 0.0055) > 0) dentro = allarga(allarga(dentro, 0, rs), 1, rs);
   const anelli = anelliDaMaschera(dentro, nx, ny, ox, oy, cella);
   const ingombro = (x1 - x0) * (y1 - y0), minima = (opz.areaMinima ?? 0.01) * ingombro;
   return anelli
@@ -114,4 +119,23 @@ export function contornoEsterno(poli: PoliCad[], opz: OpzioniContorno = {}): P2[
     .sort((p, q) => q.area - p.area)
     .map((x) => semplificaAnello(x.a, cella * 1.6))
     .filter((a) => a.length >= 3);
+}
+
+/**
+ * Impronta di un corpo senza le parti sottili che sporgono (muri o linee usciti dal disegno), in metri:
+ * resta solo quello che è più largo di 2 × `spessore` m. Null se non cambia niente.
+ */
+export function senzaSporgenze(impronta: P2[], spessore = 1): P2[] | null {
+  const xs = impronta.map((p) => p[0]), ys = impronta.map((p) => p[1]);
+  const lato = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys));
+  if (!(lato > 0) || impronta.length < 4) return null;
+  const griglia = Math.min(2000, Math.max(200, Math.ceil(lato / 0.1)));
+  const [nuova] = contornoEsterno([{ layer: "", punti: impronta, chiusa: true }], { griglia, chiusura: 0, sottile: spessore / lato, areaMinima: 0.001 });
+  if (!nuova || nuova.length < 3) return null;
+  const a0 = Math.abs(areaConSegno(impronta)), a1 = Math.abs(areaConSegno(nuova));
+  const dx = Math.max(...xs) - Math.min(...xs), dy = Math.max(...ys) - Math.min(...ys);
+  const x1s = nuova.map((p) => p[0]), y1s = nuova.map((p) => p[1]);
+  const dx1 = Math.max(...x1s) - Math.min(...x1s), dy1 = Math.max(...y1s) - Math.min(...y1s);
+  // cambia qualcosa solo se si accorcia l'ingombro o l'area cala di più dello 0,5 %
+  return dx - dx1 > 0.3 || dy - dy1 > 0.3 || a0 - a1 > a0 * 0.005 ? nuova : null;
 }

@@ -28,3 +28,18 @@ describe("contorni da disegni senza polilinee chiuse", () => {
     expect(chiusi).toHaveLength(0); expect(approssimati[0]!.punti).toHaveLength(4);
   });
 });
+
+import { senzaSporgenze } from "./contornoEsterno";
+describe("parti sottili che sporgono dal corpo (Marco 05/12/2026: muro che esce in basso a destra)", () => {
+  it("toglie il muro sottile e lascia il rettangolo", () => {
+    // rettangolo 100 × 50 con un muro spesso 0,3 m che scende di 16 m
+    const imp: [number, number][] = [[0, 0], [70, 0], [70, -16], [70.3, -16], [70.3, 0], [100, 0], [100, 50], [0, 50]];
+    const n = senzaSporgenze(imp)!;
+    expect(n).not.toBeNull();
+    expect(Math.min(...n.map((p) => p[1]))).toBeGreaterThan(-0.5);
+    expect(Math.max(...n.map((p) => p[0])) - Math.min(...n.map((p) => p[0]))).toBeGreaterThan(99);
+  });
+  it("un rettangolo pulito non cambia", () => {
+    expect(senzaSporgenze([[0, 0], [100, 0], [100, 50], [0, 50]])).toBeNull();
+  });
+});

@@ -2,6 +2,16 @@
   "nota": "Registro degli aggiornamenti di Progettazione LPS. Una voce per aggiornamento, la più recente per prima (app: lps). Viene mostrato nella barra \"Aggiorna app\", nel riquadro Novità e nella pagina Novità di OBO Hub. Le novità solo grafiche (animazioni, sigle, aspetto) non si mostrano: restano conservate in 'grafica_non_mostrata'.",
   "aggiornamenti": [
     {
+      "id": "2026-12-05-lps-2",
+      "data": "2026-12-05",
+      "app": "lps",
+      "titolo": "Muri che escono dall'edificio: via dal contorno",
+      "voci": [
+        "Importando una pianta, le parti sottili che escono dal contorno dell'edificio (un muro o una linea che scende fuori) non entrano più nell'impronta.",
+        "In Edificio 3D, nel riquadro «Parte selezionata», il pulsante «Togli le parti sottili che sporgono» le toglie da un corpo già importato (Ctrl+Z per tornare indietro)."
+      ]
+    },
+    {
       "id": "2026-12-05-lps-1",
       "data": "2026-12-05",
       "app": "lps",
