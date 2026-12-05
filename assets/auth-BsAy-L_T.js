@@ -1,0 +1,1 @@
+import{t as e}from"./AuthPage-D9NH1Qds.js";var t=e;export{t as component};

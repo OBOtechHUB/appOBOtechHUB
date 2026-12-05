@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <script>
+      // Pagina rimasta in memoria dopo una nuova pubblicazione: i suoi file non esistono più e resterebbe bianca.
+      // Se un file dell'app non si carica, ricarica una volta la pagina aggiornata dal server.
+      window.addEventListener("error", function (e) {
+        var t = e.target; if (!t || (t.tagName !== "SCRIPT" && t.tagName !== "LINK")) return;
+        if (String(t.src || t.href || "").indexOf("/assets/") < 0) return;
+        try { if (sessionStorage.getItem("lps-ricaricata")) return; sessionStorage.setItem("lps-ricaricata", "1"); } catch (x) { return; }
+        var q = location.search.replace(/([?&])v=\d+&?/, "$1").replace(/[?&]$/, "");
+        location.replace(location.pathname + q + (q ? "&" : "?") + "v=" + Date.now() + location.hash);
+      }, true);
+      window.addEventListener("load", function () { setTimeout(function () { try { sessionStorage.removeItem("lps-ricaricata"); } catch (x) {} }, 5000); });
+    </script>
+    <script>
+      // Indirizzo con maiuscole/minuscole diverse (es. /appobotechhub/admin): lo riporta a quello esatto dell'app.
+      (function () { var b = "/appOBOtechHUB/", l = location.pathname;
+        if (b.length > 1 && l.toLowerCase().indexOf(b.toLowerCase()) === 0 && l.indexOf(b) !== 0) history.replaceState(null, "", b + l.slice(b.length) + location.search + location.hash);
+        else if (b.length > 1 && (l + "/").toLowerCase() === b.toLowerCase() && l + "/" !== b) history.replaceState(null, "", b + location.search + location.hash); })();
+    </script>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+    <meta name="theme-color" content="#000000" />
+    <script>/* come il CRM: si parte con il tema chiaro (una volta sola; lo scuro si rimette da «Tema») */try{if(localStorage.getItem("obo-tema-crm")!=="1"){localStorage.setItem("obo-tema-crm","1");localStorage.setItem("obo-tema","light")}}catch(e){}</script>
+    <script>try{var t=localStorage.getItem("obo-tema");if(t==="dark"||(t!=="light"&&matchMedia("(prefers-color-scheme: dark)").matches))document.documentElement.classList.add("dark")}catch(e){}</script>
+    <meta name="application-name" content="Progettazione LPS" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="LPS" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <link rel="manifest" href="/appOBOtechHUB/manifest.webmanifest" />
+    <link rel="icon" type="image/svg+xml" href="/appOBOtechHUB/icona.svg" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/appOBOtechHUB/favicon-32.png" />
+    <link rel="apple-touch-icon" href="/appOBOtechHUB/apple-touch-icon.png" />
+    <title>Progettazione LPS</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600;700&display=swap" />
+    <script>
+      // animazione di apertura e sigla di 2-3 secondi comuni a tutte le app di OBO Hub (file pubblicati dal sito di OBO Hub, stesso indirizzo)
+      try { if (/github\.io$/.test(location.hostname)) { var b = document.createElement("script"); b.src = "/benvenuto.js"; b.dataset.app = "Progettazione LPS"; document.head.appendChild(b); var pn = document.createElement("script"); pn.src = "/pannelli-crm.js?v=" + Math.floor(Date.now() / 300000); document.head.appendChild(pn); var sg = document.createElement("script"); sg.src = "/splash.js"; sg.setAttribute("data-sigla", "lps"); document.head.appendChild(sg); } } catch (e) {}
+    </script>
+    <script>
+      // pagine ferme come un'app: niente ingrandimento con due dita (Safari su iPhone ignora «user-scalable=no»); il testo si cambia da «Testo −/+»
+      try {
+        var fermaZoom = function (e) { e.preventDefault(); };
+        ["gesturestart", "gesturechange", "gestureend"].forEach(function (n) { document.addEventListener(n, fermaZoom, { passive: false }); });
+        document.addEventListener("touchmove", function (e) { if (e.touches && e.touches.length > 1) e.preventDefault(); }, { passive: false });
+      } catch (e) {}
+    </script>
+    <script type="module" crossorigin src="/appOBOtechHUB/assets/index-CZ28k_NO.js"></script>
+    <link rel="modulepreload" crossorigin href="/appOBOtechHUB/assets/rolldown-runtime-C0FnF6B9.js">
+    <link rel="modulepreload" crossorigin href="/appOBOtechHUB/assets/react-C21x__mS.js">
+    <link rel="modulepreload" crossorigin href="/appOBOtechHUB/assets/react-dom-2o2phaJG.js">
+    <link rel="modulepreload" crossorigin href="/appOBOtechHUB/assets/utils-DCvbpOtd.js">
+    <link rel="modulepreload" crossorigin href="/appOBOtechHUB/assets/with-selector-Mn1ih429.js">
+    <link rel="modulepreload" crossorigin href="/appOBOtechHUB/assets/useSelector-DPIYZHI9.js">
+    <link rel="modulepreload" crossorigin href="/appOBOtechHUB/assets/matchContext-1z8IHyl6.js">
+    <link rel="modulepreload" crossorigin href="/appOBOtechHUB/assets/useMatch-C5wcb3Rf.js">
+    <link rel="modulepreload" crossorigin href="/appOBOtechHUB/assets/jsx-runtime-BdxMnOeJ.js">
+    <link rel="modulepreload" crossorigin href="/appOBOtechHUB/assets/ClientOnly-Deg6p5Yv.js">
+    <link rel="modulepreload" crossorigin href="/appOBOtechHUB/assets/link-CpZ_Wb4Q.js">
+    <link rel="modulepreload" crossorigin href="/appOBOtechHUB/assets/root-DLTE-HSj.js">
+    <link rel="modulepreload" crossorigin href="/appOBOtechHUB/assets/useSearch-CzCG4CmM.js">
+    <link rel="modulepreload" crossorigin href="/appOBOtechHUB/assets/useNavigate-iHYjz_Ys.js">
+    <link rel="modulepreload" crossorigin href="/appOBOtechHUB/assets/preload-helper-1BXtlfJ0.js">
+    <link rel="modulepreload" crossorigin href="/appOBOtechHUB/assets/createLucideIcon-CVi6igz2.js">
+    <link rel="modulepreload" crossorigin href="/appOBOtechHUB/assets/types-JusijTlt.js">
+    <link rel="modulepreload" crossorigin href="/appOBOtechHUB/assets/tipi-D7rqvxyW.js">
+    <link rel="modulepreload" crossorigin href="/appOBOtechHUB/assets/progettoStore-DMqmAyFj.js">
+    <link rel="modulepreload" crossorigin href="/appOBOtechHUB/assets/verifiche-B9CDqvEs.js">
+    <link rel="modulepreload" crossorigin href="/appOBOtechHUB/assets/tipi-X5Sho2qM.js">
+    <link rel="modulepreload" crossorigin href="/appOBOtechHUB/assets/allinea-jD5VAJJh.js">
+    <link rel="modulepreload" crossorigin href="/appOBOtechHUB/assets/statoProgetto-DiA_uKKM.js">
+    <link rel="modulepreload" crossorigin href="/appOBOtechHUB/assets/tslib.es6-Tae09705.js">
+    <link rel="modulepreload" crossorigin href="/appOBOtechHUB/assets/client-CpD4Gh4i.js">
+    <link rel="modulepreload" crossorigin href="/appOBOtechHUB/assets/auth-BQ_HmYFF.js">
+    <link rel="modulepreload" crossorigin href="/appOBOtechHUB/assets/revisioni-CB6qUor_.js">
+    <link rel="modulepreload" crossorigin href="/appOBOtechHUB/assets/ProjectSync-XYGsE-Mm.js">
+    <link rel="modulepreload" crossorigin href="/appOBOtechHUB/assets/progetti-DMxixjk0.js">
+    <link rel="modulepreload" crossorigin href="/appOBOtechHUB/assets/Match-DCMJkQRm.js">
+    <link rel="modulepreload" crossorigin href="/appOBOtechHUB/assets/base-BUsTymhB.js">
+    <link rel="modulepreload" crossorigin href="/appOBOtechHUB/assets/nomi-6qBAoqPs.js">
+    <link rel="modulepreload" crossorigin href="/appOBOtechHUB/assets/x-Co3ql2F6.js">
+    <link rel="modulepreload" crossorigin href="/appOBOtechHUB/assets/utils-PodsOtvH.js">
+    <link rel="modulepreload" crossorigin href="/appOBOtechHUB/assets/popover-kUSjDAXQ.js">
+    <link rel="modulepreload" crossorigin href="/appOBOtechHUB/assets/computo-C9oxU9su.js">
+    <link rel="modulepreload" crossorigin href="/appOBOtechHUB/assets/parametriLPL-Ce1rbgnV.js">
+    <link rel="stylesheet" crossorigin href="/appOBOtechHUB/assets/index-m0BywVMB.css">
+  </head>
+  <body>
+    <div id="root"></div>
+  </body>
+</html>
