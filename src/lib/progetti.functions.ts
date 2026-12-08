@@ -91,13 +91,13 @@ export async function salvaProgetto({ data }: { data: z.input<typeof payload> & 
 /** File del progetto negli archivi (documentazione e foto del sopralluogo, anche quelli dei colleghi): solo per chi l'ha creato (SQL 26). */
 export type FileProgetto = { bucket: string; nome: string; byte: number };
 type RpcLibero = { rpc: (f: string, a: { p: Record<string, unknown> }) => Promise<{ data: unknown; error: { message: string; code?: string } | null }> };
-const mancaSql = (e: { message: string; code?: string }) => e.code === "PGRST202" || /could not find|does not exist|schema cache/i.test(e.message);
+const manca26 = (e: { message: string; code?: string }) => e.code === "PGRST202" || /could not find|does not exist|schema cache/i.test(e.message);
 export const MANCA_SQL_26 = "Eliminazione con i file non ancora attiva: eseguire supabase/elimina-progetto.sql (SQL 26) in Supabase.";
 
 export async function fileDelProgetto(id: string): Promise<FileProgetto[]> {
   z.string().uuid().parse(id);
   const { data, error } = await (supabase as unknown as RpcLibero).rpc("file_del_progetto", { p: { progetto: id } });
-  if (error) throw new Error(mancaSql(error) ? MANCA_SQL_26 : error.message);
+  if (error) throw new Error(manca26(error) ? MANCA_SQL_26 : error.message);
   return ((data as FileProgetto[] | null) ?? []).map((f) => ({ bucket: f.bucket, nome: f.nome, byte: Number(f.byte) || 0 }));
 }
 
@@ -124,7 +124,7 @@ export async function eliminaProgetto({ data }: { data: { id: string; avanzament
   }
   const byte = file.reduce((s, f) => s + f.byte, 0);
   const reg = await (supabase as unknown as RpcLibero).rpc("registra_eliminazione_progetto", { p: { progetto: id, file: file.length, byte } });
-  if (reg.error && !mancaSql(reg.error)) throw new Error(reg.error.message);
+  if (reg.error && !manca26(reg.error)) throw new Error(reg.error.message);
   const { error } = await supabase.from("progetti").delete().eq("id", id).eq("utente", utente);
   if (error) throw new Error("Eliminazione non riuscita.");
   return { ok: true, file: file.length, byte };
