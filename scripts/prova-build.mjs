@@ -5,8 +5,8 @@
 // Uso: PW_DIR=<cartella con node_modules/playwright> VITE_BASE=/appOBOtechHUB/ node scripts/prova-build.mjs
 import { createRequire } from "node:module";
 import { createServer } from "node:http";
-import { appendFileSync, existsSync, readFileSync, statSync } from "node:fs";
-import { join, extname, resolve } from "node:path";
+import { appendFileSync, existsSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { join, extname, resolve, relative } from "node:path";
 
 const DIST = resolve("dist");
 const BASE = (process.env.VITE_BASE || "/").replace(/\/?$/, "/");
@@ -55,6 +55,26 @@ async function provaTelefono(b, origine, url, nome) {
 }
 const PAGINE = ["", "dati-edificio", "edificio-3d", "rischio", "calate", "computo-materiali", "antenne", "palo", "vento", "download-cad", "progetti"];
 const problemi = [];
+
+// Chiavi segrete (Marco 08/12/2026, sicurezza): l'app è pubblica, una chiave segreta finita nella build sarebbe leggibile
+// da chiunque. Se se ne trova una la pubblicazione si ferma (la chiave pubblica sb_publishable va bene). Uguale al controllo del repo hub.
+const SEGRETI = [
+  [/sb_secret_[A-Za-z0-9_-]{10,}/, "chiave segreta Supabase (sb_secret)"],
+  [/-----BEGIN (?:RSA |EC |DSA |OPENSSH |ENCRYPTED )?PRIVATE KEY-----/, "chiave privata"],
+  [/\b(?:gh[pousr]_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{40,})/, "token GitHub"],
+  [/\bAKIA[0-9A-Z]{16}\b/, "chiave AWS"],
+  [/\bsk_live_[A-Za-z0-9]{20,}/, "chiave Stripe"],
+];
+const TESTO = /\.(?:js|mjs|html|json|css|txt|md|map|webmanifest|svg|csv|xml|lsp)$/i;
+const tutti = (d) => readdirSync(d).flatMap((n) => { const p = join(d, n); return statSync(p).isDirectory() ? tutti(p) : [p]; });
+for (const f of tutti(DIST).filter((f) => TESTO.test(f))) {
+  const t = readFileSync(f, "latin1");
+  for (const [re, nome] of SEGRETI) if (re.test(t)) problemi.push(`Possibile ${nome} nel file pubblicato ${relative(DIST, f)}: toglierla e cambiarla subito`);
+  for (const m of t.matchAll(/eyJ[A-Za-z0-9_-]{10,}\.(eyJ[A-Za-z0-9_-]{10,})\.[A-Za-z0-9_-]{10,}/g)) {
+    try { if (JSON.parse(Buffer.from(m[1], "base64url").toString()).role === "service_role") problemi.push(`Chiave service_role Supabase nel file pubblicato ${relative(DIST, f)}: toglierla e cambiarla subito`); } catch { /* non è un JWT */ }
+  }
+}
+if (problemi.length) { console.error(`\nChiavi segrete nella build: la pubblicazione si ferma.\n- ` + problemi.join("\n- ")); process.exit(1); }
 const b = await chromium.launch();
 for (const pg of PAGINE) {
   const ctx = await b.newContext({ serviceWorkers: "block" });
