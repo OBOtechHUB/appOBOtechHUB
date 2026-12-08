@@ -88,12 +88,46 @@ export async function salvaProgetto({ data }: { data: z.input<typeof payload> & 
   return progetto;
 }
 
-export async function eliminaProgetto({ data }: { data: { id: string } }) {
-  const { id } = z.object({ id: z.string().uuid() }).parse(data);
+/** File del progetto negli archivi (documentazione e foto del sopralluogo, anche quelli dei colleghi): solo per chi l'ha creato (SQL 26). */
+export type FileProgetto = { bucket: string; nome: string; byte: number };
+type RpcLibero = { rpc: (f: string, a: { p: Record<string, unknown> }) => Promise<{ data: unknown; error: { message: string; code?: string } | null }> };
+const mancaSql = (e: { message: string; code?: string }) => e.code === "PGRST202" || /could not find|does not exist|schema cache/i.test(e.message);
+export const MANCA_SQL_26 = "Eliminazione con i file non ancora attiva: eseguire supabase/elimina-progetto.sql (SQL 26) in Supabase.";
+
+export async function fileDelProgetto(id: string): Promise<FileProgetto[]> {
+  z.string().uuid().parse(id);
+  const { data, error } = await (supabase as unknown as RpcLibero).rpc("file_del_progetto", { p: { progetto: id } });
+  if (error) throw new Error(mancaSql(error) ? MANCA_SQL_26 : error.message);
+  return ((data as FileProgetto[] | null) ?? []).map((f) => ({ bucket: f.bucket, nome: f.nome, byte: Number(f.byte) || 0 }));
+}
+
+/**
+ * Elimina il progetto (solo chi l'ha creato, Marco 08/12/2026): prima cancella DEFINITIVAMENTE dallo Storage
+ * tutti i suoi file, poi scrive il registro e infine toglie il progetto (che resta nell'archivio degli admin).
+ * Se un file non si cancella, il progetto non viene toccato.
+ */
+export async function eliminaProgetto({ data }: { data: { id: string; avanzamento?: (fatti: number, totale: number) => void } }) {
+  const { id } = z.object({ id: z.string().uuid() }).parse({ id: data.id });
   const utente = await utenteId();
+  const file = await fileDelProgetto(id);
+  const perArchivio = new Map<string, string[]>();
+  for (const f of file) perArchivio.set(f.bucket, [...(perArchivio.get(f.bucket) ?? []), f.nome]);
+  let fatti = 0;
+  for (const [bucket, nomi] of perArchivio) {
+    for (let i = 0; i < nomi.length; i += 100) {
+      const blocco = nomi.slice(i, i + 100);
+      const { data: tolti, error } = await supabase.storage.from(bucket).remove(blocco);
+      if (error) throw new Error(`File non cancellati (${error.message}): il progetto non è stato eliminato.`);
+      if ((tolti?.length ?? 0) < blocco.length) throw new Error(`Solo ${fatti + (tolti?.length ?? 0)} file su ${file.length} cancellati: il progetto non è stato eliminato. Riprova.`);
+      fatti += blocco.length; data.avanzamento?.(fatti, file.length);
+    }
+  }
+  const byte = file.reduce((s, f) => s + f.byte, 0);
+  const reg = await (supabase as unknown as RpcLibero).rpc("registra_eliminazione_progetto", { p: { progetto: id, file: file.length, byte } });
+  if (reg.error && !mancaSql(reg.error)) throw new Error(reg.error.message);
   const { error } = await supabase.from("progetti").delete().eq("id", id).eq("utente", utente);
   if (error) throw new Error("Eliminazione non riuscita.");
-  return { ok: true };
+  return { ok: true, file: file.length, byte };
 }
 
 // ---------- archivio delle revisioni emesse (supabase/revisioni.sql) ----------
