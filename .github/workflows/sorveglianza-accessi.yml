@@ -1,0 +1,51 @@
+# Sorveglianza degli accessi (Marco 08/12/2026, SQL 27): ogni mattina legge dal database SOLO i numeri delle ultime
+# 24 ore (accessi non riusciti, email con 5 o più tentativi falliti) e, se sono troppi, apre una segnalazione
+# «Sorveglianza accessi». Nel registro e nella segnalazione non compaiono mai email o nomi: i dettagli li vede
+# l'admin in Supabase (tabella tentativi_accesso). Serve il segreto SUPABASE_SERVICE_KEY.
+name: Sorveglianza accessi
+
+on:
+  schedule:
+    - cron: "17 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  controlla:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+      SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+      GH_TOKEN: ${{ github.token }}
+      SOGLIA_TENTATIVI: "20"
+    steps:
+      - name: Leggi i numeri delle ultime 24 ore
+        id: numeri
+        run: |
+          if [ -z "$SUPABASE_SERVICE_KEY" ] || [ -z "$SUPABASE_URL" ]; then echo "Segreto o indirizzo di Supabase mancante"; exit 1; fi
+          r=$(curl -sS -X POST "$SUPABASE_URL/rest/v1/rpc/riepilogo_sicurezza" \
+            -H "apikey: $SUPABASE_SERVICE_KEY" -H "Authorization: Bearer $SUPABASE_SERVICE_KEY" \
+            -H "Content-Type: application/json" -d '{}')
+          if ! echo "$r" | jq -e '.tentativi_falliti_24h' >/dev/null 2>&1; then
+            echo "Riepilogo non disponibile (SQL 27 non ancora eseguito?)"; exit 0
+          fi
+          t=$(echo "$r" | jq '.tentativi_falliti_24h'); e=$(echo "$r" | jq '.email_con_5_falliti')
+          d=$(echo "$r" | jq '.email_diverse_fallite'); a=$(echo "$r" | jq '.accessi_riusciti_24h')
+          echo "Accessi riusciti: $a – non riusciti: $t (email diverse: $d, email con 5 o più: $e)"
+          { echo "t=$t"; echo "e=$e"; echo "d=$d"; echo "a=$a"; } >> "$GITHUB_OUTPUT"
+
+      - name: Segnala se i tentativi falliti sono troppi
+        if: steps.numeri.outputs.t != ''
+        run: |
+          t=${{ steps.numeri.outputs.t }}; e=${{ steps.numeri.outputs.e }}; d=${{ steps.numeri.outputs.d }}; a=${{ steps.numeri.outputs.a }}
+          if [ "$t" -lt "$SOGLIA_TENTATIVI" ] && [ "$e" -eq 0 ]; then echo "Tutto nella norma"; exit 0; fi
+          titolo="Sorveglianza accessi: tentativi non riusciti oltre la soglia"
+          testo="Nelle ultime 24 ore: **$t accessi non riusciti** su $d email diverse; **$e email** con 5 o più tentativi falliti; $a accessi riusciti.
+
+          Cosa fare: in Supabase guardare la tabella \`tentativi_accesso\` (solo admin). Se una email è sotto attacco, sospendere l'utente da Amministrazione e fargli cambiare password; se i tentativi arrivano da molte email diverse, valutare il CAPTCHA sulla pagina di accesso."
+          n=$(gh issue list -R "$GITHUB_REPOSITORY" --state open --search "$titolo in:title" --json number -q '.[0].number')
+          if [ -n "$n" ]; then gh issue comment "$n" -R "$GITHUB_REPOSITORY" --body "$testo"; else gh issue create -R "$GITHUB_REPOSITORY" --title "$titolo" --body "$testo"; fi
