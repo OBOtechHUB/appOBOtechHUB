@@ -2,6 +2,16 @@
   "nota": "Registro degli aggiornamenti di Progettazione LPS. Una voce per aggiornamento, la più recente per prima (app: lps). Viene mostrato nella barra \"Aggiorna app\", nel riquadro Novità e nella pagina Novità di OBO Hub. Le novità solo grafiche (animazioni, sigle, aspetto) non si mostrano: restano conservate in 'grafica_non_mostrata'.",
   "aggiornamenti": [
     {
+      "id": "2026-12-08-lps-2",
+      "data": "2026-12-08",
+      "app": "lps",
+      "titolo": "Progetti: eliminare un progetto con i suoi file",
+      "voci": [
+        "Chi ha creato un progetto può eliminarlo dalla pagina Progetti (riquadro «Elimina progetto») e da Progettazione LPS → Progetti.",
+        "Insieme al progetto vengono cancellati per sempre anche i suoi file (documentazione e foto del sopralluogo, compresi quelli caricati dai colleghi): l'app mostra quanti sono e quanto pesano e chiede di confermare, perché non si possono recuperare."
+      ]
+    },
+    {
       "id": "2026-12-08-lps-1",
       "data": "2026-12-08",
       "app": "lps",
