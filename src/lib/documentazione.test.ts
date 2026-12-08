@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, test } from "vitest";
 import { COMPRIMIBILE, comprimi, decomprimi } from "./documentazione";
 
 describe("compressione dei documenti (senza perdita)", () => {
