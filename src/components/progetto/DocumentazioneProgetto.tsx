@@ -43,7 +43,7 @@ export function DocumentazioneProgetto({ onImportaModello }: { /** file da cui r
     setMsg(`«${d.nome}» eliminato dal progetto.`);
   }
   async function apri(d: DocumentoProgetto) {
-    if (d.parti) { // file grande caricato a pezzi: si ricompone e si scarica
+    if (d.parti || d.compresso) { // file grande caricato a pezzi o salvato compresso: si ricompone e si scarica
       setBusy(`Scarico ${d.nome}…`);
       try { const f = await fileDocumento(d); if (!f) { setMsg("Documento non disponibile."); return; } const u = URL.createObjectURL(f), a = document.createElement("a"); a.href = u; a.download = d.nome; document.body.appendChild(a); a.click(); a.remove(); window.setTimeout(() => URL.revokeObjectURL(u), 60000); }
       finally { setBusy(""); }

@@ -8,10 +8,10 @@
  * Servono SUPABASE_URL e SUPABASE_SERVICE_KEY (segreto di GitHub, mai nel repository). Nel registro della run
  * non si scrivono mai nomi di file o percorsi: solo l'identificativo della richiesta e i numeri.
  */
-import { createReadStream, createWriteStream, existsSync, mkdirSync, rmSync, statSync, appendFileSync, readFileSync } from "node:fs";
+import { createReadStream, createWriteStream, existsSync, mkdirSync, rmSync, statSync, appendFileSync, readFileSync, openSync, readSync, closeSync, renameSync } from "node:fs";
 import { createInterface } from "node:readline";
 import { spawnSync } from "node:child_process";
-import { createGzip } from "node:zlib";
+import { createGunzip, createGzip } from "node:zlib";
 import { pipeline } from "node:stream/promises";
 import { alleggerisci, blocchiUsati, coppieDaRighe, type StatisticheDxf } from "../src/calcoli/importazione/dxfLeggero";
 
@@ -93,6 +93,9 @@ async function coda(): Promise<void> {
       if (!/^[0-9a-f-]{36}\/[0-9a-f-]{36}\/[^/]+\.dwg$/i.test(rich.percorso)) throw new Error("percorso del documento non valido");
       if (rich.parti) for (let i = 0; i < rich.parti; i++) await scarica(`${rich.percorso}.parte-${String(i + 1).padStart(3, "0")}`, dwg);
       else await scarica(rich.percorso, dwg);
+      // DWG salvato compresso dall'app (gzip, Marco 08/12/2026): un DWG vero inizia con «AC10», un gzip con 1f 8b
+      const testa = Buffer.alloc(2), fd = openSync(dwg, "r"); readSync(fd, testa, 0, 2, 0); closeSync(fd);
+      if (testa[0] === 0x1f && testa[1] === 0x8b) { await pipeline(createReadStream(dwg), createGunzip(), createWriteStream(`${dwg}.tmp`)); renameSync(`${dwg}.tmp`, dwg); }
       const dimDwg = statSync(dwg).size;
       console.log(`Richiesta ${rich.id}: DWG di ${MB(dimDwg)}`);
       const { st, dxf, fuori } = await converti(dwg, leggero);

@@ -71,6 +71,7 @@ export const ventoSchema = z.object({
 export type DatiVento = z.infer<typeof ventoSchema>;
 /** Documentazione del progetto (primo passo): file nello storage "documentazione-progetti"; si nasconde, non si cancella. */
 export const documentoProgettoSchema = z.object({ id: z.string().max(60), nome: z.string().max(260), percorso: z.string().max(400), categoria: z.enum(["planimetria", "prospetti", "relazione", "atex", "foto", "altro"]).default("altro"), dimensione: z.number().nonnegative().default(0), data: z.string().max(40).default(""), autore: z.string().max(200).default(""), nota: z.string().max(500).default(""), nascosto: z.boolean().default(false), parti: z.number().int().min(1).max(200).optional(),
+  /** salvato compresso (gzip, senza perdita di dati: Marco 08/12/2026) e quanto occupa nell'archivio; all'apertura si decomprime */ compresso: z.literal("gzip").optional(), salvato: z.number().nonnegative().optional(),
   /** tolto dal progetto con «Elimina» (Marco 04/12/2026): non compare più da nessuna parte, ma il file resta nell'archivio e la voce resta nei dati (chi, quando) */
   eliminato: z.object({ il: z.string().max(40), da: z.string().max(200) }).optional() });
 export type DocumentoProgetto = z.infer<typeof documentoProgettoSchema>;

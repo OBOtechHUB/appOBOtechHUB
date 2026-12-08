@@ -2,6 +2,16 @@
   "nota": "Registro degli aggiornamenti di Progettazione LPS. Una voce per aggiornamento, la più recente per prima (app: lps). Viene mostrato nella barra \"Aggiorna app\", nel riquadro Novità e nella pagina Novità di OBO Hub. Le novità solo grafiche (animazioni, sigle, aspetto) non si mostrano: restano conservate in 'grafica_non_mostrata'.",
   "aggiornamenti": [
     {
+      "id": "2026-12-08-lps-1",
+      "data": "2026-12-08",
+      "app": "lps",
+      "titolo": "Documentazione: i file grandi occupano meno spazio",
+      "voci": [
+        "I modelli IFC, i DWG, i DXF e gli altri file che si comprimono bene si salvano compressi, senza perdere nessun dato: un IFC di 45 MB occupa circa 10 MB.",
+        "All'apertura il file torna identico all'originale; i caricamenti e le aperture sono più rapidi. I documenti già caricati restano come sono."
+      ]
+    },
+    {
       "id": "2026-12-06-lps-1",
       "data": "2026-12-06",
       "app": "lps",
