@@ -485,6 +485,11 @@ body:has(.ns-piede) .torna-su { bottom: calc(5.25rem + env(safe-area-inset-botto
     .crm-campo > .crm-valore { overflow: hidden; }
   }
   .crm-campo::after { content: ""; display: block; clear: both; }
+  /* campo dentro una riga flex (barre degli strumenti, «Elemento sul tetto», «Manuale»): la larghezza la dà il contenuto,
+     quindi niente contenimento (darebbe larghezza zero e le etichette si sovrapporrebbero) ed etichetta sempre sopra */
+  :where(.flex, .inline-flex) > .crm-campo { container-type: normal; }
+  :where(.flex, .inline-flex) > .crm-campo > .crm-etichetta { float: none; width: auto; max-width: none; margin: 0 0 4px; padding: 0; white-space: nowrap; }
+  :where(.flex, .inline-flex) > .crm-campo > .crm-valore { overflow: visible; }
   .crm-input { min-height: 32px; }
   select.crm-input { padding-right: 28px; }
 
