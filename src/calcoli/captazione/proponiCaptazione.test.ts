@@ -205,6 +205,22 @@ describe("proposta automatica della captazione", () => {
     expect(p.aste.every((a) => /^\d{7}$/.test(a.codiceOBO ?? "")), info).toBe(true);
     expect(p.combinata.esito, info).toBe("adeguata");
   });
+  it("aste a catalogo solo dove serve: niente aste sui tetti già protetti dalla maglia, poche aste, esito adeguato", () => {
+    const cat = asteAmmesse(4);
+    // capannone con la sola maglia: nessuna asta anche se la sfera «tocca» il tetto tra un conduttore e l'altro
+    const piano = proponiCaptazione([rett("C", 0, 0, 60, 40, 8)], { ...LPL_II, asteCatalogo: cat });
+    expect(piano.aste.length).toBe(0);
+    expect(piano.combinata.esito).toBe("adeguata");
+    // corpo alto + copertura bassa in gran parte riparata: maglia in alto, poche aste a catalogo in basso
+    const p = proponiCaptazione([rett("alto", 0, 0, 40, 30, 25), rett("basso", 40, 0, 22, 30, 20)], { ...LPL_II, asteCatalogo: cat });
+    const info = JSON.stringify({ aste: p.aste.map((a) => [a.x.toFixed(1), a.y.toFixed(1), a.altezza, a.codiceOBO]), esito: p.combinata.esito, esposta: p.combinata.areaEsposta, avvisi: p.avvisi });
+    expect(p.combinata.esito, info).toBe("adeguata");
+    expect(p.aste.length, info).toBeGreaterThan(0);
+    expect(p.aste.length, info).toBeLessThanOrEqual(8);
+    expect(p.aste.every((a) => cat.some((c) => c.altezza === a.altezza)), info).toBe(true);
+    // nessuna asta sul corpo alto, che ha la sua maglia
+    expect(p.aste.some((a) => a.x < 38), info).toBe(false);
+  });
   it("volume alto sopra la copertura: la maglia bassa non passa dentro il volume", () => {
     const p = proponiCaptazione([rett("C", 0, 0, 60, 40, 8), rett("V", 15, 10, 30, 20, 14)], LPL_II);
     const bassi = p.conduttori.filter((c) => c.tipo === "captazione" && c.punti.every((q) => q[2] < 9));

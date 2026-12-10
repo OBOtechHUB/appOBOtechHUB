@@ -125,9 +125,9 @@ export interface ParametriProposta {
    * è quello che si ritrova dopo averla accettata (Marco 10/12/2026: proposta «adeguata» ma tabella «Non adeguata»).
    */
   verificaSu?: { corpi: Corpo[]; superfici: Superficie[] } | undefined;
-  /** aste a catalogo ammesse (con verificaSu): le aste proposte hanno altezza e codice di un prodotto reale */
+  /** aste a catalogo ammesse: le aste proposte hanno altezza e codice di un prodotto reale e vanno solo dove né sfera né maglia proteggono */
   asteCatalogo?: { posa: string; altezza: number; diametro: number; codice: string; descrizione: string }[] | undefined;
-  /** con verificaSu: zone esposte più piccole di così (m²) e più basse della sommità non ricevono aste (cornicioni, piccole sporgenze) */
+  /** zone esposte più piccole di così (m²) e più basse della sommità non ricevono aste (cornicioni, piccole sporgenze) */
   areaMinimaZona?: number | undefined;
 }
 
@@ -557,18 +557,22 @@ export function proponiCaptazione(corpi: Corpo[], par: ParametriProposta): Propo
   let sfera = calcolaSferaRotolante(input);
   const parMaglia = { latoMaglia: par.latoMaglia, pendenzaMassima: par.pendenzaMassimaMaglia ?? null, sogliaGradino: 0.5 };
   let combinata = verificaCombinata(sfera, conduttori.length ? verificaMaglia(sfera, input.conduttori!, parMaglia) : null);
-  if (combinata.areaEsposta > 0 && vero && par.asteCatalogo?.length) {
-    // modello 3D vero: aste a catalogo dove la maglia non basta; le piccole sporgenze sotto soglia restano segnalate
-    const s = suggerisciAsteCatalogo(input, par.asteCatalogo, { areaMinimaZona: par.areaMinimaZona ?? 0 });
+  if (combinata.areaEsposta > 0 && par.asteCatalogo?.length) {
+    // aste a catalogo solo dove né la sfera né la maglia proteggono: le celle già protette dalla maglia non si inseguono
+    // (prima il suggeritore copriva di aste anche i tetti con la maglia: Marco 10/12/2026, 80 aste e ancora «Non adeguata»)
+    const giaMaglia = new Uint8Array(combinata.stato.length);
+    for (let k = 0; k < giaMaglia.length; k++) if (combinata.stato[k]! === 2) giaMaglia[k] = 1;
+    const s = suggerisciAsteCatalogo(input, par.asteCatalogo, { areaMinimaZona: par.areaMinimaZona ?? 0, ignora: giaMaglia });
     aste = s.asteAggiunte;
     if (aste.length) {
       sfera = calcolaSferaRotolante({ ...input, aste });
       combinata = verificaCombinata(sfera, conduttori.length ? verificaMaglia(sfera, input.conduttori!, parMaglia) : null);
     }
     if (combinata.areaEsposta > 0) {
+      const dove = vero ? " sul modello 3D vero" : "";
       avvisi.push(s.ignorate.zone > 0
-        ? `Restano ${combinata.areaEsposta.toFixed(1)} m² esposti sul modello 3D vero: ${s.ignorate.zone} piccole sporgenze più basse della sommità (cornicioni, balconi, in tutto ${s.ignorate.area.toFixed(1)} m², ognuna sotto ${(par.areaMinimaZona ?? 0).toFixed(0)} m²) non hanno ricevuto un'asta. Per coprirle scrivi 0 in «Niente aste per sporgenze esposte sotto» e chiedi di nuovo la proposta, oppure valuta se sono trascurabili`
-        : `Restano ${combinata.areaEsposta.toFixed(1)} m² esposti sul modello 3D vero: completare a mano`);
+        ? `Restano ${combinata.areaEsposta.toFixed(1)} m² esposti${dove}: ${s.ignorate.zone} piccole sporgenze più basse della sommità (cornicioni, balconi, in tutto ${s.ignorate.area.toFixed(1)} m², ognuna sotto ${(par.areaMinimaZona ?? 0).toFixed(0)} m²) non hanno ricevuto un'asta. Per coprirle scrivi 0 in «Niente aste per sporgenze esposte sotto» e chiedi di nuovo la proposta, oppure valuta se sono trascurabili`
+        : `Restano ${combinata.areaEsposta.toFixed(1)} m² esposti${dove}: le aste ammesse (fino a ${Math.max(...par.asteCatalogo.map((a) => a.altezza))} m) non bastano. Ammetti aste più alte in «Aste proposte: altezza massima a catalogo» oppure completa a mano le zone rosse`);
     }
   } else if (combinata.areaEsposta > 0) {
     // le aste servono solo dove la maglia non protegge: si passano al suggeritore solo quelle zone

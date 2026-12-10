@@ -912,7 +912,7 @@ export function zoneEsposteMinori(ris: RisultatoSfera, areaMin: number): { masch
 export function suggerisciAsteCatalogo(
   inp: InputSfera,
   catalogo: { posa: string; altezza: number; diametro: number; codice: string; descrizione: string }[],
-  opzioni: { iterazioniMax?: number | undefined; limiteSicurezza?: number | undefined; /** zone esposte più piccole di così (m²) e più basse della sommità non ricevono aste: cornicioni, balconi, piccole sporgenze */ areaMinimaZona?: number | undefined } = {},
+  opzioni: { iterazioniMax?: number | undefined; limiteSicurezza?: number | undefined; /** zone esposte più piccole di così (m²) e più basse della sommità non ricevono aste: cornicioni, balconi, piccole sporgenze */ areaMinimaZona?: number | undefined; /** celle (sulla griglia del calcolo) da non inseguire con le aste perché già protette in altro modo, per esempio dalla maglia: 1 = ignora */ ignora?: Uint8Array | undefined } = {},
 ): { asteAggiunte: Asta[]; risultato: RisultatoSfera; avvisi: string[]; ignorate: { zone: number; area: number } } {
   const r = inp.raggio, iterMax = opzioni.iterazioniMax ?? 12, LIM = opzioni.limiteSicurezza ?? 400;
   const avvisi: string[] = [];
@@ -930,8 +930,9 @@ export function suggerisciAsteCatalogo(
   // zone esposte minori (prima di mettere aste): non si inseguono con un'asta ciascuna, si segnalano
   const g0 = ris.griglia, minori = zoneEsposteMinori(ris, opzioni.areaMinimaZona ?? 0);
   const stessa = (q: RisultatoSfera) => q.griglia.nx === g0.nx && q.griglia.ny === g0.ny && q.griglia.x0 === g0.x0 && q.griglia.y0 === g0.y0;
-  const conta = (q: RisultatoSfera) => { if (!minori.zone || !stessa(q)) return q.areaCoperturaEsposta > 0 ? 1 : 0; let n = 0; for (let k = 0; k < q.esposta.length; k++) if (q.esposta[k] === 1 && !minori.maschera[k]) n++; return n; };
-  const salta = (q: RisultatoSfera, k: number) => minori.zone > 0 && stessa(q) && minori.maschera[k] === 1;
+  const ign = opzioni.ignora && opzioni.ignora.length === g0.nx * g0.ny ? opzioni.ignora : null;
+  const conta = (q: RisultatoSfera) => { if ((!minori.zone && !ign) || !stessa(q)) return q.areaCoperturaEsposta > 0 ? 1 : 0; let n = 0; for (let k = 0; k < q.esposta.length; k++) if (q.esposta[k] === 1 && !minori.maschera[k] && !(ign && ign[k])) n++; return n; };
+  const salta = (q: RisultatoSfera, k: number) => stessa(q) && ((minori.zone > 0 && minori.maschera[k] === 1) || (ign !== null && ign[k] === 1));
   const seme = (x: number, y: number, z: number) => {
     const cat = (bordo(x, y) < 1 && pareti.length ? pareti : treppiedi).slice(-1)[0]!; if (!cat) return;
     if ([...(inp.aste ?? []), ...aggiunte].some((a) => Math.hypot(a.x - x, a.y - y) < 5)) return;
@@ -952,6 +953,12 @@ export function suggerisciAsteCatalogo(
         const x = v[0] + bx * 1.2, y = v[1] + by * 1.2;
         const i = Math.round((x - g.x0) / g.passo), j = Math.round((y - g.y0) / g.passo); if (i < 0 || j < 0 || i >= g.nx || j >= g.ny) continue;
         if (ris.esposta[j * g.nx + i]! === 0) continue;
+        // con la maschera (maglia già posata): asta sullo spigolo solo se lì attorno c'è davvero copertura da proteggere
+        if (ign) {
+          let serve = false; const rr = Math.max(1, Math.round(3 / g.passo));
+          for (let jj = j - rr; jj <= j + rr && !serve; jj++) for (let ii = i - rr; ii <= i + rr; ii++) { if (ii < 0 || jj < 0 || ii >= g.nx || jj >= g.ny) continue; const kk = jj * g.nx + ii; if (ris.esposta[kk]! === 1 && !salta(ris, kk)) { serve = true; break; } }
+          if (!serve) continue;
+        }
         seme(x, y, quotaAppoggio(inp.corpi, x, y));
       }
     }
