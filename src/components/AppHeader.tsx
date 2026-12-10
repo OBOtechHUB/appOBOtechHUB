@@ -14,6 +14,7 @@ import { impostaLingua, useLingua } from "@/lib/lingua";
 import { supabase } from "@/integrations/supabase/client";
 import { salvaAttivo, useStatoSalvataggio } from "@/components/ProjectSync";
 import { RicercaGlobale } from "@/components/RicercaGlobale";
+import { dettaturaDisponibile } from "@/lib/voce";
 import { useAvanzamentoProgetto } from "@/lib/avanzamentoProgetto";
 import { SEZIONE_PAGINA, URL_HUB, esciVisitatore, puoVedere, useAccesso } from "@/lib/accesso";
 import { impostaAttivo, useAttivo } from "@/lib/statoProgetto";
@@ -103,7 +104,7 @@ export function AppHeader() {
   const iconaTema = tema === "dark" ? Moon : tema === "light" ? Sun : SunMoon;
   const [ricerca, setRicerca] = useState(false);
   const [ricercaVoce, setRicercaVoce] = useState(false);
-  const voceDisponibile = typeof window !== "undefined" && ("SpeechRecognition" in window || "webkitSpeechRecognition" in window);
+  const voceDisponibile = dettaturaDisponibile();
   const { comp, prossimo, mancanti } = useAvanzamentoProgetto();
   const attivo = useAttivo();
   const statoSalvataggio = useStatoSalvataggio();
