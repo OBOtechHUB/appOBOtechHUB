@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import { proponiCaptazione, catalogoPerCopertura } from "./proponiCaptazione";
 import particolari from "../../dati/particolari/particolari.json";
 import type { Corpo, Punto2 } from "./sferaRotolante";
+import { asteAmmesse } from "./asteCatalogo";
 
 const rett = (id: string, x0: number, y0: number, L: number, W: number, H: number): Corpo => ({
   id, impronta: [[x0, y0], [x0 + L, y0], [x0 + L, y0 + W], [x0, y0 + W]], altezzaGronda: H, tipoTetto: "piano",
@@ -189,6 +190,20 @@ describe("proposta automatica della captazione", () => {
     // sulla copertura bassa non resta maglia interna
     const bassi = p.conduttori.filter((c) => c.tipo === "captazione" && c.punti.every((q) => q[2] < 21));
     expect(bassi.some((c) => c.punti.some((q) => q[0] > 41 && q[0] < 61 && q[1] > 1 && q[1] < 29))).toBe(false);
+  });
+  it("modello 3D importato: la proposta si verifica sul modello vero, non sulle coperture semplificate (esito uguale a «Calcola sfera»)", () => {
+    const quad = (x0: number, y0: number, x1: number, y1: number, z: number) => [x0, y0, z, x1, y0, z, x1, y1, z, x0, y0, z, x1, y1, z, x0, y1, z];
+    // modello vero: copertura 30×20 m a 10 m con un torrino 6×6 m alto 3 m che il riconoscimento delle coperture non ha visto
+    const superfici = [{ id: "m", triangoli: [...quad(0, 0, 30, 20, 10), ...quad(12, 7, 18, 13, 13)] }];
+    const semplificati = [rett("C", 0, 0, 30, 20, 10)];
+    const senza = proponiCaptazione(semplificati, LPL_II);
+    expect(senza.combinata.esito).toBe("adeguata");
+    expect(senza.aste.length).toBe(0);
+    const p = proponiCaptazione(semplificati, { ...LPL_II, verificaSu: { corpi: [], superfici }, asteCatalogo: asteAmmesse(4), areaMinimaZona: 0 });
+    const info = JSON.stringify({ aste: p.aste.map((a) => [a.altezza, a.codiceOBO]), esito: p.combinata.esito, esposta: p.combinata.areaEsposta, avvisi: p.avvisi });
+    expect(p.aste.length, info).toBeGreaterThan(0);
+    expect(p.aste.every((a) => /^\d{7}$/.test(a.codiceOBO ?? "")), info).toBe(true);
+    expect(p.combinata.esito, info).toBe("adeguata");
   });
   it("volume alto sopra la copertura: la maglia bassa non passa dentro il volume", () => {
     const p = proponiCaptazione([rett("C", 0, 0, 60, 40, 8), rett("V", 15, 10, 30, 20, 14)], LPL_II);

@@ -16,8 +16,8 @@
  */
 
 import {
-  calcolaSferaRotolante, suggerisciAste, puntoInPoligono,
-  type Corpo, type Punto2, type Punto3, type Asta, type InputSfera, type RisultatoSfera,
+  calcolaSferaRotolante, suggerisciAste, suggerisciAsteCatalogo, puntoInPoligono,
+  type Corpo, type Punto2, type Punto3, type Asta, type InputSfera, type RisultatoSfera, type Superficie,
 } from "./sferaRotolante";
 import { verificaMaglia, verificaCombinata, rettangoloMinimo, type RisultatoCombinato } from "./verificaMaglia";
 import { ruoloCorpo } from "../edificio/tipi";
@@ -119,6 +119,16 @@ export interface ParametriProposta {
   perimetroCalate?: Punto2[] | undefined;
   /** direzione della maglia sui tetti piani, in gradi rispetto all'asse X (campate o travi); assente = lato lungo di ogni tetto */
   orientamentoMaglia?: number | null | undefined;
+  /**
+   * Modelli 3D importati (IFC, glTF…): la maglia si disegna sulle coperture piane riconosciute, ma la verifica e le aste
+   * si fanno sul modello vero (corpi disegnati + superfici 3D), lo stesso di «Calcola sfera». Così l'esito della proposta
+   * è quello che si ritrova dopo averla accettata (Marco 10/12/2026: proposta «adeguata» ma tabella «Non adeguata»).
+   */
+  verificaSu?: { corpi: Corpo[]; superfici: Superficie[] } | undefined;
+  /** aste a catalogo ammesse (con verificaSu): le aste proposte hanno altezza e codice di un prodotto reale */
+  asteCatalogo?: { posa: string; altezza: number; diametro: number; codice: string; descrizione: string }[] | undefined;
+  /** con verificaSu: zone esposte più piccole di così (m²) e più basse della sommità non ricevono aste (cornicioni, piccole sporgenze) */
+  areaMinimaZona?: number | undefined;
 }
 
 export interface PropostaCaptazione {
@@ -539,12 +549,28 @@ export function proponiCaptazione(corpi: Corpo[], par: ParametriProposta): Propo
   const ruoli: Ruolo[] = linee.map((l) => l.ruolo);
 
   // 2. verifica e aste dove resta esposto
-  const input: InputSfera = { corpi, raggio: par.raggio, conduttori: conduttori.map((c) => ({ punti: c.punti })) };
+  const vero = par.verificaSu && par.verificaSu.superfici.length ? par.verificaSu : null;
+  const input: InputSfera = vero
+    ? { corpi: vero.corpi.filter((c) => !c.escluso), superfici: vero.superfici, raggio: par.raggio, conduttori: conduttori.map((c) => ({ punti: c.punti })) }
+    : { corpi, raggio: par.raggio, conduttori: conduttori.map((c) => ({ punti: c.punti })) };
   let aste: Asta[] = [];
   let sfera = calcolaSferaRotolante(input);
   const parMaglia = { latoMaglia: par.latoMaglia, pendenzaMassima: par.pendenzaMassimaMaglia ?? null, sogliaGradino: 0.5 };
   let combinata = verificaCombinata(sfera, conduttori.length ? verificaMaglia(sfera, input.conduttori!, parMaglia) : null);
-  if (combinata.areaEsposta > 0) {
+  if (combinata.areaEsposta > 0 && vero && par.asteCatalogo?.length) {
+    // modello 3D vero: aste a catalogo dove la maglia non basta; le piccole sporgenze sotto soglia restano segnalate
+    const s = suggerisciAsteCatalogo(input, par.asteCatalogo, { areaMinimaZona: par.areaMinimaZona ?? 0 });
+    aste = s.asteAggiunte;
+    if (aste.length) {
+      sfera = calcolaSferaRotolante({ ...input, aste });
+      combinata = verificaCombinata(sfera, conduttori.length ? verificaMaglia(sfera, input.conduttori!, parMaglia) : null);
+    }
+    if (combinata.areaEsposta > 0) {
+      avvisi.push(s.ignorate.zone > 0
+        ? `Restano ${combinata.areaEsposta.toFixed(1)} m² esposti sul modello 3D vero: ${s.ignorate.zone} piccole sporgenze più basse della sommità (cornicioni, balconi, in tutto ${s.ignorate.area.toFixed(1)} m², ognuna sotto ${(par.areaMinimaZona ?? 0).toFixed(0)} m²) non hanno ricevuto un'asta. Per coprirle scrivi 0 in «Niente aste per sporgenze esposte sotto» e chiedi di nuovo la proposta, oppure valuta se sono trascurabili`
+        : `Restano ${combinata.areaEsposta.toFixed(1)} m² esposti sul modello 3D vero: completare a mano`);
+    }
+  } else if (combinata.areaEsposta > 0) {
     // le aste servono solo dove la maglia non protegge: si passano al suggeritore solo quelle zone
     const h = par.altezzaAsta ?? 1.5;
     const s = suggerisciAste(input, h, { asteMax: 60 });
@@ -694,7 +720,7 @@ export function proponiCaptazione(corpi: Corpo[], par: ParametriProposta): Propo
     .sort((a, b) => a.codice.localeCompare(b.codice));
 
   const astecad: AstaCAD[] = aste.map((a, k) => ({
-    id: a.id ?? `A${k + 1}`, x: a.x, y: a.y, z: a.zBase, altezza: a.altezza, codiceOBO: cat.asta?.codice, origine: "proposta",
+    id: a.id ?? `A${k + 1}`, x: a.x, y: a.y, z: a.zBase, altezza: a.altezza, codiceOBO: a.codiceOBO ?? cat.asta?.codice, origine: "proposta",
   }));
   const metri = (t: string) => conduttori.filter((c) => c.tipo === t).reduce((s, c) => s + lunghezza(c.punti), 0);
   return {
