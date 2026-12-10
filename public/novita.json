@@ -2,6 +2,17 @@
   "nota": "Registro degli aggiornamenti di Progettazione LPS. Una voce per aggiornamento, la più recente per prima (app: lps). Viene mostrato nella barra \"Aggiorna app\", nel riquadro Novità e nella pagina Novità di OBO Hub. Le novità solo grafiche (animazioni, sigle, aspetto) non si mostrano: restano conservate in 'grafica_non_mostrata'.",
   "aggiornamenti": [
     {
+      "id": "2026-12-10-lps-1",
+      "data": "2026-12-10",
+      "app": "lps",
+      "titolo": "Proposta mista: tondo solo dove serve, aste sul resto",
+      "voci": [
+        "Con la strategia «Mista: maglia + aste dove serve» la proposta automatica non mette più il tondo sulle coperture più basse e sulle zone interne già riparate dalle parti più alte dell'edificio (la sfera rotolante non ci arriva). Il tondo resta sul bordo esterno, dove si attaccano le calate.",
+        "Se una copertura bassa resta esposta solo per una piccola parte, la maglia interna non viene posata e quel tratto lo coprono le aste: così la soluzione è davvero tondo + aste.",
+        "La proposta scrive quanti metri di tondo ha tolto. Chi vuole la maglia dappertutto sceglie «Solo maglia». All'apertura di un progetto già salvato l'app chiede se ricalcolarlo."
+      ]
+    },
+    {
       "id": "2026-12-08-lps-2",
       "data": "2026-12-08",
       "app": "lps",

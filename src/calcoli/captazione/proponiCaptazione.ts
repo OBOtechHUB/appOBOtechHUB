@@ -381,6 +381,85 @@ export function togliDentroCorpiAlti(linee: Linea[], edifici: Corpo[]): Linea[] 
   return out;
 }
 
+/**
+ * Toglie il tondo dalle coperture più basse dove la sfera rotolante non arriva perché le riparano le parti più alte
+ * dell'edificio che hanno già la loro captazione (Marco 10/12/2026: «considera anche nelle zone interne il tondo anche
+ * se sono protette»). Si procede dall'alto verso il basso: la copertura più alta tiene tutta la maglia; per ogni livello
+ * sotto si fa rotolare la sfera con la captazione già tenuta e si tolgono i tratti che cadono su zone protette.
+ * Restano sempre i tratti sul bordo esterno dell'edificio (lì si attaccano le calate). Vale per i tetti piani.
+ * Soluzione aste + tondo (Marco 10/12/2026): una copertura bassa che resta esposta solo per una piccola parte
+ * (meno di SOGLIA_ASTE) perde tutta la maglia interna, e quel poco lo coprono le aste del passo successivo.
+ */
+/** Sotto questa quota di copertura esposta (dopo la captazione delle parti più alte) la proposta mista usa le aste al posto della maglia. */
+export const SOGLIA_ASTE = 0.35;
+export function togliDoveGiaProtetto(linee: Linea[], edifici: Corpo[], raggio: number, dz: number): { linee: Linea[]; tolti: number } {
+  const quota = (l: Linea) => Math.round((l.punti[0]![2] - dz) * 10) / 10;
+  const livelli = [...new Set(linee.filter((l) => l.ruolo === "piano").map(quota))].sort((a, b) => b - a);
+  if (livelli.length < 2 || edifici.length < 2) return { linee, tolti: 0 };
+  // al massimo 5 passate di sfera: i livelli più alti uno per volta, tutti i restanti insieme (a favore di sicurezza)
+  const gruppi: number[][] = livelli.length <= 6 ? livelli.map((z) => [z]) : [...livelli.slice(0, 5).map((z) => [z]), livelli.slice(5)];
+  const riq = edifici.map((e) => {
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const [x, y] of e.impronta) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
+    return { e, x0, y0, x1, y1 };
+  });
+  const dentroEdificio = (x: number, y: number) => riq.some((r) => x >= r.x0 && x <= r.x1 && y >= r.y0 && y <= r.y1 && puntoInPoligono(x, y, r.e.impronta));
+  const D = 0.4;
+  const sonde: Punto2[] = [[D, 0], [-D, 0], [0, D], [0, -D], [D, D], [D, -D], [-D, D], [-D, -D]];
+  const sulBordoEsterno = (x: number, y: number) => sonde.some(([dx, dy]) => !dentroEdificio(x + dx, y + dy));
+  const lung = (p: Punto3[]) => { let t = 0; for (let i = 1; i < p.length; i++) t += Math.hypot(p[i]![0] - p[i - 1]![0], p[i]![1] - p[i - 1]![1]); return t; };
+  let tenute: Linea[] = linee.filter((l) => l.ruolo !== "piano" || gruppi[0]!.includes(quota(l)));
+  let tolti = 0;
+  for (const gruppo of gruppi.slice(1)) {
+    const sfera = calcolaSferaRotolante({ corpi: edifici, raggio, conduttori: tenute.map((l) => ({ punti: l.punti })) });
+    const g = sfera.griglia;
+    const nuove: Linea[] = [];
+    // quota di copertura esposta di ogni corpo: se è poca (meno di SOGLIA_ASTE) conviene coprirla con le aste, non con la maglia
+    const celle = new Map<number, [number, number]>();
+    for (let k = 0; k < sfera.esposta.length; k++) {
+      const e = sfera.esposta[k]!, c = sfera.corpoCella[k]!;
+      if (!e || c < 0) continue;
+      const v = celle.get(c) ?? [0, 0];
+      v[0]++; if (e === 1) v[1]++;
+      celle.set(c, v);
+    }
+    const pocoEsposto = (x: number, y: number, zTetto: number) => {
+      const c = riq.findIndex((r) => Math.abs((r.e.quotaBase ?? 0) + r.e.altezzaGronda - zTetto) < 0.3 && x >= r.x0 - 0.05 && x <= r.x1 + 0.05 && y >= r.y0 - 0.05 && y <= r.y1 + 0.05
+        && [[0, 0], [0.1, 0.1], [-0.1, 0.1], [0.1, -0.1], [-0.1, -0.1]].some(([dx, dy]) => puntoInPoligono(x + dx!, y + dy!, r.e.impronta)));
+      const v = c >= 0 ? celle.get(c) : undefined;
+      return !!v && v[0] > 0 && v[1] / v[0] < SOGLIA_ASTE;
+    };
+    for (const l of linee) {
+      if (l.ruolo !== "piano" || !gruppo.includes(quota(l))) continue;
+      const zTetto = l.punti[0]![2] - dz;
+      // punto di mezzo del tratto più lungo: dice su quale corpo sta la linea
+      let im = 1, dm = -1;
+      for (let i = 1; i < l.punti.length; i++) { const d = Math.hypot(l.punti[i]![0] - l.punti[i - 1]![0], l.punti[i]![1] - l.punti[i - 1]![1]); if (d > dm) { dm = d; im = i; } }
+      const soloBordo = pocoEsposto((l.punti[im]![0] + l.punti[im - 1]![0]) / 2, (l.punti[im]![1] + l.punti[im - 1]![1]) / 2, zTetto);
+      const tieni = (x: number, y: number) => {
+        if (sulBordoEsterno(x, y)) return true;
+        if (soloBordo) return false; // il poco che resta esposto lo coprono le aste
+        const i = Math.round((x - g.x0) / g.passo), j = Math.round((y - g.y0) / g.passo);
+        let celle = 0;
+        for (let jj = j - 1; jj <= j + 1; jj++) for (let ii = i - 1; ii <= i + 1; ii++) {
+          if (ii < 0 || jj < 0 || ii >= g.nx || jj >= g.ny) continue;
+          const k = jj * g.nx + ii;
+          if (sfera.esposta[k]! === 0 || Math.abs(sfera.altezze[k]! - zTetto) > 0.3) continue;
+          if (sfera.esposta[k]! === 1) return true; // la sfera tocca questa copertura: il tondo serve
+          celle++;
+        }
+        return celle === 0; // nessuna cella di questa copertura qui attorno: nel dubbio si tiene
+      };
+      const intera = lung(l.punti);
+      const pezzi = spezzaPolilinea(l.punti, tieni).filter((p) => lung(p) >= Math.min(1, intera));
+      pezzi.forEach((punti) => nuove.push({ punti, ruolo: l.ruolo }));
+      tolti += Math.max(0, intera - pezzi.reduce((t, p) => t + lung(p), 0));
+    }
+    tenute = [...tenute, ...nuove];
+  }
+  return { linee: tenute, tolti };
+}
+
 export function aggiraImpianti(linee: Linea[], edifici: Corpo[], impianti: Corpo[], dz: number): Linea[] {
   if (!impianti.length) return linee;
   // fascia attorno all'impianto: la sua impronta vera allargata di DISTANZA_DA_IMPIANTI (Clipper2, spigoli vivi)
@@ -442,6 +521,12 @@ export function proponiCaptazione(corpi: Corpo[], par: ParametriProposta): Propo
       } else magliaTettoPiano(c, par.latoMaglia, dz, par.orientamentoMaglia).forEach((punti) => linee.push({ punti, ruolo: "piano" }));
     }
     if (edifici.length > 1) linee = togliDentroCorpiAlti(linee, edifici);
+    if (strategia === "mista" && edifici.length > 1) {
+      // maglia solo dove serve: niente tondo sulle coperture basse già riparate dalle parti più alte con captazione
+      const t = togliDoveGiaProtetto(linee, edifici, par.raggio, dz);
+      linee = t.linee;
+      if (t.tolti >= 1) avvisi.push(`Tolti ${t.tolti.toFixed(0)} m di tondo dalle coperture più basse già protette dalle parti più alte (sfera rotolante): con la strategia «Solo maglia» la maglia resta dappertutto`);
+    }
     if (edifici.length) linee = aggiraImpianti(linee, edifici, impianti, dz);
     for (const c of parapetti) linee.push({ punti: sommitaParapetto(c, dz), ruolo: "piano" });
   }

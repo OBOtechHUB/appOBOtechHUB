@@ -161,6 +161,35 @@ describe("proposta automatica della captazione", () => {
     const p = proponiCaptazione([rett("C", 0, 0, 40, 20, 8), { ...rett("I", 10, 5, 4, 4, 1.5), quotaBase: 8, nome: "Impianto sul tetto 1" }], LPL_II);
     expect(p.conduttori.filter((c) => c.tipo === "captazione").every((c) => c.punti.every((q) => q[2] < 9))).toBe(true);
   });
+  it("copertura bassa riparata da un corpo alto: niente tondo dove la sfera non arriva, resta sul bordo esterno, esito adeguato", () => {
+    // cortile basso 20×20 m alto 5 m chiuso su tre lati da corpi alti 25 m
+    const corpi = [rett("basso", 20, 0, 20, 20, 5), rett("O", 0, 0, 20, 40, 25), rett("E", 40, 0, 20, 40, 25), rett("N", 20, 20, 20, 20, 25)];
+    const cap = (p: ReturnType<typeof proponiCaptazione>) => p.conduttori.filter((c) => c.tipo === "captazione");
+    const bassa = (p: ReturnType<typeof proponiCaptazione>) => cap(p).filter((c) => c.punti.every((q) => q[2] < 6));
+    const lung = (cs: { punti: number[][] }[]) => cs.reduce((t, c) => t + c.punti.slice(1).reduce((s, q, i) => s + Math.hypot(q[0]! - c.punti[i]![0]!, q[1]! - c.punti[i]![1]!), 0), 0);
+    const mista = proponiCaptazione(corpi, LPL_II), maglia = proponiCaptazione(corpi, { ...LPL_II, strategia: "maglia" });
+    expect(mista.combinata.esito).toBe("adeguata");
+    expect(lung(bassa(mista))).toBeLessThan(lung(bassa(maglia)) * 0.6);
+    // al centro del cortile, lontano dal bordo esterno (y = 0), non resta tondo
+    expect(bassa(mista).some((c) => c.punti.some((q) => q[0] > 22 && q[0] < 38 && q[1] > 6 && q[1] < 18))).toBe(false);
+    // il bordo esterno resta, per le calate
+    expect(bassa(mista).some((c) => c.punti.slice(1).some((q, i) => Math.abs(q[1]) < 0.01 && Math.abs(c.punti[i]![1]) < 0.01 && Math.min(q[0], c.punti[i]![0]) <= 30 && Math.max(q[0], c.punti[i]![0]) >= 30))).toBe(true);
+    expect(mista.avvisi.some((a) => /già protette/.test(a))).toBe(true);
+    // la maglia sulle coperture alte non cambia
+    const alta = (p: ReturnType<typeof proponiCaptazione>) => cap(p).filter((c) => c.punti.every((q) => q[2] > 20));
+    expect(lung(alta(mista))).toBeCloseTo(lung(alta(maglia)), 3);
+  });
+  it("soluzione aste + tondo: copertura bassa in gran parte riparata da un corpo alto → maglia in alto, aste sul poco che resta esposto", () => {
+    // corpo alto 40×30 m (25 m) e, addossata, una copertura bassa 22×30 m (20 m): la sfera la tocca solo verso il bordo
+    const corpi = [rett("alto", 0, 0, 40, 30, 25), rett("basso", 40, 0, 22, 30, 20)];
+    const p = proponiCaptazione(corpi, LPL_II);
+    const info = { aste: p.aste.length, esito: p.combinata.esito, esposta: p.combinata.areaEsposta, avvisi: p.avvisi };
+    expect(info.esito, JSON.stringify(info)).toBe("adeguata");
+    expect(p.aste.length, JSON.stringify(info)).toBeGreaterThan(0);
+    // sulla copertura bassa non resta maglia interna
+    const bassi = p.conduttori.filter((c) => c.tipo === "captazione" && c.punti.every((q) => q[2] < 21));
+    expect(bassi.some((c) => c.punti.some((q) => q[0] > 41 && q[0] < 61 && q[1] > 1 && q[1] < 29))).toBe(false);
+  });
   it("volume alto sopra la copertura: la maglia bassa non passa dentro il volume", () => {
     const p = proponiCaptazione([rett("C", 0, 0, 60, 40, 8), rett("V", 15, 10, 30, 20, 14)], LPL_II);
     const bassi = p.conduttori.filter((c) => c.tipo === "captazione" && c.punti.every((q) => q[2] < 9));
