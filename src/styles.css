@@ -659,6 +659,15 @@ main.crm-accesso[class*="max-w-"] { max-width: 440px; }
 .crm-cerca-barra { flex: 1 1 auto; max-width: 468px; min-width: 0; height: 32px; margin: 0 auto; display: flex; align-items: center; gap: 8px; padding: 0 10px; border-radius: 4px;
   background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.22); color: rgba(255,255,255,.85); font-size: 14px; text-align: left; cursor: text; }
 .crm-cerca-barra:hover { background: rgba(255,255,255,.22); color: #fff; }
+/* ricerca a voce: il gruppo tiene il posto che aveva la casella; il microfono sta attaccato alla sua destra */
+.crm-cerca-gruppo { flex: 1 1 auto; max-width: 468px; min-width: 0; margin: 0 auto; display: flex; align-items: center; gap: 4px; }
+.crm-cerca-gruppo .crm-cerca-barra { margin: 0; max-width: none; }
+.crm-voce-barra { flex: none; width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center; border-radius: 4px; border: 1px solid #616161; background: #e1e8eb; color: #1e75c1; }
+.crm-voce-barra:hover { background: #fff; }
+.crm-voce-lps { flex: none; width: 28px; height: 28px; display: inline-flex; align-items: center; justify-content: center; border-radius: 4px; color: var(--foreground); }
+.crm-voce-lps:hover { background: var(--card); }
+.crm-voce-lps[aria-pressed="true"] { background: #fff; color: #c50f1f; outline: 2px solid #c50f1f; outline-offset: -2px; }
+@media (max-width: 640px) { .crm-cerca-gruppo { flex: none; margin: 0 0 0 auto; } .crm-voce-barra { display: none; } }
 @media (max-width: 640px) { .crm-cerca-barra { flex: none; width: 38px; margin: 0 0 0 auto; padding: 0; justify-content: center; background: transparent; border-color: transparent; color: #fff; } .crm-cerca-barra span { display: none; } }
 
 /* Valori del sistema grafico Fluent 2 (quello di Dynamics 365): testo 14/20, titolo 20/28, sezione 12/16, raggio 4 px,

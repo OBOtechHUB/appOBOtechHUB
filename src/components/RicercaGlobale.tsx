@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useVoce } from "@/lib/voce";
 import { Link } from "@tanstack/react-router";
-import { Search } from "lucide-react";
+import { Search, Mic } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import base from "@/dati/particolari/particolari.json";
 import { caricaCatalogoObo, cercaProdotti, type CatalogoObo } from "@/lib/catalogoObo";
@@ -28,11 +29,13 @@ const PAGINE: { titolo: string; to: string; parole: string }[] = [
 const particolari = base as unknown as { id: string; nome: string; componenti: { codiceOBO: string | null }[] }[];
 
 /** Ricerca unica su pagine, particolari costruttivi e prodotti OBO. */
-export function RicercaGlobale({ aperta, onChiudi }: { aperta: boolean; onChiudi: () => void }) {
+export function RicercaGlobale({ aperta, onChiudi, voceSubito = false }: { aperta: boolean; onChiudi: () => void; /** aperta dal microfono della barra: parte subito l'ascolto */ voceSubito?: boolean }) {
   const [testo, setTesto] = useState("");
+  const voce = useVoce(setTesto);
   const [catalogo, setCatalogo] = useState<CatalogoObo | null>(null);
   const input = useRef<HTMLInputElement>(null);
   useEffect(() => { if (aperta) { void caricaCatalogoObo().then(setCatalogo); setTimeout(() => input.current?.focus(), 50); } }, [aperta]);
+  useEffect(() => { if (aperta && voceSubito) voce.avvia(); if (!aperta) voce.ferma(); }, [aperta, voceSubito]); // eslint-disable-line react-hooks/exhaustive-deps
   const q = testo.trim().toLowerCase();
   const risultati = useMemo(() => {
     if (q.length < 2) return null;
@@ -60,6 +63,7 @@ export function RicercaGlobale({ aperta, onChiudi }: { aperta: boolean; onChiudi
       <label className="mr-8 flex h-9 items-center gap-2 rounded-[4px] border-b-2 border-primary bg-muted px-3">
         <Search className="size-4 text-foreground" strokeWidth={2} />
         <input ref={input} aria-label="Cerca" className="w-full bg-transparent text-base outline-none" placeholder="Pagina, particolare, prodotto o codice (es. isFang, T5.04, 5402864, SPD)" value={testo} onChange={(e) => setTesto(e.target.value)} />
+        {voce.disponibile && <button type="button" className="crm-voce-lps" aria-pressed={voce.attiva} title={voce.negata ? "Microfono non consentito: abilitalo nel browser per questo sito" : voce.attiva ? "Sto ascoltando… clicca per fermare" : "Cerca a voce"} aria-label={voce.attiva ? "Ferma la ricerca a voce" : "Cerca a voce"} onClick={(e) => { e.preventDefault(); voce.cambia(); }}><Mic className="size-4" strokeWidth={2} /></button>}
       </label>
       {!risultati && <p className="text-sm text-muted-foreground">Scrivi almeno 2 caratteri.</p>}
       {vuoto && <p className="text-sm text-muted-foreground">Nessun risultato.</p>}

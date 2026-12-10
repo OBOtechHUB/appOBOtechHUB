@@ -5,7 +5,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import {
   ArrowDownToLine, ShieldCheck, Box, Boxes, Cpu, ShieldAlert, Building2, Package, ClipboardCheck, Compass, Gauge, ClipboardList, Download, FileText, FolderOpen, Info, LogIn, LogOut,
   Languages, Sparkles, ZoomIn, ZoomOut, Mail, Moon, Sun, SunMoon, Menu, Ruler, Search, Shield, SlidersHorizontal, User, UserPlus, Wrench, X,
-  BookOpen, Inbox, BarChart3, Camera, Wind, RadioTower, Users, Mail as Busta, History, Activity, AlertTriangle, Euro, DatabaseBackup, Settings, Library, Briefcase, CalendarRange } from "lucide-react";
+  BookOpen, Inbox, BarChart3, Camera, Wind, RadioTower, Users, Mail as Busta, History, Activity, AlertTriangle, Euro, DatabaseBackup, Settings, Library, Briefcase, CalendarRange, Mic } from "lucide-react";
 import { MenuLaterale, type GruppoMenu, type VoceMenu } from "@/components/menu/MenuLaterale";
 import { useRichiesteInAttesa } from "@/lib/contatoriAdmin";
 import { useAuth } from "@/lib/auth";
@@ -102,6 +102,8 @@ export function AppHeader() {
   const cambiaTema = () => { const ordine: Tema[] = ["auto", "light", "dark"]; impostaTema(ordine[(ordine.indexOf(tema) + 1) % 3]!); };
   const iconaTema = tema === "dark" ? Moon : tema === "light" ? Sun : SunMoon;
   const [ricerca, setRicerca] = useState(false);
+  const [ricercaVoce, setRicercaVoce] = useState(false);
+  const voceDisponibile = typeof window !== "undefined" && ("SpeechRecognition" in window || "webkitSpeechRecognition" in window);
   const { comp, prossimo, mancanti } = useAvanzamentoProgetto();
   const attivo = useAttivo();
   const statoSalvataggio = useStatoSalvataggio();
@@ -272,9 +274,12 @@ export function AppHeader() {
           <Griglia />
           <a href={URL_HUB} title="OBO Hub: tutte le app" className="hidden shrink-0 whitespace-nowrap pr-3 text-base font-semibold text-white sm:block">OBO Hub</a>
           <Link to="/" aria-label="Progettazione LPS – home" className="shrink-0 whitespace-nowrap text-[15px] font-semibold text-white sm:border-l sm:border-white/55 sm:pl-3 sm:text-sm sm:font-normal"><span className="hidden sm:inline">Progettazione </span>LPS</Link>
-          <button type="button" onClick={() => setRicerca(true)} title="Cerca nell'app (pagine, strumenti, prodotti)" className="crm-cerca-barra">
-            <Search className="size-4 shrink-0" strokeWidth={2} /><span>Cerca</span>
-          </button>
+          <span className="crm-cerca-gruppo">
+            <button type="button" onClick={() => { setRicercaVoce(false); setRicerca(true); }} title="Cerca nell'app (pagine, strumenti, prodotti)" className="crm-cerca-barra">
+              <Search className="size-4 shrink-0" strokeWidth={2} /><span>Cerca</span>
+            </button>
+            {voceDisponibile && <button type="button" onClick={() => { setRicercaVoce(true); setRicerca(true); }} title="Cerca a voce" aria-label="Cerca a voce" className="crm-voce-barra"><Mic className="size-4" strokeWidth={2} /></button>}
+          </span>
           <nav aria-label="Accessi rapidi" className="flex shrink-0 items-center">
             {abilitato ? <>
               {nomeUtente ? <SeiIcone nome={nomeUtente} email={emailUtente} esci={esciSubito} riserva={riserva} /> : <IconaBarra etichetta="Tema" icona={IT} onClick={cambiaTema} titolo={`Aspetto: ${NOMI_TEMA[tema]}`} />}
@@ -288,7 +293,7 @@ export function AppHeader() {
         </div>}
       </header>
       <FasiProgetto visibile={visibile} />
-      <RicercaGlobale aperta={ricerca} onChiudi={() => setRicerca(false)} />
+      <RicercaGlobale aperta={ricerca} voceSubito={ricercaVoce} onChiudi={() => { setRicerca(false); setRicercaVoce(false); }} />
       <MenuLaterale app="lps" etichetta="Sezioni di Progettazione LPS" gruppi={gruppiVisibili} piede={abilitato ? [] : piede} piedeExtra={abilitato ? undefined : rigaTesto} percorso={percorso} aperto={aperto} onChiudi={chiudiMenu} hub={{ href: URL_HUB }} />
     </>
   );
