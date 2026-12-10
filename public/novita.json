@@ -11,7 +11,8 @@
         "Se una copertura bassa resta esposta solo per una piccola parte, la maglia interna non viene posata e quel tratto lo coprono le aste: così la soluzione è davvero tondo + aste.",
         "La proposta scrive quanti metri di tondo ha tolto. Chi vuole la maglia dappertutto sceglie «Solo maglia». All'apertura di un progetto già salvato l'app chiede se ricalcolarlo.",
         "Modelli 3D importati (IFC e simili): la proposta ora si verifica sul modello vero, come «Calcola sfera». Non succede più che la proposta dica «Captazione adeguata» e la tabella sotto «Non adeguata». Dove la maglia non basta propone aste a catalogo; se restano piccole sporgenze esposte lo scrive e dice come coprirle (0 in «Niente aste per sporgenze esposte sotto»).",
-        "Aste della proposta: sono quelle a catalogo scelte in «Aste proposte: altezza massima a catalogo» (fino a 4 m, non più tutte da 1,5 m) e vanno solo dove né la sfera né la maglia proteggono. Prima potevano uscire decine di aste anche sui tetti già coperti dalla maglia."
+        "Aste della proposta: sono quelle a catalogo scelte in «Aste proposte: altezza massima a catalogo» (fino a 4 m, non più tutte da 1,5 m) e vanno solo dove né la sfera né la maglia proteggono. Prima potevano uscire decine di aste anche sui tetti già coperti dalla maglia.",
+        "Con una proposta aperta, il modello 3D la considera già: la sfera si appoggia sulle aste e sulla maglia proposte, le zone protette non sono più rosse e la tabella sotto mostra la riga «con la proposta», con lo stesso esito del riquadro. Con «Annulla» tutto torna allo stato del progetto."
       ]
     },
     {
