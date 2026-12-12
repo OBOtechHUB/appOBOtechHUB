@@ -4,7 +4,7 @@ import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   ArrowDownToLine, ShieldCheck, Box, Boxes, Cpu, ShieldAlert, Building2, Package, ClipboardCheck, Compass, Gauge, ClipboardList, Download, FileText, FolderOpen, Info, LogIn, LogOut,
-  Languages, Sparkles, ZoomIn, ZoomOut, Mail, Moon, Sun, SunMoon, Menu, Ruler, Search, Shield, SlidersHorizontal, User, UserPlus, Wrench, X,
+  Languages, ZoomIn, ZoomOut, Mail, Moon, Sun, SunMoon, Menu, Ruler, Search, Shield, SlidersHorizontal, User, UserPlus, Wrench, X,
   BookOpen, Inbox, BarChart3, Camera, Wind, RadioTower, Users, Mail as Busta, History, Activity, AlertTriangle, Euro, DatabaseBackup, Settings, Library, Briefcase, CalendarRange, Mic } from "lucide-react";
 import { MenuLaterale, type GruppoMenu, type VoceMenu } from "@/components/menu/MenuLaterale";
 import { useRichiesteInAttesa } from "@/lib/contatoriAdmin";
@@ -198,7 +198,6 @@ export function AppHeader() {
       id: "aiuto", titolo: "Aiuto", icona: Info,
       voci: [
         { chiave: "guida", etichetta: "Guida", to: "/guida", icona: Info },
-        { chiave: "novita", etichetta: "Novità delle app", href: `${URL_HUB}novita.html?app=lps`, icona: Sparkles },
         { chiave: "contatti", etichetta: "Contatti", to: "/contatti", icona: Mail },
         { chiave: "termini", etichetta: "Termini d'uso", to: "/termini", icona: FileText },
         { chiave: "privacy", etichetta: "Privacy", to: "/privacy", icona: Shield },

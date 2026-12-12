@@ -37,15 +37,6 @@
       ]
     },
     {
-      "id": "2026-12-06-lps-1",
-      "data": "2026-12-06",
-      "app": "lps",
-      "titolo": "Amministrazione: le app nuove compaiono da sole",
-      "voci": [
-        "In Amministrazione l'elenco delle app di OBO Hub (Cambia sezioni, «App che può usare», richieste di accesso, registri) si legge dalla pagina iniziale: un'app nuova compare da sola, con la sua casella se si abilita persona per persona, o come «sempre attiva per tutti»."
-      ]
-    },
-    {
       "id": "2026-12-05-lps-5",
       "data": "2026-12-05",
       "app": "lps",
@@ -367,8 +358,7 @@
       "voci": [
         "Da computer: a sinistra c'è sempre una colonna di icone; passandoci sopra si allarga e mostra i nomi. Con la puntina in alto resta aperta.",
         "Da telefono e tablet: «Menu» apre il menu da sinistra; si chiude toccando fuori o con Esc.",
-        "Le pagine sono raccolte in gruppi che si aprono e chiudono: Il mio progetto, Edificio, Antenne e pali, Documenti e materiali, Catalogo e norma, Aiuto. In fondo Testo, Cerca, Lingua, Tema ed Esci.",
-        "Amministrazione: le schede (Richieste, Utenti, Registro accessi, Impostazioni…) sono nello stesso menu."
+        "Le pagine sono raccolte in gruppi che si aprono e chiudono: Il mio progetto, Edificio, Antenne e pali, Documenti e materiali, Catalogo e norma, Aiuto. In fondo Testo, Cerca, Lingua, Tema ed Esci."
       ]
     },
     {
@@ -956,7 +946,7 @@
       "titolo": "Elenco materiali con listino e confezioni",
       "voci": [
         "Elenco materiali: quantità intere, arrotondate per eccesso alla confezione del listino METEL (sotto si vede la quantità calcolata)",
-        "Prezzi presi dal listino caricato in Amministrazione (prezzo / moltiplicatore): il totale ora si calcola",
+        "Prezzi presi dal listino OBO (prezzo / moltiplicatore): il totale ora si calcola",
         "Controllo dei codici sul listino e su obo.it: «Non nel listino» o «Non trovato su obo.it» al posto di «fuori catalogo»",
         "Dati mancanti del computo in alto, con il collegamento alla sezione dove completarli; righe senza codice segnate in rosso"
       ]
@@ -1017,23 +1007,12 @@
       ]
     },
     {
-      "id": "2026-11-24-lps-33",
-      "data": "2026-11-24",
-      "app": "lps",
-      "titolo": "Copie di sicurezza automatiche con data",
-      "voci": [
-        "Amministrazione → Copia di sicurezza: il database fa da solo una copia di tutti i dati ogni notte, con la data, e tiene gli ultimi 31 giorni (serve il SQL 13 copie-automatiche.sql)",
-        "Elenco delle copie per giorno: scarica il file di un giorno o ripristina un progetto LPS com'era quel giorno (diventa un nuovo progetto «… (ripristino del giorno)» del suo proprietario, l'originale non si tocca)",
-        "Copia su SharePoint: scegli una volta la cartella OBO Hub sincronizzata da OneDrive (Edge o Chrome); a ogni apertura della pagina l'app ci salva le copie nuove e toglie quelle più vecchie di 31 giorni"
-      ]
-    },
-    {
       "id": "2026-11-24-lps-32",
       "data": "2026-11-24",
       "app": "lps",
       "titolo": "Nomi delle persone uniformi",
       "voci": [
-        "In tutta l'app i nomi delle persone si vedono con il COGNOME tutto maiuscolo e il Nome con solo l'iniziale maiuscola (es. Marco LO VETERE): Amministrazione, richieste, cruscotto, revisioni, relazione tecnica, documenti dell'impianto e testalino CAD",
+        "In tutta l'app i nomi delle persone si vedono con il COGNOME tutto maiuscolo e il Nome con solo l'iniziale maiuscola (es. Marco LO VETERE): richieste, cruscotto, revisioni, relazione tecnica, documenti dell'impianto e testalino CAD",
         "Il cognome si riconosce dall'email (cognome.nome@…), dalle parole già scritte in maiuscolo o, altrimenti, è tutto quello dopo la prima parola; i titoli (Ing., Arch., Geom., P.I.…) restano come scritti",
         "Cambia solo come i nomi si vedono: i dati salvati non vengono modificati"
       ]
@@ -1192,19 +1171,6 @@
       ]
     },
     {
-      "id": "2026-11-19-lps-19",
-      "data": "2026-11-19",
-      "app": "lps",
-      "titolo": "Cruscotto di direzione",
-      "voci": [
-        "Per gli amministratori (menu Amministrazione): progetti creati e modificati, revisioni emesse e giorni alla Rev. A, aste OBO prescritte, richieste e ore della Mappa carichi, per mese, trimestre o anno, con CSV"
-      ],
-      "titolo_en": "Management dashboard",
-      "voci_en": [
-        "For administrators (Administration menu): projects created and modified, revisions issued and days to Rev. A, OBO rods specified, requests and Workload map hours, by month, quarter or year, with CSV"
-      ]
-    },
-    {
       "id": "2026-11-19-lps-18",
       "data": "2026-11-19",
       "app": "lps",
@@ -1257,7 +1223,6 @@
       "app": "lps",
       "titolo": "Listino OBO e offerta materiali",
       "voci": [
-        "L'amministratore carica il listino METEL da obo.it (Amministrazione → Listino prezzi); ogni caricamento resta come versione",
         "In Computo materiali: offerta con prezzi di listino, sconto generale e per famiglia, confezioni, prezzi netti modificabili, Word ed Excel"
       ],
       "titolo_en": "OBO price list and material offer",
@@ -1427,8 +1392,7 @@
       "app": "lps",
       "titolo": "Cambio password ogni 90 giorni",
       "voci": [
-        "La password scade dopo 90 giorni dall'ultimo cambio: al primo accesso dopo la scadenza l'app chiede di sceglierne una nuova",
-        "In Amministrazione → Utenti gli amministratori scelgono la scadenza (60, 90, 180 giorni o mai) e vedono la data dell'ultimo cambio di ogni utente"
+        "La password scade dopo 90 giorni dall'ultimo cambio: al primo accesso dopo la scadenza l'app chiede di sceglierne una nuova"
       ],
       "titolo_en": "Password change every 90 days",
       "voci_en": [
@@ -1843,5 +1807,74 @@
         "Da telefono il menu occupa tutta la larghezza, con pulsanti grandi"
       ]
     }
-  ]
+  ],
+  "admin_non_mostrate": {
+    "nota": "Voci (o parti di voci) che riguardano solo gli amministratori: tolte dalle novità su richiesta di Marco (12/12/2026) e conservate qui. Non si mostrano.",
+    "voci": [
+      {
+        "voce_intera": {
+          "id": "2026-12-06-lps-1",
+          "data": "2026-12-06",
+          "app": "lps",
+          "titolo": "Amministrazione: le app nuove compaiono da sole",
+          "voci": [
+            "In Amministrazione l'elenco delle app di OBO Hub (Cambia sezioni, «App che può usare», richieste di accesso, registri) si legge dalla pagina iniziale: un'app nuova compare da sola, con la sua casella se si abilita persona per persona, o come «sempre attiva per tutti»."
+          ]
+        }
+      },
+      {
+        "voce_intera": {
+          "id": "2026-11-24-lps-33",
+          "data": "2026-11-24",
+          "app": "lps",
+          "titolo": "Copie di sicurezza automatiche con data",
+          "voci": [
+            "Amministrazione → Copia di sicurezza: il database fa da solo una copia di tutti i dati ogni notte, con la data, e tiene gli ultimi 31 giorni (serve il SQL 13 copie-automatiche.sql)",
+            "Elenco delle copie per giorno: scarica il file di un giorno o ripristina un progetto LPS com'era quel giorno (diventa un nuovo progetto «… (ripristino del giorno)» del suo proprietario, l'originale non si tocca)",
+            "Copia su SharePoint: scegli una volta la cartella OBO Hub sincronizzata da OneDrive (Edge o Chrome); a ogni apertura della pagina l'app ci salva le copie nuove e toglie quelle più vecchie di 31 giorni"
+          ]
+        }
+      },
+      {
+        "voce_intera": {
+          "id": "2026-11-19-lps-19",
+          "data": "2026-11-19",
+          "app": "lps",
+          "titolo": "Cruscotto di direzione",
+          "voci": [
+            "Per gli amministratori (menu Amministrazione): progetti creati e modificati, revisioni emesse e giorni alla Rev. A, aste OBO prescritte, richieste e ore della Mappa carichi, per mese, trimestre o anno, con CSV"
+          ],
+          "titolo_en": "Management dashboard",
+          "voci_en": [
+            "For administrators (Administration menu): projects created and modified, revisions issued and days to Rev. A, OBO rods specified, requests and Workload map hours, by month, quarter or year, with CSV"
+          ]
+        }
+      },
+      {
+        "id": "2026-11-29-lps-86",
+        "titolo": "Nuovo menu laterale",
+        "voce_originale": "Amministrazione: le schede (Richieste, Utenti, Registro accessi, Impostazioni…) sono nello stesso menu."
+      },
+      {
+        "id": "2026-11-24-lps-40",
+        "titolo": "Elenco materiali con listino e confezioni",
+        "voce_originale": "Prezzi presi dal listino caricato in Amministrazione (prezzo / moltiplicatore): il totale ora si calcola"
+      },
+      {
+        "id": "2026-11-24-lps-32",
+        "titolo": "Nomi delle persone uniformi",
+        "voce_originale": "In tutta l'app i nomi delle persone si vedono con il COGNOME tutto maiuscolo e il Nome con solo l'iniziale maiuscola (es. Marco LO VETERE): Amministrazione, richieste, cruscotto, revisioni, relazione tecnica, documenti dell'impianto e testalino CAD"
+      },
+      {
+        "id": "2026-11-19-lps-15",
+        "titolo": "Listino OBO e offerta materiali",
+        "voce_originale": "L'amministratore carica il listino METEL da obo.it (Amministrazione → Listino prezzi); ogni caricamento resta come versione"
+      },
+      {
+        "id": "2026-11-19-lps-5",
+        "titolo": "Cambio password ogni 90 giorni",
+        "voce_originale": "In Amministrazione → Utenti gli amministratori scelgono la scadenza (60, 90, 180 giorni o mai) e vedono la data dell'ultimo cambio di ogni utente"
+      }
+    ]
+  }
 }
