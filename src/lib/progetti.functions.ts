@@ -130,6 +130,42 @@ export async function eliminaProgetto({ data }: { data: { id: string; avanzament
   return { ok: true, file: file.length, byte };
 }
 
+// ---------- file rimasti dei progetti eliminati (supabase/file-progetti-eliminati.sql, SQL 30) ----------
+export type FileRimasti = { progetto: string; nome: string; codice: string; di: string; eliminatoIl: string | null; mio: boolean; file: { bucket: string; nome: string; byte: number }[]; byte: number };
+
+/**
+ * Documenti rimasti nello spazio dei file di progetti che non esistono più (eliminati prima dell'SQL 26): i propri,
+ * e per l'amministratore quelli di tutti. Elenco vuoto se l'SQL 30 non è ancora stato eseguito.
+ */
+export async function fileProgettiEliminati(): Promise<FileRimasti[]> {
+  const { data, error } = await (supabase as unknown as RpcLibero).rpc("file_progetti_eliminati", { p: {} });
+  if (error) return [];
+  const per = new Map<string, FileRimasti>();
+  for (const r of ((data as { progetto: string; nome: string; codice: string; di: string; eliminato_il: string | null; mio: boolean; bucket: string; file: string; byte: number }[] | null) ?? [])) {
+    const g = per.get(r.progetto) ?? { progetto: r.progetto, nome: r.nome, codice: r.codice, di: r.di, eliminatoIl: r.eliminato_il, mio: !!r.mio, file: [], byte: 0 };
+    const b = Number(r.byte) || 0; g.file.push({ bucket: r.bucket, nome: r.file, byte: b }); g.byte += b; per.set(r.progetto, g);
+  }
+  return [...per.values()].sort((a, b) => b.byte - a.byte);
+}
+
+/** Cancella DEFINITIVAMENTE dallo Storage i file rimasti di un progetto eliminato e lo scrive nel registro delle eliminazioni. */
+export async function eliminaFileRimasti(g: FileRimasti): Promise<{ file: number; byte: number }> {
+  const perArchivio = new Map<string, string[]>();
+  for (const f of g.file) perArchivio.set(f.bucket, [...(perArchivio.get(f.bucket) ?? []), f.nome]);
+  let fatti = 0;
+  for (const [bucket, nomi] of perArchivio) {
+    for (let i = 0; i < nomi.length; i += 100) {
+      const blocco = nomi.slice(i, i + 100);
+      const { data: tolti, error } = await supabase.storage.from(bucket).remove(blocco);
+      if (error) throw new Error(`File non cancellati (${error.message}).`);
+      fatti += tolti?.length ?? 0;
+      if ((tolti?.length ?? 0) < blocco.length) throw new Error(`Solo ${fatti} file su ${g.file.length} cancellati. Riprova.`);
+    }
+  }
+  await (supabase as unknown as RpcLibero).rpc("registra_pulizia_file_eliminati", { p: { progetto: g.progetto, file: g.file.length, byte: g.byte } });
+  return { file: g.file.length, byte: g.byte };
+}
+
 // ---------- archivio delle revisioni emesse (supabase/revisioni.sql) ----------
 /** Copia della revisione emessa nell'archivio. Restituisce false se l'archivio non è ancora attivo. */
 export async function archiviaRevisione(r: { progetto: string; rev: string; autore: string; descrizione: string; impronta: string; dati: unknown }): Promise<boolean> {

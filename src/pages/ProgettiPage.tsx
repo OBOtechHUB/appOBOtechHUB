@@ -4,7 +4,8 @@ import { useQueryClient,useSuspenseQuery } from "@tanstack/react-query";
 import { Plus,FolderOpen,Copy,Trash2,Download,Upload,Share2,Layers,Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Campo,inputCls } from "@/components/Campo";
-import { elencaProgetti,creaProgetto,leggiProgetto,eliminaProgetto,fileDelProgetto,progettiCondivisi,condivisioni,condividi,togliCondivisione,trasferisci,type ProgettoCondiviso,type Condivisione } from "@/lib/progetti.functions";
+import { elencaProgetti,creaProgetto,leggiProgetto,eliminaProgetto,fileDelProgetto,progettiCondivisi,condivisioni,condividi,togliCondivisione,trasferisci,fileProgettiEliminati,eliminaFileRimasti,type ProgettoCondiviso,type Condivisione,type FileRimasti } from "@/lib/progetti.functions";
+import { formattaNome } from "@/lib/nomi";
 import { progettiQuery } from "@/routes/_authenticated/progetti";
 import { SPECIFICA_ATTUALE } from "@/calcoli/progetto/specifiche";
 import { caricaSnapshot,impostaAttivo,ripristinaLocale,snapshot,snapshotVuoto,snapshotSchema,useAttivo } from "@/lib/statoProgetto";
@@ -34,6 +35,7 @@ export function ProgettiPage(){const elencoMiei=useElencoAnimato<HTMLDivElement>
   // ?apri=<id> (dalla ricerca di OBO Hub): apre subito il progetto
   useEffect(()=>{const id=new URLSearchParams(window.location.search).get("apri");if(id&&/^[0-9a-f-]{36}$/i.test(id)){window.history.replaceState(null,"",window.location.pathname);void azione(()=>apri(id));}},[]);// eslint-disable-line react-hooks/exhaustive-deps
   return <main className="mx-auto max-w-5xl px-4 py-8"><div className="flex flex-wrap items-center justify-between gap-3"><h1 className="font-display text-2xl font-bold">I miei progetti</h1><a href="/progetti.html" className="text-sm text-primary underline">Progetti di tutte le app (OBO Hub)</a></div><p className="mt-1 text-sm text-muted-foreground">Il progetto è unico per tutte le app: qui la parte LPS; zavorra WRR, torrette e carichi della Mappa con lo stesso CRM sono nello stesso progetto.</p>
+    <AvvisoFileRimasti/>
     <div className="mt-5 grid items-end gap-3 sm:grid-cols-[1fr_2fr_auto]"><Campo etichetta="Numero progetto CRM (facoltativo)"><input className={inputCls} maxLength={100} placeholder="Es. P-2026-0142" value={codice} onChange={(e)=>setCodice(e.target.value.trim())}/></Campo><Campo etichetta="Nome progetto"><input className={inputCls} maxLength={200} placeholder="Nuovo progetto" value={nome} onChange={(e)=>setNome(e.target.value)}/></Campo><Button disabled={busy} onClick={()=>azione(async()=>{const nome=nomeNuovo;const vuoto=snapshotVuoto();vuoto.edificio={...vuoto.edificio,nomeProgetto:nome};vuoto.esteso={...vuoto.esteso,specifiche:{calcolato:SPECIFICA_ATTUALE,rimandato:""}};/* progetto nuovo = specifiche di oggi: niente domanda «ricalcolare?» */const p=await crea({data:{codice,nome,comune:"",dati:vuoto}});await apri(p.id);})}><Plus/>Nuovo progetto</Button></div>
     <p className="mt-2 rounded-md border-l-4 border-primary bg-muted px-3 py-2 text-sm">Il numero CRM non è obbligatorio: se non c'è ancora, basta il nome del progetto. <strong>Se c'è</strong>, scrivilo identico a quello del CRM (stesse lettere, numeri e trattini), così il progetto si ritrova e si collega senza errori.</p>
     <div className="mt-4 flex flex-wrap gap-2"><Button variant="outline" disabled={busy} onClick={()=>azione(async()=>{const s=snapshot();const p=await crea({data:{codice,nome:s.edificio.nomeProgetto||nomeNuovo,comune:s.edificio.comune,dati:s}});await aggiorna();await apri(p.id);})}>Salva lavoro corrente come progetto</Button><Button variant="outline" disabled={busy} onClick={()=>upload.current?.click()}><Upload/>Importa JSON</Button><input className="hidden" ref={upload} type="file" accept=".json" aria-label="Importa progetto JSON" onChange={(e)=>{const f=e.target.files?.[0];e.currentTarget.value="";if(f)void azione(async()=>{if(f.size>60000000)throw new Error("File troppo grande (oltre 60 MB).");const s=snapshotSchema.parse(JSON.parse(await f.text()));await crea({data:{codice:"",nome:s.edificio.nomeProgetto||"Progetto importato",comune:s.edificio.comune,dati:s}});await aggiorna();});}}/></div>
@@ -72,4 +74,24 @@ function DialogoCondividi({progetto,onChiudi}:{progetto:{id:string;nome:string};
     {msg&&<p role="status" className="mt-3 text-sm">{msg}</p>}
     <div className="mt-5 text-right"><Button variant="outline" onClick={()=>onChiudi(false)}>Chiudi</Button></div>
   </div></div>;
+}
+
+/**
+ * File rimasti dei progetti eliminati (SQL 30, Marco 13/12/2026): a ogni apertura della pagina, finché ci sono, chiede a chi
+ * aveva creato il progetto di cancellarli perché occupano lo spazio comune; l'amministratore vede anche quelli degli altri.
+ */
+function AvvisoFileRimasti(){
+  const [gruppi,setGruppi]=useState<FileRimasti[]>([]);const [capito,setCapito]=useState(false);const [busy,setBusy]=useState(false);const [msg,setMsg]=useState("");
+  useEffect(()=>{void fileProgettiEliminati().then(setGruppi).catch(()=>setGruppi([]));},[]);
+  const mb=(b:number)=>`${(b/1048576).toLocaleString("it-IT",{maximumFractionDigits:b<10485760?1:0})} MB`;
+  if(!gruppi.length)return msg?<p className="mt-4 text-sm text-muted-foreground" role="status">{msg}</p>:null;
+  const nFile=gruppi.reduce((s,g)=>s+g.file.length,0),byte=gruppi.reduce((s,g)=>s+g.byte,0);
+  async function cancella(){setBusy(true);setMsg("");let fatti=0,liberati=0;try{for(const g of gruppi){setMsg(`Cancello i file di «${g.nome||"progetto senza nome"}»…`);const r=await eliminaFileRimasti(g);fatti+=r.file;liberati+=r.byte;}setMsg(`Cancellati ${fatti} file: liberati ${mb(liberati)}.`);}catch(e){setMsg(`${e instanceof Error?e.message:"Cancellazione non riuscita."}${fatti?` Già cancellati ${fatti} file.`:""}`);}finally{setBusy(false);setCapito(false);void fileProgettiEliminati().then(setGruppi).catch(()=>{});}}
+  return <section className="mt-5 rounded border border-destructive/40 bg-card p-4" aria-label="File di progetti eliminati">
+    <h2 className="text-sm font-semibold">Ci sono file di progetti eliminati: occupano {mb(byte)}</h2>
+    <p className="mt-1 text-sm text-muted-foreground">Questi progetti non esistono più, ma i loro documenti sono rimasti nello spazio dei file, che è di tutti ed è limitato. Cancellali: i dati del progetto restano in archivio, i file invece non si recuperano.</p>
+    <ul className="mt-3 space-y-1 text-sm">{gruppi.map((g)=><li key={g.progetto} className="flex flex-wrap justify-between gap-x-4"><span>{g.codice?`${g.codice} · `:""}{g.nome||"Progetto senza nome"}{!g.mio&&g.di?<span className="text-muted-foreground"> · di {formattaNome(null,g.di)}</span>:null}{g.eliminatoIl?<span className="text-muted-foreground"> · eliminato il {new Date(g.eliminatoIl).toLocaleDateString("it-IT")}</span>:null}</span><span className="tabular-nums text-muted-foreground">{g.file.length} file · {mb(g.byte)}</span></li>)}</ul>
+    <label className="mt-3 flex items-start gap-2 text-sm"><input type="checkbox" className="mt-1" checked={capito} disabled={busy} onChange={(e)=>setCapito(e.target.checked)}/>Ho capito: {nFile} file saranno cancellati definitivamente.</label>
+    <div className="mt-3 flex flex-wrap items-center gap-3"><Button variant="destructive" disabled={busy||!capito} onClick={()=>void cancella()}><Trash2/>Cancella i file</Button>{msg&&<span className="text-sm text-muted-foreground" role="status">{msg}</span>}</div>
+  </section>;
 }
