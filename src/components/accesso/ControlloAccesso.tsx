@@ -28,7 +28,7 @@ export function ControlloAccesso() {
   useEffect(() => { if (a.stato === "abilitato") registraUso("", !a.profilo?.visitatore); }, [a.stato, a.profilo?.visitatore]); // apertura dell'app
   // statistiche d'uso: la sezione della pagina (o "home"), solo per chi è entrato; gli admin non contano
   useEffect(() => { if (a.stato === "abilitato" && p !== "/admin") registraUso(sezPagina && sezPagina !== "admin" ? sezPagina : p === "/" ? "home" : p.slice(1).split("/")[0] ?? "", !a.profilo?.visitatore); }, [a.stato, p, sezPagina, a.profilo?.visitatore]);
-  if (a.stato === "caricamento") return <main className="flex min-h-[50vh] items-center justify-center text-sm text-muted-foreground" role="status">Caricamento…</main>;
+  if (a.stato === "caricamento") return <main className="min-h-[50vh]" role="status"><span className="sr-only">Caricamento…</span></main>; // niente scritte provvisorie all'avvio (Marco 13/12/2026)
   if (a.stato === "anonimo") return p !== "/" && pubblica ? <Outlet /> : <PanoramicaPage />;
   if (legale) return <Outlet />;
   if (a.stato === "non-approvato" || a.stato === "sospeso") return <AccessoNonDisponibile />;
