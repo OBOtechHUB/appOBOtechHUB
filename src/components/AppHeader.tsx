@@ -267,6 +267,33 @@ export function AppHeader() {
     );
   }
 
+  // Antincendio: app a sé di OBO Hub (Marco 14/12/2026) che vive in questo sito: barra e menu suoi, senza le voci di Progettazione LPS
+  if (/\/antincendio(\/|$)/.test(percorso)) {
+    const gruppiAI: GruppoMenu[] = [
+      { id: "antincendio", titolo: "Antincendio", icona: Camera, voci: [
+        { chiave: "ai-sopralluogo", etichetta: "Sopralluogo (foto)", to: "/antincendio", icona: Camera } ] },
+      { id: "altro", titolo: "Altre pagine", icona: Briefcase, voci: [
+        { chiave: "ai-progetti", etichetta: "Progetti di tutte le app", href: `${URL_HUB}progetti.html`, icona: FolderOpen, attiva: false },
+        ...(abilitato && visibile("/progetti") ? [{ chiave: "lps", etichetta: "Progettazione LPS", to: "/", icona: Compass, attiva: false } as VoceMenu] : []) ] },
+    ];
+    return (
+      <>
+      <header className="sticky top-0 z-40 bg-card shadow-[0_2px_14px_rgba(0,0,0,0.07)]">
+        <div className="crm-barra flex h-12 items-center gap-3 px-3 sm:px-4">
+          <Griglia />
+          <a href={URL_HUB} title="OBO Hub: tutte le app" className="hidden shrink-0 whitespace-nowrap pr-3 text-base font-semibold text-white sm:block">OBO Hub</a>
+          <Link to="/antincendio" className="min-w-0 truncate whitespace-nowrap text-[15px] font-semibold text-white sm:border-l sm:border-white/55 sm:pl-3 sm:text-sm sm:font-normal">Antincendio</Link>
+          <nav aria-label="Accessi rapidi" className="ml-auto flex items-center">
+            {abilitato && nomeUtente ? <SeiIcone nome={nomeUtente} email={emailUtente} esci={esciSubito} riserva={riserva} /> : <IconaBarra etichetta="Tema" icona={IT} onClick={cambiaTema} titolo={`Aspetto: ${NOMI_TEMA[tema]}`} />}
+            <span className="flex lg:hidden"><IconaBarra etichetta={aperto ? "Chiudi" : "Menu"} icona={aperto ? X : Menu} onClick={() => setAperto((v) => !v)} espanso={aperto} /></span>
+          </nav>
+        </div>
+      </header>
+      <MenuLaterale app="antincendio" etichetta="Sezioni di Antincendio" gruppi={gruppiAI} piede={abilitato ? [] : piedeComune} percorso={percorso} aperto={aperto} onChiudi={chiudiMenu} hub={{ href: URL_HUB }} tuttiAperti />
+      </>
+    );
+  }
+
   return (
     <>
       <header className="sticky top-0 z-40 bg-card shadow-[0_2px_14px_rgba(0,0,0,0.07)]">

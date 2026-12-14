@@ -11,37 +11,38 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
-import { Route as AuthRouteImport } from './routes/auth'
-import { Route as ComputoMaterialiRouteImport } from './routes/computo-materiali'
-import { Route as NormaRouteImport } from './routes/norma'
 import { Route as AdminRouteImport } from './routes/admin'
-import { Route as RichiestaAccessoRouteImport } from './routes/richiesta-accesso'
-import { Route as RischioRouteImport } from './routes/rischio'
-import { Route as SpdRouteImport } from './routes/spd'
-import { Route as CalateRouteImport } from './routes/calate'
-import { Route as ProdottiRouteImport } from './routes/prodotti'
-import { Route as Modelli3dRouteImport } from './routes/modelli-3d'
+import { Route as AntenneRouteImport } from './routes/antenne'
+import { Route as AntincendioRouteImport } from './routes/antincendio'
 import { Route as AssistenteRouteImport } from './routes/assistente'
-import { Route as VerificheRouteImport } from './routes/verifiche'
-import { Route as VentoRouteImport } from './routes/vento'
-import { Route as ResistenzaTerraRouteImport } from './routes/resistenza-terra'
+import { Route as AuthRouteImport } from './routes/auth'
+import { Route as CalateRouteImport } from './routes/calate'
+import { Route as ComputoMaterialiRouteImport } from './routes/computo-materiali'
 import { Route as ContattiRouteImport } from './routes/contatti'
+import { Route as CruscottoRouteImport } from './routes/cruscotto'
 import { Route as DatiEdificioRouteImport } from './routes/dati-edificio'
 import { Route as DatiNormativiRouteImport } from './routes/dati-normativi'
 import { Route as DownloadCadRouteImport } from './routes/download-cad'
-import { Route as AntenneRouteImport } from './routes/antenne'
-import { Route as PaloRouteImport } from './routes/palo'
 import { Route as Edificio3dRouteImport } from './routes/edificio-3d'
 import { Route as GuidaRouteImport } from './routes/guida'
-import { Route as ParticolariRouteImport } from './routes/particolari'
-import { Route as CruscottoRouteImport } from './routes/cruscotto'
-import { Route as RichiesteRouteImport } from './routes/richieste'
-import { Route as SopralluogoRouteImport } from './routes/sopralluogo'
 import { Route as LicenzeRouteImport } from './routes/licenze'
+import { Route as Modelli3dRouteImport } from './routes/modelli-3d'
+import { Route as NormaRouteImport } from './routes/norma'
+import { Route as PaloRouteImport } from './routes/palo'
+import { Route as ParticolariRouteImport } from './routes/particolari'
 import { Route as PrivacyRouteImport } from './routes/privacy'
+import { Route as ProdottiRouteImport } from './routes/prodotti'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
+import { Route as ResistenzaTerraRouteImport } from './routes/resistenza-terra'
+import { Route as RichiestaAccessoRouteImport } from './routes/richiesta-accesso'
+import { Route as RichiesteRouteImport } from './routes/richieste'
+import { Route as RischioRouteImport } from './routes/rischio'
+import { Route as SopralluogoRouteImport } from './routes/sopralluogo'
+import { Route as SpdRouteImport } from './routes/spd'
 import { Route as StrumentiRouteImport } from './routes/strumenti'
 import { Route as TerminiRouteImport } from './routes/termini'
+import { Route as VentoRouteImport } from './routes/vento'
+import { Route as VerificheRouteImport } from './routes/verifiche'
 import { Route as AuthenticatedProfiloRouteImport } from './routes/_authenticated/profilo'
 import { Route as AuthenticatedProgettiRouteImport } from './routes/_authenticated/progetti'
 
@@ -54,54 +55,19 @@ const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
   id: '/_authenticated',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AuthRoute = AuthRouteImport.update({
-  id: '/auth',
-  path: '/auth',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ComputoMaterialiRoute = ComputoMaterialiRouteImport.update({
-  id: '/computo-materiali',
-  path: '/computo-materiali',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const NormaRoute = NormaRouteImport.update({
-  id: '/norma',
-  path: '/norma',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const AdminRoute = AdminRouteImport.update({
   id: '/admin',
   path: '/admin',
   getParentRoute: () => rootRouteImport,
 } as any)
-const RichiestaAccessoRoute = RichiestaAccessoRouteImport.update({
-  id: '/richiesta-accesso',
-  path: '/richiesta-accesso',
+const AntenneRoute = AntenneRouteImport.update({
+  id: '/antenne',
+  path: '/antenne',
   getParentRoute: () => rootRouteImport,
 } as any)
-const RischioRoute = RischioRouteImport.update({
-  id: '/rischio',
-  path: '/rischio',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const SpdRoute = SpdRouteImport.update({
-  id: '/spd',
-  path: '/spd',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const CalateRoute = CalateRouteImport.update({
-  id: '/calate',
-  path: '/calate',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ProdottiRoute = ProdottiRouteImport.update({
-  id: '/prodotti',
-  path: '/prodotti',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const Modelli3dRoute = Modelli3dRouteImport.update({
-  id: '/modelli-3d',
-  path: '/modelli-3d',
+const AntincendioRoute = AntincendioRouteImport.update({
+  id: '/antincendio',
+  path: '/antincendio',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AssistenteRoute = AssistenteRouteImport.update({
@@ -109,24 +75,29 @@ const AssistenteRoute = AssistenteRouteImport.update({
   path: '/assistente',
   getParentRoute: () => rootRouteImport,
 } as any)
-const VerificheRoute = VerificheRouteImport.update({
-  id: '/verifiche',
-  path: '/verifiche',
+const AuthRoute = AuthRouteImport.update({
+  id: '/auth',
+  path: '/auth',
   getParentRoute: () => rootRouteImport,
 } as any)
-const VentoRoute = VentoRouteImport.update({
-  id: '/vento',
-  path: '/vento',
+const CalateRoute = CalateRouteImport.update({
+  id: '/calate',
+  path: '/calate',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ResistenzaTerraRoute = ResistenzaTerraRouteImport.update({
-  id: '/resistenza-terra',
-  path: '/resistenza-terra',
+const ComputoMaterialiRoute = ComputoMaterialiRouteImport.update({
+  id: '/computo-materiali',
+  path: '/computo-materiali',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ContattiRoute = ContattiRouteImport.update({
   id: '/contatti',
   path: '/contatti',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CruscottoRoute = CruscottoRouteImport.update({
+  id: '/cruscotto',
+  path: '/cruscotto',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DatiEdificioRoute = DatiEdificioRouteImport.update({
@@ -137,16 +108,6 @@ const DatiEdificioRoute = DatiEdificioRouteImport.update({
 const DatiNormativiRoute = DatiNormativiRouteImport.update({
   id: '/dati-normativi',
   path: '/dati-normativi',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AntenneRoute = AntenneRouteImport.update({
-  id: '/antenne',
-  path: '/antenne',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const PaloRoute = PaloRouteImport.update({
-  id: '/palo',
-  path: '/palo',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DownloadCadRoute = DownloadCadRouteImport.update({
@@ -164,29 +125,29 @@ const GuidaRoute = GuidaRouteImport.update({
   path: '/guida',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ParticolariRoute = ParticolariRouteImport.update({
-  id: '/particolari',
-  path: '/particolari',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const CruscottoRoute = CruscottoRouteImport.update({
-  id: '/cruscotto',
-  path: '/cruscotto',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const RichiesteRoute = RichiesteRouteImport.update({
-  id: '/richieste',
-  path: '/richieste',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const SopralluogoRoute = SopralluogoRouteImport.update({
-  id: '/sopralluogo',
-  path: '/sopralluogo',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const LicenzeRoute = LicenzeRouteImport.update({
   id: '/licenze',
   path: '/licenze',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const Modelli3dRoute = Modelli3dRouteImport.update({
+  id: '/modelli-3d',
+  path: '/modelli-3d',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const NormaRoute = NormaRouteImport.update({
+  id: '/norma',
+  path: '/norma',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PaloRoute = PaloRouteImport.update({
+  id: '/palo',
+  path: '/palo',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ParticolariRoute = ParticolariRouteImport.update({
+  id: '/particolari',
+  path: '/particolari',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PrivacyRoute = PrivacyRouteImport.update({
@@ -194,9 +155,44 @@ const PrivacyRoute = PrivacyRouteImport.update({
   path: '/privacy',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ProdottiRoute = ProdottiRouteImport.update({
+  id: '/prodotti',
+  path: '/prodotti',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ResetPasswordRoute = ResetPasswordRouteImport.update({
   id: '/reset-password',
   path: '/reset-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ResistenzaTerraRoute = ResistenzaTerraRouteImport.update({
+  id: '/resistenza-terra',
+  path: '/resistenza-terra',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RichiestaAccessoRoute = RichiestaAccessoRouteImport.update({
+  id: '/richiesta-accesso',
+  path: '/richiesta-accesso',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RichiesteRoute = RichiesteRouteImport.update({
+  id: '/richieste',
+  path: '/richieste',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RischioRoute = RischioRouteImport.update({
+  id: '/rischio',
+  path: '/rischio',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SopralluogoRoute = SopralluogoRouteImport.update({
+  id: '/sopralluogo',
+  path: '/sopralluogo',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SpdRoute = SpdRouteImport.update({
+  id: '/spd',
+  path: '/spd',
   getParentRoute: () => rootRouteImport,
 } as any)
 const StrumentiRoute = StrumentiRouteImport.update({
@@ -207,6 +203,16 @@ const StrumentiRoute = StrumentiRouteImport.update({
 const TerminiRoute = TerminiRouteImport.update({
   id: '/termini',
   path: '/termini',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const VentoRoute = VentoRouteImport.update({
+  id: '/vento',
+  path: '/vento',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const VerificheRoute = VerificheRouteImport.update({
+  id: '/verifiche',
+  path: '/verifiche',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedProfiloRoute = AuthenticatedProfiloRouteImport.update({
@@ -222,73 +228,75 @@ const AuthenticatedProgettiRoute = AuthenticatedProgettiRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/auth': typeof AuthRoute
-  '/computo-materiali': typeof ComputoMaterialiRoute
-  '/norma': typeof NormaRoute
   '/admin': typeof AdminRoute
-  '/richiesta-accesso': typeof RichiestaAccessoRoute
-  '/rischio': typeof RischioRoute
-  '/spd': typeof SpdRoute
-  '/calate': typeof CalateRoute
-  '/prodotti': typeof ProdottiRoute
-  '/modelli-3d': typeof Modelli3dRoute
+  '/antenne': typeof AntenneRoute
+  '/antincendio': typeof AntincendioRoute
   '/assistente': typeof AssistenteRoute
-  '/verifiche': typeof VerificheRoute
-  '/vento': typeof VentoRoute
-  '/resistenza-terra': typeof ResistenzaTerraRoute
+  '/auth': typeof AuthRoute
+  '/calate': typeof CalateRoute
+  '/computo-materiali': typeof ComputoMaterialiRoute
   '/contatti': typeof ContattiRoute
+  '/cruscotto': typeof CruscottoRoute
   '/dati-edificio': typeof DatiEdificioRoute
   '/dati-normativi': typeof DatiNormativiRoute
-  '/antenne': typeof AntenneRoute
-  '/palo': typeof PaloRoute
   '/download-cad': typeof DownloadCadRoute
   '/edificio-3d': typeof Edificio3dRoute
   '/guida': typeof GuidaRoute
-  '/particolari': typeof ParticolariRoute
-  '/cruscotto': typeof CruscottoRoute
-  '/richieste': typeof RichiesteRoute
-  '/sopralluogo': typeof SopralluogoRoute
   '/licenze': typeof LicenzeRoute
+  '/modelli-3d': typeof Modelli3dRoute
+  '/norma': typeof NormaRoute
+  '/palo': typeof PaloRoute
+  '/particolari': typeof ParticolariRoute
   '/privacy': typeof PrivacyRoute
+  '/prodotti': typeof ProdottiRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/resistenza-terra': typeof ResistenzaTerraRoute
+  '/richiesta-accesso': typeof RichiestaAccessoRoute
+  '/richieste': typeof RichiesteRoute
+  '/rischio': typeof RischioRoute
+  '/sopralluogo': typeof SopralluogoRoute
+  '/spd': typeof SpdRoute
   '/strumenti': typeof StrumentiRoute
   '/termini': typeof TerminiRoute
+  '/vento': typeof VentoRoute
+  '/verifiche': typeof VerificheRoute
   '/profilo': typeof AuthenticatedProfiloRoute
   '/progetti': typeof AuthenticatedProgettiRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/auth': typeof AuthRoute
-  '/computo-materiali': typeof ComputoMaterialiRoute
-  '/norma': typeof NormaRoute
   '/admin': typeof AdminRoute
-  '/richiesta-accesso': typeof RichiestaAccessoRoute
-  '/rischio': typeof RischioRoute
-  '/spd': typeof SpdRoute
-  '/calate': typeof CalateRoute
-  '/prodotti': typeof ProdottiRoute
-  '/modelli-3d': typeof Modelli3dRoute
+  '/antenne': typeof AntenneRoute
+  '/antincendio': typeof AntincendioRoute
   '/assistente': typeof AssistenteRoute
-  '/verifiche': typeof VerificheRoute
-  '/vento': typeof VentoRoute
-  '/resistenza-terra': typeof ResistenzaTerraRoute
+  '/auth': typeof AuthRoute
+  '/calate': typeof CalateRoute
+  '/computo-materiali': typeof ComputoMaterialiRoute
   '/contatti': typeof ContattiRoute
+  '/cruscotto': typeof CruscottoRoute
   '/dati-edificio': typeof DatiEdificioRoute
   '/dati-normativi': typeof DatiNormativiRoute
-  '/antenne': typeof AntenneRoute
-  '/palo': typeof PaloRoute
   '/download-cad': typeof DownloadCadRoute
   '/edificio-3d': typeof Edificio3dRoute
   '/guida': typeof GuidaRoute
-  '/particolari': typeof ParticolariRoute
-  '/cruscotto': typeof CruscottoRoute
-  '/richieste': typeof RichiesteRoute
-  '/sopralluogo': typeof SopralluogoRoute
   '/licenze': typeof LicenzeRoute
+  '/modelli-3d': typeof Modelli3dRoute
+  '/norma': typeof NormaRoute
+  '/palo': typeof PaloRoute
+  '/particolari': typeof ParticolariRoute
   '/privacy': typeof PrivacyRoute
+  '/prodotti': typeof ProdottiRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/resistenza-terra': typeof ResistenzaTerraRoute
+  '/richiesta-accesso': typeof RichiestaAccessoRoute
+  '/richieste': typeof RichiesteRoute
+  '/rischio': typeof RischioRoute
+  '/sopralluogo': typeof SopralluogoRoute
+  '/spd': typeof SpdRoute
   '/strumenti': typeof StrumentiRoute
   '/termini': typeof TerminiRoute
+  '/vento': typeof VentoRoute
+  '/verifiche': typeof VerificheRoute
   '/profilo': typeof AuthenticatedProfiloRoute
   '/progetti': typeof AuthenticatedProgettiRoute
 }
@@ -296,37 +304,38 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
-  '/auth': typeof AuthRoute
-  '/computo-materiali': typeof ComputoMaterialiRoute
-  '/norma': typeof NormaRoute
   '/admin': typeof AdminRoute
-  '/richiesta-accesso': typeof RichiestaAccessoRoute
-  '/rischio': typeof RischioRoute
-  '/spd': typeof SpdRoute
-  '/calate': typeof CalateRoute
-  '/prodotti': typeof ProdottiRoute
-  '/modelli-3d': typeof Modelli3dRoute
+  '/antenne': typeof AntenneRoute
+  '/antincendio': typeof AntincendioRoute
   '/assistente': typeof AssistenteRoute
-  '/verifiche': typeof VerificheRoute
-  '/vento': typeof VentoRoute
-  '/resistenza-terra': typeof ResistenzaTerraRoute
+  '/auth': typeof AuthRoute
+  '/calate': typeof CalateRoute
+  '/computo-materiali': typeof ComputoMaterialiRoute
   '/contatti': typeof ContattiRoute
+  '/cruscotto': typeof CruscottoRoute
   '/dati-edificio': typeof DatiEdificioRoute
   '/dati-normativi': typeof DatiNormativiRoute
-  '/antenne': typeof AntenneRoute
-  '/palo': typeof PaloRoute
   '/download-cad': typeof DownloadCadRoute
   '/edificio-3d': typeof Edificio3dRoute
   '/guida': typeof GuidaRoute
-  '/particolari': typeof ParticolariRoute
-  '/cruscotto': typeof CruscottoRoute
-  '/richieste': typeof RichiesteRoute
-  '/sopralluogo': typeof SopralluogoRoute
   '/licenze': typeof LicenzeRoute
+  '/modelli-3d': typeof Modelli3dRoute
+  '/norma': typeof NormaRoute
+  '/palo': typeof PaloRoute
+  '/particolari': typeof ParticolariRoute
   '/privacy': typeof PrivacyRoute
+  '/prodotti': typeof ProdottiRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/resistenza-terra': typeof ResistenzaTerraRoute
+  '/richiesta-accesso': typeof RichiestaAccessoRoute
+  '/richieste': typeof RichiesteRoute
+  '/rischio': typeof RischioRoute
+  '/sopralluogo': typeof SopralluogoRoute
+  '/spd': typeof SpdRoute
   '/strumenti': typeof StrumentiRoute
   '/termini': typeof TerminiRoute
+  '/vento': typeof VentoRoute
+  '/verifiche': typeof VerificheRoute
   '/_authenticated/profilo': typeof AuthenticatedProfiloRoute
   '/_authenticated/progetti': typeof AuthenticatedProgettiRoute
 }
@@ -334,110 +343,113 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
-    | '/auth'
-    | '/computo-materiali'
-    | '/norma'
     | '/admin'
-    | '/richiesta-accesso'
-    | '/rischio'
-    | '/spd'
-    | '/calate'
-    | '/prodotti'
-    | '/modelli-3d'
+    | '/antenne'
+    | '/antincendio'
     | '/assistente'
-    | '/verifiche'
-    | '/vento'
-    | '/resistenza-terra'
+    | '/auth'
+    | '/calate'
+    | '/computo-materiali'
     | '/contatti'
+    | '/cruscotto'
     | '/dati-edificio'
     | '/dati-normativi'
-    | '/antenne'
-    | '/palo'
     | '/download-cad'
     | '/edificio-3d'
     | '/guida'
-    | '/particolari'
-    | '/cruscotto'
-    | '/richieste'
-    | '/sopralluogo'
     | '/licenze'
+    | '/modelli-3d'
+    | '/norma'
+    | '/palo'
+    | '/particolari'
     | '/privacy'
+    | '/prodotti'
     | '/reset-password'
+    | '/resistenza-terra'
+    | '/richiesta-accesso'
+    | '/richieste'
+    | '/rischio'
+    | '/sopralluogo'
+    | '/spd'
     | '/strumenti'
     | '/termini'
+    | '/vento'
+    | '/verifiche'
     | '/profilo'
     | '/progetti'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
-    | '/auth'
-    | '/computo-materiali'
-    | '/norma'
     | '/admin'
-    | '/richiesta-accesso'
-    | '/rischio'
-    | '/spd'
-    | '/calate'
-    | '/prodotti'
-    | '/modelli-3d'
+    | '/antenne'
+    | '/antincendio'
     | '/assistente'
-    | '/verifiche'
-    | '/vento'
-    | '/resistenza-terra'
+    | '/auth'
+    | '/calate'
+    | '/computo-materiali'
     | '/contatti'
+    | '/cruscotto'
     | '/dati-edificio'
     | '/dati-normativi'
-    | '/antenne'
-    | '/palo'
     | '/download-cad'
     | '/edificio-3d'
     | '/guida'
-    | '/particolari'
-    | '/cruscotto'
-    | '/richieste'
-    | '/sopralluogo'
     | '/licenze'
+    | '/modelli-3d'
+    | '/norma'
+    | '/palo'
+    | '/particolari'
     | '/privacy'
+    | '/prodotti'
     | '/reset-password'
+    | '/resistenza-terra'
+    | '/richiesta-accesso'
+    | '/richieste'
+    | '/rischio'
+    | '/sopralluogo'
+    | '/spd'
     | '/strumenti'
     | '/termini'
+    | '/vento'
+    | '/verifiche'
     | '/profilo'
     | '/progetti'
   id:
     | '__root__'
     | '/'
     | '/_authenticated'
-    | '/auth'
-    | '/computo-materiali'
-    | '/norma'
     | '/admin'
-    | '/richiesta-accesso'
-    | '/rischio'
-    | '/spd'
-    | '/calate'
-    | '/prodotti'
-    | '/modelli-3d'
+    | '/antenne'
+    | '/antincendio'
     | '/assistente'
-    | '/verifiche'
-    | '/vento'
-    | '/resistenza-terra'
+    | '/auth'
+    | '/calate'
+    | '/computo-materiali'
     | '/contatti'
+    | '/cruscotto'
     | '/dati-edificio'
     | '/dati-normativi'
-    | '/antenne'
-    | '/palo'
     | '/download-cad'
     | '/edificio-3d'
     | '/guida'
-    | '/particolari'
-    | '/cruscotto'
-    | '/richieste'
-    | '/sopralluogo'
     | '/licenze'
+    | '/modelli-3d'
+    | '/norma'
+    | '/palo'
+    | '/particolari'
     | '/privacy'
+    | '/prodotti'
     | '/reset-password'
+    | '/resistenza-terra'
+    | '/richiesta-accesso'
+    | '/richieste'
+    | '/rischio'
+    | '/sopralluogo'
+    | '/spd'
     | '/strumenti'
     | '/termini'
+    | '/vento'
+    | '/verifiche'
     | '/_authenticated/profilo'
     | '/_authenticated/progetti'
   fileRoutesById: FileRoutesById
@@ -445,37 +457,38 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
-  AuthRoute: typeof AuthRoute
-  ComputoMaterialiRoute: typeof ComputoMaterialiRoute
-  NormaRoute: typeof NormaRoute
   AdminRoute: typeof AdminRoute
-  RichiestaAccessoRoute: typeof RichiestaAccessoRoute
-  RischioRoute: typeof RischioRoute
-  SpdRoute: typeof SpdRoute
-  CalateRoute: typeof CalateRoute
-  ProdottiRoute: typeof ProdottiRoute
-  Modelli3dRoute: typeof Modelli3dRoute
+  AntenneRoute: typeof AntenneRoute
+  AntincendioRoute: typeof AntincendioRoute
   AssistenteRoute: typeof AssistenteRoute
-  VerificheRoute: typeof VerificheRoute
-  VentoRoute: typeof VentoRoute
-  ResistenzaTerraRoute: typeof ResistenzaTerraRoute
+  AuthRoute: typeof AuthRoute
+  CalateRoute: typeof CalateRoute
+  ComputoMaterialiRoute: typeof ComputoMaterialiRoute
   ContattiRoute: typeof ContattiRoute
+  CruscottoRoute: typeof CruscottoRoute
   DatiEdificioRoute: typeof DatiEdificioRoute
   DatiNormativiRoute: typeof DatiNormativiRoute
-  AntenneRoute: typeof AntenneRoute
-  PaloRoute: typeof PaloRoute
   DownloadCadRoute: typeof DownloadCadRoute
   Edificio3dRoute: typeof Edificio3dRoute
   GuidaRoute: typeof GuidaRoute
-  ParticolariRoute: typeof ParticolariRoute
-  CruscottoRoute: typeof CruscottoRoute
-  RichiesteRoute: typeof RichiesteRoute
-  SopralluogoRoute: typeof SopralluogoRoute
   LicenzeRoute: typeof LicenzeRoute
+  Modelli3dRoute: typeof Modelli3dRoute
+  NormaRoute: typeof NormaRoute
+  PaloRoute: typeof PaloRoute
+  ParticolariRoute: typeof ParticolariRoute
   PrivacyRoute: typeof PrivacyRoute
+  ProdottiRoute: typeof ProdottiRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
+  ResistenzaTerraRoute: typeof ResistenzaTerraRoute
+  RichiestaAccessoRoute: typeof RichiestaAccessoRoute
+  RichiesteRoute: typeof RichiesteRoute
+  RischioRoute: typeof RischioRoute
+  SopralluogoRoute: typeof SopralluogoRoute
+  SpdRoute: typeof SpdRoute
   StrumentiRoute: typeof StrumentiRoute
   TerminiRoute: typeof TerminiRoute
+  VentoRoute: typeof VentoRoute
+  VerificheRoute: typeof VerificheRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -494,27 +507,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/auth': {
-      id: '/auth'
-      path: '/auth'
-      fullPath: '/auth'
-      preLoaderRoute: typeof AuthRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/computo-materiali': {
-      id: '/computo-materiali'
-      path: '/computo-materiali'
-      fullPath: '/computo-materiali'
-      preLoaderRoute: typeof ComputoMaterialiRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/norma': {
-      id: '/norma'
-      path: '/norma'
-      fullPath: '/norma'
-      preLoaderRoute: typeof NormaRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/admin': {
       id: '/admin'
       path: '/admin'
@@ -522,46 +514,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/richiesta-accesso': {
-      id: '/richiesta-accesso'
-      path: '/richiesta-accesso'
-      fullPath: '/richiesta-accesso'
-      preLoaderRoute: typeof RichiestaAccessoRouteImport
+    '/antenne': {
+      id: '/antenne'
+      path: '/antenne'
+      fullPath: '/antenne'
+      preLoaderRoute: typeof AntenneRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/rischio': {
-      id: '/rischio'
-      path: '/rischio'
-      fullPath: '/rischio'
-      preLoaderRoute: typeof RischioRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/spd': {
-      id: '/spd'
-      path: '/spd'
-      fullPath: '/spd'
-      preLoaderRoute: typeof SpdRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/calate': {
-      id: '/calate'
-      path: '/calate'
-      fullPath: '/calate'
-      preLoaderRoute: typeof CalateRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/prodotti': {
-      id: '/prodotti'
-      path: '/prodotti'
-      fullPath: '/prodotti'
-      preLoaderRoute: typeof ProdottiRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/modelli-3d': {
-      id: '/modelli-3d'
-      path: '/modelli-3d'
-      fullPath: '/modelli-3d'
-      preLoaderRoute: typeof Modelli3dRouteImport
+    '/antincendio': {
+      id: '/antincendio'
+      path: '/antincendio'
+      fullPath: '/antincendio'
+      preLoaderRoute: typeof AntincendioRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/assistente': {
@@ -571,25 +535,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AssistenteRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/verifiche': {
-      id: '/verifiche'
-      path: '/verifiche'
-      fullPath: '/verifiche'
-      preLoaderRoute: typeof VerificheRouteImport
+    '/auth': {
+      id: '/auth'
+      path: '/auth'
+      fullPath: '/auth'
+      preLoaderRoute: typeof AuthRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/vento': {
-      id: '/vento'
-      path: '/vento'
-      fullPath: '/vento'
-      preLoaderRoute: typeof VentoRouteImport
+    '/calate': {
+      id: '/calate'
+      path: '/calate'
+      fullPath: '/calate'
+      preLoaderRoute: typeof CalateRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/resistenza-terra': {
-      id: '/resistenza-terra'
-      path: '/resistenza-terra'
-      fullPath: '/resistenza-terra'
-      preLoaderRoute: typeof ResistenzaTerraRouteImport
+    '/computo-materiali': {
+      id: '/computo-materiali'
+      path: '/computo-materiali'
+      fullPath: '/computo-materiali'
+      preLoaderRoute: typeof ComputoMaterialiRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/contatti': {
@@ -597,6 +561,13 @@ declare module '@tanstack/react-router' {
       path: '/contatti'
       fullPath: '/contatti'
       preLoaderRoute: typeof ContattiRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/cruscotto': {
+      id: '/cruscotto'
+      path: '/cruscotto'
+      fullPath: '/cruscotto'
+      preLoaderRoute: typeof CruscottoRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/dati-edificio': {
@@ -611,20 +582,6 @@ declare module '@tanstack/react-router' {
       path: '/dati-normativi'
       fullPath: '/dati-normativi'
       preLoaderRoute: typeof DatiNormativiRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/antenne': {
-      id: '/antenne'
-      path: '/antenne'
-      fullPath: '/antenne'
-      preLoaderRoute: typeof AntenneRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/palo': {
-      id: '/palo'
-      path: '/palo'
-      fullPath: '/palo'
-      preLoaderRoute: typeof PaloRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/download-cad': {
@@ -648,39 +605,39 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof GuidaRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/particolari': {
-      id: '/particolari'
-      path: '/particolari'
-      fullPath: '/particolari'
-      preLoaderRoute: typeof ParticolariRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/cruscotto': {
-      id: '/cruscotto'
-      path: '/cruscotto'
-      fullPath: '/cruscotto'
-      preLoaderRoute: typeof CruscottoRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/richieste': {
-      id: '/richieste'
-      path: '/richieste'
-      fullPath: '/richieste'
-      preLoaderRoute: typeof RichiesteRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/sopralluogo': {
-      id: '/sopralluogo'
-      path: '/sopralluogo'
-      fullPath: '/sopralluogo'
-      preLoaderRoute: typeof SopralluogoRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/licenze': {
       id: '/licenze'
       path: '/licenze'
       fullPath: '/licenze'
       preLoaderRoute: typeof LicenzeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/modelli-3d': {
+      id: '/modelli-3d'
+      path: '/modelli-3d'
+      fullPath: '/modelli-3d'
+      preLoaderRoute: typeof Modelli3dRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/norma': {
+      id: '/norma'
+      path: '/norma'
+      fullPath: '/norma'
+      preLoaderRoute: typeof NormaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/palo': {
+      id: '/palo'
+      path: '/palo'
+      fullPath: '/palo'
+      preLoaderRoute: typeof PaloRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/particolari': {
+      id: '/particolari'
+      path: '/particolari'
+      fullPath: '/particolari'
+      preLoaderRoute: typeof ParticolariRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/privacy': {
@@ -690,11 +647,60 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PrivacyRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/prodotti': {
+      id: '/prodotti'
+      path: '/prodotti'
+      fullPath: '/prodotti'
+      preLoaderRoute: typeof ProdottiRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/reset-password': {
       id: '/reset-password'
       path: '/reset-password'
       fullPath: '/reset-password'
       preLoaderRoute: typeof ResetPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/resistenza-terra': {
+      id: '/resistenza-terra'
+      path: '/resistenza-terra'
+      fullPath: '/resistenza-terra'
+      preLoaderRoute: typeof ResistenzaTerraRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/richiesta-accesso': {
+      id: '/richiesta-accesso'
+      path: '/richiesta-accesso'
+      fullPath: '/richiesta-accesso'
+      preLoaderRoute: typeof RichiestaAccessoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/richieste': {
+      id: '/richieste'
+      path: '/richieste'
+      fullPath: '/richieste'
+      preLoaderRoute: typeof RichiesteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/rischio': {
+      id: '/rischio'
+      path: '/rischio'
+      fullPath: '/rischio'
+      preLoaderRoute: typeof RischioRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sopralluogo': {
+      id: '/sopralluogo'
+      path: '/sopralluogo'
+      fullPath: '/sopralluogo'
+      preLoaderRoute: typeof SopralluogoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/spd': {
+      id: '/spd'
+      path: '/spd'
+      fullPath: '/spd'
+      preLoaderRoute: typeof SpdRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/strumenti': {
@@ -709,6 +715,20 @@ declare module '@tanstack/react-router' {
       path: '/termini'
       fullPath: '/termini'
       preLoaderRoute: typeof TerminiRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/vento': {
+      id: '/vento'
+      path: '/vento'
+      fullPath: '/vento'
+      preLoaderRoute: typeof VentoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/verifiche': {
+      id: '/verifiche'
+      path: '/verifiche'
+      fullPath: '/verifiche'
+      preLoaderRoute: typeof VerificheRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/profilo': {
@@ -744,39 +764,39 @@ const AuthenticatedRouteRouteWithChildren =
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
-  AuthRoute: AuthRoute,
-  ComputoMaterialiRoute: ComputoMaterialiRoute,
-  NormaRoute: NormaRoute,
   AdminRoute: AdminRoute,
-  RichiestaAccessoRoute: RichiestaAccessoRoute,
-  RischioRoute: RischioRoute,
-  SpdRoute: SpdRoute,
-  CalateRoute: CalateRoute,
-  ProdottiRoute: ProdottiRoute,
-  Modelli3dRoute: Modelli3dRoute,
+  AntenneRoute: AntenneRoute,
+  AntincendioRoute: AntincendioRoute,
   AssistenteRoute: AssistenteRoute,
-  VerificheRoute: VerificheRoute,
-  VentoRoute: VentoRoute,
-  ResistenzaTerraRoute: ResistenzaTerraRoute,
+  AuthRoute: AuthRoute,
+  CalateRoute: CalateRoute,
+  ComputoMaterialiRoute: ComputoMaterialiRoute,
   ContattiRoute: ContattiRoute,
+  CruscottoRoute: CruscottoRoute,
   DatiEdificioRoute: DatiEdificioRoute,
   DatiNormativiRoute: DatiNormativiRoute,
-  AntenneRoute: AntenneRoute,
-  PaloRoute: PaloRoute,
   DownloadCadRoute: DownloadCadRoute,
   Edificio3dRoute: Edificio3dRoute,
   GuidaRoute: GuidaRoute,
-  ParticolariRoute: ParticolariRoute,
-  CruscottoRoute: CruscottoRoute,
-  RichiesteRoute: RichiesteRoute,
-  SopralluogoRoute: SopralluogoRoute,
   LicenzeRoute: LicenzeRoute,
+  Modelli3dRoute: Modelli3dRoute,
+  NormaRoute: NormaRoute,
+  PaloRoute: PaloRoute,
+  ParticolariRoute: ParticolariRoute,
   PrivacyRoute: PrivacyRoute,
+  ProdottiRoute: ProdottiRoute,
   ResetPasswordRoute: ResetPasswordRoute,
+  ResistenzaTerraRoute: ResistenzaTerraRoute,
+  RichiestaAccessoRoute: RichiestaAccessoRoute,
+  RichiesteRoute: RichiesteRoute,
+  RischioRoute: RischioRoute,
+  SopralluogoRoute: SopralluogoRoute,
+  SpdRoute: SpdRoute,
   StrumentiRoute: StrumentiRoute,
   TerminiRoute: TerminiRoute,
+  VentoRoute: VentoRoute,
+  VerificheRoute: VerificheRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-

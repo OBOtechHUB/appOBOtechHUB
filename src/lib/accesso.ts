@@ -51,6 +51,7 @@ export const SEZIONE_PAGINA: Record<string, Sezione | "admin"> = {
   "/rischio": "rischio", "/edificio-3d": "captazione", "/antenne": "captazione", "/palo": "captazione", "/vento": "captazione", "/calate": "calate", "/resistenza-terra": "terra", "/spd": "spd",
   "/computo-materiali": "computo", "/particolari": "particolari", "/verifiche": "verifiche", "/prodotti": "prodotti",
   "/modelli-3d": "modelli3d", "/download-cad": "cad", "/admin": "admin",
+  "/antincendio": "app_antincendio", // app a sé di OBO Hub (Marco 14/12/2026): solo per chi l'ha abilitata
 };
 
 /** Percorso interno dell'app (senza la cartella di pubblicazione, es. /Lighting). */
@@ -133,6 +134,8 @@ export function puoVedere(a: Accesso, sezione: Sezione | "admin" | undefined): b
   if (a.profilo.ruolo === "admin") return true;
   if (!sezione) return true;
   if (sezione === "admin") return false;
+  // le app di OBO Hub che stanno in questo sito (es. Antincendio) si abilitano una per una, come nella pagina iniziale: «tutte» vale solo per LPS
+  if (sezione.startsWith("app_")) return a.profilo.sezioni.includes(sezione);
   return a.profilo.sezioni.includes("tutte") || a.profilo.sezioni.includes(sezione);
 }
 

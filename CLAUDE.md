@@ -21,6 +21,9 @@ App di progettazione della protezione contro i fulmini (CEI EN IEC 62305:2026-10
 - **DWG pesanti**: il lettore DWG del browser non supera 4 GB di memoria (una pianta da 93 MB non si apre). Conversione esterna: richiesta nella tabella `conversioni_dwg` (SQL 23) → workflow `converti-dwg.yml` (LibreDWG compilato sul computer di GitHub, `scripts/converti-dwg.ts`, `src/calcoli/importazione/dxfLeggero.ts`) → DXF leggero `.dxf.gz` accanto all'originale; in app `src/lib/conversioneDwg.ts` e pulsante «Converti» in Documentazione. Serve il segreto GitHub `SUPABASE_SERVICE_KEY` (mai nel repository); nel registro delle run mai nomi di file.
 - Provare ogni SQL su Postgres locale **con `set role authenticated`** e l'utente simulato, non da superutente (guasto del 25/11: policy con subquery su una tabella revocata agli utenti; risolto con funzione security definer).
 
+## App Antincendio (Marco 14/12/2026)
+- App a sé di OBO Hub che vive in questo sito: rotta `/antincendio` (`src/pages/AntincendioPage.tsx`), barra e menu suoi in `AppHeader.tsx`, sezione `app_antincendio` (in `puoVedere` le sezioni `app_…` si abilitano una per una: «tutte» vale solo per LPS), manutenzione `app:antincendio`, voce in `hub/config.js` del repo hub. Per ora contiene il sopralluogo, che è la stessa pagina del sopralluogo LPS (`PaginaSopralluogo` in `SopralluogoPage.tsx`, con tipi di foto suoi e senza «Metti nella relazione»): si salva nel progetto in `esteso.antincendio` (foto, appunti, vocali; storage `sopralluoghi`). Una modifica al sopralluogo vale per tutte e due le app.
+
 ## Versioni CAD e istruzioni
 - Ad ogni modifica di `public/cad/LPS.lsp` o delle istruzioni: aggiornare `src/calcoli/cad/versioni.ts` (`LSP_VERSIONE`, `ISTRUZIONI` rev/data), rigenerare i documenti e copiarli in `public/istruzioni/`. LPS.lsp è in latin-1.
 

@@ -2,38 +2,56 @@
  * Sopralluogo da telefono o tablet: foto per ricordare particolari e impianti esistenti, con didascalia,
  * tipo e nota (scritta o dettata) e messaggi vocali, più gli appunti e i vocali generali del sopralluogo. Le foto si salvano anche senza rete e si caricano quando
  * torna; quelle segnate vanno nella relazione. Tutto resta nel progetto attivo (`esteso.sopralluogo`).
+ * La stessa pagina serve all'app Antincendio (`esteso.antincendio`, tipi di foto suoi, niente relazione): `PaginaSopralluogo`.
  */
 import { useEffect, useRef, useState } from "react";
 import { Camera, ImagePlus, CloudUpload, WifiOff, Wifi, FolderOpen } from "lucide-react";
 import { Link } from "@tanstack/react-router";
-import { elencaProgetti, leggiProgetto, progettiCondivisi, utenteId } from "@/lib/progetti.functions";
+import { creaProgetto, elencaProgetti, leggiProgetto, progettiCondivisi, utenteId } from "@/lib/progetti.functions";
+import { SPECIFICA_ATTUALE } from "@/calcoli/progetto/specifiche";
 import { salvaAttivo } from "@/components/ProjectSync";
 import { useAccesso } from "@/lib/accesso";
 import { Button } from "@/components/ui/button";
 import { PageTitle } from "@/components/PageTitle";
 import { useDatiEdificio } from "@/lib/progettoStore";
-import { caricaSnapshot, impostaAttivo, snapshot, aggiornaEsteso, leggiAttivo, leggiEsteso, useAttivo, useEsteso, sopralluogoSchema, type Sopralluogo } from "@/lib/statoProgetto";
+import { caricaSnapshot, impostaAttivo, snapshot, snapshotVuoto, aggiornaEsteso, leggiAttivo, leggiEsteso, useAttivo, useEsteso, sopralluogoAntincendioSchema, sopralluogoSchema, type SopralluogoAntincendio } from "@/lib/statoProgetto";
 import { PulsanteDetta, NoteVocali } from "@/components/sopralluogo/Voce";
 import { LeggiTestoFoto } from "@/components/sopralluogo/LeggiTesto";
 import { useElencoAnimato } from "@/lib/animazioni";
 import { fotoInCoda, percorsoFoto, riduciFoto, salvaFoto, scaricaFoto, sincronizzaFoto } from "@/lib/fotoSopralluogo";
 
+/** foto, appunti e vocali: la parte comune ai due sopralluoghi (LPS e Antincendio) */
+type Sopralluogo = SopralluogoAntincendio;
 type Foto = Sopralluogo["foto"][number];
 type Categoria = Foto["categoria"];
 const cls = "h-11 w-full rounded-md border border-input bg-background px-3 text-base";
-const CATEGORIE: [Exclude<Categoria, "">, string][] = [["particolare", "Particolare da ricordare"], ["impianto", "Impianto esistente"], ["altro", "Altro"]];
-const vuoto = (): Sopralluogo => sopralluogoSchema.parse({});
+const CATEGORIE_LPS: [Exclude<Categoria, "">, string][] = [["particolare", "Particolare da ricordare"], ["impianto", "Impianto esistente"], ["altro", "Altro"]];
+/** tipi di foto dell'app Antincendio (Marco 14/12/2026) */
+export const CATEGORIE_ANTINCENDIO: [Exclude<Categoria, "">, string][] = [["attraversamento", "Attraversamento da sigillare"], ["compartimentazione", "Compartimentazione esistente"], ["canalina", "Canalina e cavi"], ["particolare", "Particolare da ricordare"], ["impianto", "Impianto esistente"], ["altro", "Altro"]];
+const vuoto = (): Sopralluogo => sopralluogoAntincendioSchema.parse({});
+const SOPRALLUOGO_VUOTO = sopralluogoSchema.parse({});
 
-export function SopralluogoPage() {
+export function SopralluogoPage() { return <PaginaSopralluogo chiave="sopralluogo" titolo="Sopralluogo" categorie={CATEGORIE_LPS} conRelazione />; }
+
+interface OpzioniSopralluogo {
+  /** dove si salva nel progetto: `esteso.sopralluogo` (LPS) o `esteso.antincendio` */
+  chiave: "sopralluogo" | "antincendio"; titolo: string; categorie: [Exclude<Categoria, "">, string][];
+  /** casella «Metti nella relazione» (solo LPS) */ conRelazione?: boolean | undefined;
+  /** si può creare un progetto da qui (chi usa solo Antincendio non apre «I miei progetti») */ conNuovoProgetto?: boolean | undefined;
+  esempioDidascalia?: string; esempioNota?: string; esempioAppunti?: string;
+}
+
+export function PaginaSopralluogo({ chiave, titolo, categorie: CATEGORIE, conRelazione, conNuovoProgetto, esempioDidascalia = "Cosa si vede (es. UTA lato nord, calata C3)", esempioNota = "Nota (es. ancoraggio da verificare, cavo esistente da collegare)", esempioAppunti = "Accessi alla copertura, impianti esistenti, cose da chiedere al cliente…" }: OpzioniSopralluogo) {
   const d = useDatiEdificio(), s = useEsteso(), attivo = useAttivo();
-  const so: Sopralluogo = { ...vuoto(), ...s.sopralluogo };
-  const leggiSo = (): Sopralluogo => ({ ...vuoto(), ...leggiEsteso().sopralluogo });
-  const setSo = (p: Partial<Sopralluogo>) => aggiornaEsteso({ sopralluogo: { ...leggiSo(), ...p } });
+  const so: Sopralluogo = { ...vuoto(), ...s[chiave] };
+  const leggiSo = (): Sopralluogo => ({ ...vuoto(), ...leggiEsteso()[chiave] });
+  // in LPS restano anche i dati del verbale di prima verifica che stanno nello stesso `esteso.sopralluogo`
+  const setSo = (p: Partial<Sopralluogo>) => { if (chiave === "sopralluogo") aggiornaEsteso({ sopralluogo: { ...SOPRALLUOGO_VUOTO, ...leggiEsteso().sopralluogo, ...leggiSo(), ...p } }); else aggiornaEsteso({ antincendio: { ...leggiSo(), ...p } }); };
   const elencoFoto = useElencoAnimato<HTMLUListElement>();
   const setFoto = (id: string, p: Partial<Foto>) => setSo({ foto: leggiSo().foto.map((x) => (x.id === id ? { ...x, ...p } : x)) });
   const [online, setOnline] = useState(typeof navigator === "undefined" ? true : navigator.onLine), [inCoda, setInCoda] = useState(0), [msg, setMsg] = useState(""), [occupato, setOccupato] = useState(false);
   const [anteprime, setAnteprime] = useState<Record<string, string>>({}), [filtro, setFiltro] = useState<Categoria | "tutte">("tutte"), [aperta, setAperta] = useState<string | null>(null);
-  const [categoriaNuove, setCategoriaNuove] = useState<Categoria>("particolare");
+  const [categoriaNuove, setCategoriaNuove] = useState<Categoria>(CATEGORIE[0]![0]);
   const fotoRef = useRef<HTMLInputElement>(null), galleriaRef = useRef<HTMLInputElement>(null);
 
   const aggiornaCoda = () => void fotoInCoda().then((c) => setInCoda(c.length));
@@ -67,21 +85,21 @@ export function SopralluogoPage() {
     } finally { setOccupato(false); aggiornaCoda(); if (fotoRef.current) fotoRef.current.value = ""; if (galleriaRef.current) galleriaRef.current.value = ""; }
   }
 
-  if (!attivo) return <ScegliProgetto />;
+  if (!attivo) return <ScegliProgetto titolo={titolo} conNuovoProgetto={conNuovoProgetto} />;
   const vis = [...so.foto].reverse().filter((f) => filtro === "tutte" || f.categoria === filtro);
   const conta = (c: Categoria | "tutte") => (c === "tutte" ? so.foto.length : so.foto.filter((f) => f.categoria === c).length);
   return <main className="mx-auto max-w-3xl space-y-4 px-4 py-6">
-    <PageTitle titolo="Sopralluogo" />
+    <PageTitle titolo={titolo} />
     <div className="flex flex-wrap items-center gap-2 text-sm">
       <span className="font-semibold">{attivo.codice ? `${attivo.codice} · ` : ""}{attivo.nome || d.nomeProgetto || "Progetto"}{d.comune ? ` – ${d.comune}` : ""}</span>
-      <Link to="/progetti" className="text-xs text-primary underline">Cambia progetto</Link>
+      {conNuovoProgetto ? <button type="button" className="text-xs text-primary underline" onClick={() => void salvaAttivo().then(() => impostaAttivo(null))}>Cambia progetto</button> : <Link to="/progetti" className="text-xs text-primary underline">Cambia progetto</Link>}
       <span className={`inline-flex items-center gap-1 rounded px-2 py-0.5 ${online ? "bg-green-600/15" : "bg-amber-500/20"}`}>{online ? <Wifi className="h-4 w-4" /> : <WifiOff className="h-4 w-4" />}{online ? "In linea" : "Senza rete: le foto restano sul telefono"}</span>
       {inCoda > 0 && <Button type="button" size="sm" variant="outline" onClick={() => void sincronizzaFoto().then(setInCoda)}><CloudUpload />{inCoda} foto da caricare</Button>}
     </div>
     {msg && <p role="status" className="text-sm">{msg}</p>}
 
     <section className="space-y-3 rounded-lg border bg-card p-4" aria-label="Nuove foto">
-      <div className="grid grid-cols-3 gap-1" role="radiogroup" aria-label="Tipo delle prossime foto">
+      <div className={`grid gap-1 ${CATEGORIE.length > 3 ? "grid-cols-2 sm:grid-cols-3" : "grid-cols-3"}`} role="radiogroup" aria-label="Tipo delle prossime foto">
         {CATEGORIE.map(([v, t]) => <Button key={v} type="button" role="radio" aria-checked={categoriaNuove === v} variant={categoriaNuove === v ? "default" : "outline"} className="h-auto min-h-11 whitespace-normal px-2 py-1 text-sm leading-tight" onClick={() => setCategoriaNuove(v)}>{t}</Button>)}
       </div>
       <div className="grid grid-cols-2 gap-2">
@@ -101,7 +119,7 @@ export function SopralluogoPage() {
         {anteprime[f.percorso] ? <img src={anteprime[f.percorso]} alt={f.didascalia || "Foto del sopralluogo"} className="aspect-[4/3] w-full object-cover" /> : <div className="flex aspect-[4/3] items-center justify-center bg-muted text-sm text-muted-foreground">Foto</div>}
       </button>
       <div className="space-y-2 p-3">
-        <input className={cls} value={f.didascalia} maxLength={300} placeholder="Cosa si vede (es. UTA lato nord, calata C3)" aria-label="Didascalia" onChange={(e) => setFoto(f.id, { didascalia: e.target.value })} />
+        <input className={cls} value={f.didascalia} maxLength={300} placeholder={esempioDidascalia} aria-label="Didascalia" onChange={(e) => setFoto(f.id, { didascalia: e.target.value })} />
         <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
           <span className="rounded bg-muted px-1.5 py-0.5">{CATEGORIE.find(([v]) => v === f.categoria)?.[1] ?? "Senza tipo"}</span>
           <span>{f.data ? new Date(f.data).toLocaleString("it-IT", { dateStyle: "short", timeStyle: "short" }) : ""}</span>
@@ -110,11 +128,11 @@ export function SopralluogoPage() {
         </div>
         {aperta === f.id && <>
           <select className={cls} value={f.categoria} aria-label="Tipo" onChange={(e) => setFoto(f.id, { categoria: e.target.value as Categoria })}><option value="">Senza tipo</option>{CATEGORIE.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select>
-          <textarea className={`${cls} h-20 py-2`} value={f.nota} maxLength={1000} placeholder="Nota (es. ancoraggio da verificare, cavo esistente da collegare)" aria-label="Nota" onChange={(e) => setFoto(f.id, { nota: e.target.value })} />
+          <textarea className={`${cls} h-20 py-2`} value={f.nota} maxLength={1000} placeholder={esempioNota} aria-label="Nota" onChange={(e) => setFoto(f.id, { nota: e.target.value })} />
           <PulsanteDetta valore={f.nota} onValore={(t) => setFoto(f.id, { nota: t })} etichetta="Detta la nota" massimo={1000} />
           <LeggiTestoFoto percorso={f.percorso} valore={f.nota} onValore={(t) => setFoto(f.id, { nota: t })} massimo={1000} />
           <NoteVocali compatto progetto={attivo.id} foto={f.id} vocali={so.vocali} onVocali={(v) => setSo({ vocali: v })} />
-          <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="h-5 w-5" checked={f.inRelazione} onChange={(e) => setFoto(f.id, { inRelazione: e.target.checked })} />Metti nella relazione</label>
+          {conRelazione && <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="h-5 w-5" checked={f.inRelazione} onChange={(e) => setFoto(f.id, { inRelazione: e.target.checked })} />Metti nella relazione</label>}
         </>}
       </div>
     </li>)}</ul>
@@ -122,7 +140,7 @@ export function SopralluogoPage() {
 
     <section className="rounded-lg border bg-card p-4" aria-labelledby="h-appunti">
       <h2 id="h-appunti" className="mb-2 font-semibold">Appunti del sopralluogo</h2>
-      <textarea className={`${cls} h-32 py-2`} value={so.appunti} maxLength={5000} placeholder="Accessi alla copertura, impianti esistenti, cose da chiedere al cliente…" aria-label="Appunti del sopralluogo" onChange={(e) => setSo({ appunti: e.target.value })} />
+      <textarea className={`${cls} h-32 py-2`} value={so.appunti} maxLength={5000} placeholder={esempioAppunti} aria-label="Appunti del sopralluogo" onChange={(e) => setSo({ appunti: e.target.value })} />
       <div className="mt-2"><PulsanteDetta valore={so.appunti} onValore={(t) => setSo({ appunti: t })} etichetta="Detta gli appunti" /></div>
       <p className="mt-2 text-xs text-muted-foreground">Puoi anche scrivere a voce con il microfono della tastiera del telefono.</p>
     </section>
@@ -136,7 +154,7 @@ export function SopralluogoPage() {
 }
 
 /** Nessun progetto aperto (es. progetto creato su un altro dispositivo, app riaperta): si sceglie qui, senza passare da Progetti. */
-function ScegliProgetto() {
+function ScegliProgetto({ titolo, conNuovoProgetto }: { titolo: string; conNuovoProgetto?: boolean | undefined }) {
   const accesso = useAccesso(), visitatore = !!accesso.profilo?.visitatore;
   const elencoProgetti = useElencoAnimato<HTMLUListElement>();
   const [lista, setLista] = useState<{ id: string; codice: string; nome: string; comune: string; data_modifica: string; condiviso?: string }[] | null>(null), [errore, setErrore] = useState(""), [busy, setBusy] = useState(false);
@@ -147,15 +165,27 @@ function ScegliProgetto() {
     catch (e) { setErrore(e instanceof Error ? e.message : "Progetto non aperto."); }
     finally { setBusy(false); }
   }
-  return <main className="mx-auto max-w-3xl px-4 py-8"><PageTitle titolo="Sopralluogo" />
+  const [codice, setCodice] = useState(""), [nome, setNome] = useState("");
+  async function nuovo() {
+    setBusy(true); setErrore("");
+    try { await salvaAttivo(); const n = nome.trim() || "Nuovo progetto"; const v = snapshotVuoto(); v.edificio = { ...v.edificio, nomeProgetto: n }; v.esteso = { ...v.esteso, specifiche: { calcolato: SPECIFICA_ATTUALE, rimandato: "" } };
+      const p = await creaProgetto({ data: { codice: codice.trim(), nome: n, comune: "", dati: v } }); await apri(p.id); }
+    catch (e) { setErrore(e instanceof Error ? e.message : "Progetto non creato."); setBusy(false); }
+  }
+  return <main className="mx-auto max-w-3xl px-4 py-8"><PageTitle titolo={titolo} />
     {visitatore ? <p className="mt-4 text-muted-foreground">I visitatori non salvano progetti nel cloud: il sopralluogo si fa con il proprio account.</p> : <>
       <p className="mt-4 text-muted-foreground">Scegli il progetto a cui collegare il sopralluogo: foto, note e vocali si salvano in quel progetto.</p>
       {errore && <p role="alert" className="mt-3 text-destructive">{errore}</p>}
-      {lista === null && !errore ? <p className="mt-4 text-sm text-muted-foreground">Carico i progetti…</p> : lista && !lista.length ? <p className="mt-4">Non hai ancora progetti: <Link to="/progetti" className="text-primary underline">creane uno in Progetti</Link>.</p> :
+      {conNuovoProgetto && <section className="mt-4 grid items-end gap-2 rounded-lg border bg-card p-3 sm:grid-cols-[1fr_2fr_auto]" aria-label="Nuovo progetto">
+        <label className="text-sm">Numero progetto CRM (facoltativo)<input className={cls} maxLength={100} placeholder="Es. P-2026-0142" value={codice} onChange={(e) => setCodice(e.target.value)} /></label>
+        <label className="text-sm">Nome del progetto<input className={cls} maxLength={200} placeholder="Nuovo progetto" value={nome} onChange={(e) => setNome(e.target.value)} /></label>
+        <Button disabled={busy} className="h-11" onClick={() => void nuovo()}>Nuovo progetto</Button>
+      </section>}
+      {lista === null && !errore ? <p className="mt-4 text-sm text-muted-foreground">Carico i progetti…</p> : lista && !lista.length ? (conNuovoProgetto ? <p className="mt-4 text-sm text-muted-foreground">Non hai ancora progetti: creane uno qui sopra.</p> : <p className="mt-4">Non hai ancora progetti: <Link to="/progetti" className="text-primary underline">creane uno in Progetti</Link>.</p>) :
         <ul className="mt-4 divide-y rounded-lg border" ref={elencoProgetti}>{(lista ?? []).map((p) => <li key={p.id} className="flex flex-wrap items-center justify-between gap-3 p-3">
           <span><b>{p.codice ? `${p.codice} · ` : ""}{p.nome}</b><span className="block text-xs text-muted-foreground">{p.condiviso ? `Condiviso da ${p.condiviso} · ` : ""}{p.comune || "Comune non indicato"} · modificato il {new Date(p.data_modifica).toLocaleDateString("it-IT")}</span></span>
           <Button disabled={busy} onClick={() => void apri(p.id)}><FolderOpen />Collega il sopralluogo</Button></li>)}</ul>}
-      <p className="mt-3 text-sm"><Link to="/progetti" className="text-primary underline">Tutti i progetti</Link></p>
+      {!conNuovoProgetto && <p className="mt-3 text-sm"><Link to="/progetti" className="text-primary underline">Tutti i progetti</Link></p>}
     </>}
   </main>;
 }

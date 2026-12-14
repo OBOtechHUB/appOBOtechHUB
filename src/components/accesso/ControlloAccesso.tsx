@@ -3,7 +3,7 @@ import { Link, Outlet, useRouterState } from "@tanstack/react-router";
 import { EntrataPagina } from "@/components/EntrataPagina";
 import { ShieldOff, Wrench } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { PUBBLICHE, SEZIONE_PAGINA, percorsoApp, prendiRitorno, puoVedere, salvaRitorno, useAccesso } from "@/lib/accesso";
+import { PUBBLICHE, SEZIONE_PAGINA, URL_HUB, percorsoApp, prendiRitorno, puoVedere, salvaRitorno, useAccesso } from "@/lib/accesso";
 import { PanoramicaPage } from "@/pages/PanoramicaPage";
 import { primaInManutenzione, urlManutenzione, useManutenzione } from "@/lib/manutenzione";
 import { registraUso } from "@/lib/registro";
@@ -22,7 +22,7 @@ export function ControlloAccesso() {
   const man = useManutenzione(a.profilo?.utente ?? a.stato, p);
   const sezPagina = SEZIONE_PAGINA[p];
   const inManutenzione = a.stato === "abilitato" && p !== "/admin" && !legale
-    ? primaInManutenzione(man?.sezioni, ["app:lps", sezPagina && sezPagina !== "admin" ? `lps:${sezPagina}` : undefined]) : null;
+    ? primaInManutenzione(man?.sezioni, sezPagina?.startsWith("app_") ? [`app:${sezPagina.slice(4)}`] : ["app:lps", sezPagina && sezPagina !== "admin" ? `lps:${sezPagina}` : undefined]) : null;
   const adminPassa = !!inManutenzione && (man?.admin || a.profilo?.ruolo === "admin");
   useEffect(() => { if (inManutenzione && !adminPassa) window.location.replace(urlManutenzione(inManutenzione)); }, [inManutenzione, adminPassa]);
   useEffect(() => { if (a.stato === "abilitato") registraUso("", !a.profilo?.visitatore); }, [a.stato, a.profilo?.visitatore]); // apertura dell'app
@@ -41,7 +41,7 @@ export function ControlloAccesso() {
     <ShieldOff className="mx-auto size-12 text-primary" strokeWidth={1.25} />
     <h1 className="mt-4 text-2xl font-bold">Sezione non abilitata</h1>
     <p className="mt-2 text-sm text-muted-foreground">Il tuo accesso non comprende questa sezione. Chiedi all'amministratore di abilitarla.</p>
-    <Button className="mt-6" asChild><Link to="/">Torna alla home</Link></Button>
+    <Button className="mt-6" asChild>{sezione.startsWith("app_") ? <a href={URL_HUB}>Torna a OBO Hub</a> : <Link to="/">Torna alla home</Link>}</Button>
   </main>;
   if (adminPassa) return <>
     <p role="status" className="mx-auto mt-3 flex max-w-5xl items-center gap-2 rounded-lg border-l-4 border-[#7a4b00] bg-[#fff4e0] px-4 py-2 text-sm text-[#5a3800]"><Wrench className="size-4 shrink-0" strokeWidth={1.5} />In manutenzione ({man?.sezioni[inManutenzione]?.nome ?? inManutenzione}): gli utenti vedono la pagina di manutenzione, tu la vedi perché sei admin.</p>
