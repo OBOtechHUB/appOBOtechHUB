@@ -89,7 +89,7 @@ export function PaginaSopralluogo({ chiave, titolo, categorie: CATEGORIE, conRel
   const vis = [...so.foto].reverse().filter((f) => filtro === "tutte" || f.categoria === filtro);
   const conta = (c: Categoria | "tutte") => (c === "tutte" ? so.foto.length : so.foto.filter((f) => f.categoria === c).length);
   return <main className="mx-auto max-w-3xl space-y-4 px-4 py-6">
-    <PageTitle titolo={titolo} />
+    <PageTitle titolo={titolo} indietro={!conNuovoProgetto} />
     <div className="flex flex-wrap items-center gap-2 text-sm">
       <span className="font-semibold">{attivo.codice ? `${attivo.codice} · ` : ""}{attivo.nome || d.nomeProgetto || "Progetto"}{d.comune ? ` – ${d.comune}` : ""}</span>
       {conNuovoProgetto ? <button type="button" className="text-xs text-primary underline" onClick={() => void salvaAttivo().then(() => impostaAttivo(null))}>Cambia progetto</button> : <Link to="/progetti" className="text-xs text-primary underline">Cambia progetto</Link>}
@@ -172,7 +172,7 @@ function ScegliProgetto({ titolo, conNuovoProgetto }: { titolo: string; conNuovo
       const p = await creaProgetto({ data: { codice: codice.trim(), nome: n, comune: "", dati: v } }); await apri(p.id); }
     catch (e) { setErrore(e instanceof Error ? e.message : "Progetto non creato."); setBusy(false); }
   }
-  return <main className="mx-auto max-w-3xl px-4 py-8"><PageTitle titolo={titolo} />
+  return <main className="mx-auto max-w-3xl px-4 py-8"><PageTitle titolo={titolo} indietro={!conNuovoProgetto} />
     {visitatore ? <p className="mt-4 text-muted-foreground">I visitatori non salvano progetti nel cloud: il sopralluogo si fa con il proprio account.</p> : <>
       <p className="mt-4 text-muted-foreground">Scegli il progetto a cui collegare il sopralluogo: foto, note e vocali si salvano in quel progetto.</p>
       {errore && <p role="alert" className="mt-3 text-destructive">{errore}</p>}
