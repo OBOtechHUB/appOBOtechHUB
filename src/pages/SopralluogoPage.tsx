@@ -5,7 +5,7 @@
  * La stessa pagina serve all'app Antincendio (`esteso.antincendio`, tipi di foto suoi, niente relazione): `PaginaSopralluogo`.
  */
 import { useEffect, useRef, useState } from "react";
-import { Camera, ImagePlus, CloudUpload, WifiOff, Wifi, FolderOpen } from "lucide-react";
+import { Camera, ImagePlus, CloudUpload, WifiOff, Wifi, FolderOpen, RefreshCw, Trash2 } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import { creaProgetto, elencaProgetti, leggiProgetto, progettiCondivisi, utenteId } from "@/lib/progetti.functions";
 import { SPECIFICA_ATTUALE } from "@/calcoli/progetto/specifiche";
@@ -52,7 +52,7 @@ export function PaginaSopralluogo({ chiave, titolo, categorie: CATEGORIE, conRel
   const [online, setOnline] = useState(typeof navigator === "undefined" ? true : navigator.onLine), [inCoda, setInCoda] = useState(0), [msg, setMsg] = useState(""), [occupato, setOccupato] = useState(false);
   const [anteprime, setAnteprime] = useState<Record<string, string>>({}), [filtro, setFiltro] = useState<Categoria | "tutte">("tutte"), [aperta, setAperta] = useState<string | null>(null);
   const [categoriaNuove, setCategoriaNuove] = useState<Categoria>(CATEGORIE[0]![0]);
-  const fotoRef = useRef<HTMLInputElement>(null), galleriaRef = useRef<HTMLInputElement>(null);
+  const fotoRef = useRef<HTMLInputElement>(null), galleriaRef = useRef<HTMLInputElement>(null), rifaiRef = useRef<HTMLInputElement>(null);
 
   const aggiornaCoda = () => void fotoInCoda().then((c) => setInCoda(c.length));
   useEffect(() => {
@@ -85,6 +85,29 @@ export function PaginaSopralluogo({ chiave, titolo, categorie: CATEGORIE, conRel
     } finally { setOccupato(false); aggiornaCoda(); if (fotoRef.current) fotoRef.current.value = ""; if (galleriaRef.current) galleriaRef.current.value = ""; }
   }
 
+  // rifare una foto già salvata (Marco 14/12/2026): resta la stessa scheda (didascalia, nota, tipo, vocali), cambia solo l'immagine.
+  // Il file vecchio resta nell'archivio, che non cancella mai nulla.
+  const [rifai, setRifai] = useState<string | null>(null);
+  async function rifaiFoto(files: FileList | null) {
+    const a = leggiAttivo(), id = rifai, file = files?.[0]; setRifai(null); if (rifaiRef.current) rifaiRef.current.value = "";
+    if (!a || !id || !file) return;
+    setOccupato(true); setMsg("");
+    try {
+      const percorso = await percorsoFoto(a.id); if (!percorso) { setMsg("Accedi per salvare le foto."); return; }
+      const blob = await riduciFoto(file); const esito = await salvaFoto(percorso, blob);
+      setAnteprime((x) => ({ ...x, [percorso]: URL.createObjectURL(blob) }));
+      setFoto(id, { percorso, data: new Date().toISOString() });
+      setMsg(esito === "in-coda" ? "Senza rete: la foto nuova resta sul telefono e si carica da sola quando torna la connessione." : "Foto sostituita.");
+    } finally { setOccupato(false); aggiornaCoda(); }
+  }
+  // eliminare una foto con la sua nota e i suoi vocali (Marco 14/12/2026): sparisce dal sopralluogo; il file resta nell'archivio
+  function eliminaFoto(f: Foto) {
+    const nv = leggiSo().vocali.filter((v) => v.foto === f.id).length;
+    if (!window.confirm(`Eliminare la foto${f.didascalia ? ` «${f.didascalia.slice(0, 60)}»` : ""} con la sua nota${nv ? ` e ${nv === 1 ? "il suo messaggio vocale" : `i suoi ${nv} messaggi vocali`}` : ""}?`)) return;
+    setSo({ foto: leggiSo().foto.filter((x) => x.id !== f.id), vocali: leggiSo().vocali.filter((v) => v.foto !== f.id) });
+    if (aperta === f.id) setAperta(null);
+  }
+
   if (!attivo) return <ScegliProgetto titolo={titolo} conNuovoProgetto={conNuovoProgetto} />;
   const vis = [...so.foto].reverse().filter((f) => filtro === "tutte" || f.categoria === filtro);
   const conta = (c: Categoria | "tutte") => (c === "tutte" ? so.foto.length : so.foto.filter((f) => f.categoria === c).length);
@@ -108,6 +131,7 @@ export function PaginaSopralluogo({ chiave, titolo, categorie: CATEGORIE, conRel
       </div>
       <input ref={fotoRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => void aggiungiFoto(e.target.files)} />
       <input ref={galleriaRef} type="file" accept="image/*" multiple className="hidden" onChange={(e) => void aggiungiFoto(e.target.files)} />
+      <input ref={rifaiRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => void rifaiFoto(e.target.files)} />
     </section>
 
     {so.foto.length > 0 && <div className="flex flex-wrap gap-1">
@@ -132,6 +156,10 @@ export function PaginaSopralluogo({ chiave, titolo, categorie: CATEGORIE, conRel
           <PulsanteDetta valore={f.nota} onValore={(t) => setFoto(f.id, { nota: t })} etichetta="Detta la nota" massimo={1000} />
           <LeggiTestoFoto percorso={f.percorso} valore={f.nota} onValore={(t) => setFoto(f.id, { nota: t })} massimo={1000} />
           <NoteVocali compatto progetto={attivo.id} foto={f.id} vocali={so.vocali} onVocali={(v) => setSo({ vocali: v })} />
+          <div className="flex flex-wrap gap-2">
+            <Button type="button" variant="outline" size="sm" disabled={occupato} onClick={() => { setRifai(f.id); rifaiRef.current?.click(); }}><RefreshCw />Rifai la foto</Button>
+            <Button type="button" variant="ghost" size="sm" className="text-destructive" onClick={() => eliminaFoto(f)}><Trash2 />Elimina la foto</Button>
+          </div>
           {conRelazione && <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="h-5 w-5" checked={f.inRelazione} onChange={(e) => setFoto(f.id, { inRelazione: e.target.checked })} />Metti nella relazione</label>}
         </>}
       </div>
