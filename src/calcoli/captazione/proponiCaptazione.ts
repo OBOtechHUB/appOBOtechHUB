@@ -718,6 +718,18 @@ export function proponiCaptazione(corpi: Corpo[], par: ParametriProposta): Propo
   for (const s of supporti) somma(s.codiceOBO, 1, "pz");
   for (const m of morsetti) somma(m.codiceOBO, 1, "pz");
   for (const k of compensatori) somma(k.codiceOBO, 1, "pz");
+  // aste di captazione proposte: prima non entravano in distinta (Deerns 15/12/2026: 10 aste nel riepilogo e nessuna riga).
+  // Un'asta della tabella senza codice (parete 1,0 / 2,0 / 2,5 m) entra comunque, con la descrizione e un avviso.
+  const senzaCodice = new Set<string>();
+  for (const as of aste) {
+    const cod = as.codiceOBO ?? cat.asta?.codice;
+    const d = as.descrizione ?? cat.asta?.descrizione ?? `Asta di captazione ${String(as.altezza).replace(".", ",")} m`;
+    if (cod) { somma(cod, 1, "pz", d, cat.riferimento); continue; }
+    senzaCodice.add(d);
+    const chiave = `senza-codice|${d}`, v = tab.get(chiave);
+    if (v) v.quantita += 1; else tab.set(chiave, { codice: "", descrizione: `${d} (codice da verificare)`, quantita: 1, unita: "pz", riferimento: cat.riferimento });
+  }
+  if (senzaCodice.size) avvisi.push(`Aste senza codice nella tabella dei prodotti (${[...senzaCodice].join("; ")}): sono in distinta senza codice, da completare`);
   const nSupCalate = supporti.filter((s) => s.tipo === "supporto calata").length;
   for (const a of supCalata.accessori ?? []) somma(a.codice, a.quantita * nSupCalate, "pz", a.descrizione, supCalata.riferimento);
   const distinta = [...tab.values()].map((v) => ({ ...v, quantita: v.unita === "m" ? Math.round(v.quantita * 100) / 100 : v.quantita }))

@@ -220,6 +220,11 @@ describe("proposta automatica della captazione", () => {
     expect(p.aste.every((a) => cat.some((c) => c.altezza === a.altezza)), info).toBe(true);
     // nessuna asta sul corpo alto, che ha la sua maglia
     expect(p.aste.some((a) => a.x < 38), info).toBe(false);
+    // ogni asta proposta è anche in distinta (stesso codice, una riga per codice, quantità = numero di aste)
+    expect(p.distinta.filter((v) => /asta|treppiede|irod/i.test(v.descrizione)).reduce((n, v) => n + v.quantita, 0), info).toBe(p.aste.length);
+    for (const cod of new Set(p.aste.map((x) => x.codiceOBO).filter(Boolean))) {
+      expect(p.distinta.find((v) => v.codice === cod)?.quantita, info).toBe(p.aste.filter((x) => x.codiceOBO === cod).length);
+    }
   });
   it("volume alto sopra la copertura: la maglia bassa non passa dentro il volume", () => {
     const p = proponiCaptazione([rett("C", 0, 0, 60, 40, 8), rett("V", 15, 10, 30, 20, 14)], LPL_II);
