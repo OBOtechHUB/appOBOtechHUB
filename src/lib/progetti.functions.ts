@@ -1,7 +1,7 @@
 /**
  * Progetti salvati: chiamate dirette a Supabase dal browser.
  * La sicurezza è garantita dalle regole RLS della tabella "progetti"
- * (ogni utente vede e modifica solo le proprie righe).
+ * (tutti gli utenti abilitati vedono i progetti; li modifica solo chi li ha creato o chi li ha in condivisione).
  * Le funzioni mantengono la firma ({ data }) delle vecchie funzioni server.
  */
 import { z } from "zod";
@@ -39,6 +39,13 @@ export interface ProgettoCondiviso { id: string; codice: string; nome: string; c
 export async function progettiCondivisi(): Promise<ProgettoCondiviso[]> {
   const { data, error } = await rpc("progetti_condivisi_con_me");
   return error ? [] : ((data ?? []) as ProgettoCondiviso[]);
+}
+export interface ProgettoDiAltri { id: string; codice: string; nome: string; comune: string; data_modifica: string; proprietario_nome: string; proprietario_email: string }
+/** Progetti dei colleghi che non sono né miei né condivisi con me: si vedono e si aprono in sola lettura (supabase/progetti-visibili-a-tutti.sql). */
+export async function progettiDiAltri(): Promise<ProgettoDiAltri[]> {
+  const { data, error } = await rpc("tutti_i_progetti");
+  if (error) return [];
+  return ((data ?? []) as (ProgettoDiAltri & { mio: boolean; condiviso: boolean })[]).filter((p) => !p.mio && !p.condiviso);
 }
 export interface Condivisione { utente: string; email: string; nome: string; attiva: boolean; aggiunta_il: string; proprietario: boolean }
 export async function condivisioni(progetto: string): Promise<Condivisione[]> {

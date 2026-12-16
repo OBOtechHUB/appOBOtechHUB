@@ -12,7 +12,7 @@ export async function salvaAttivo():Promise<void> {
   const dati=snapshot(),serializzato=JSON.stringify(dati);if(serializzato===attivo.salvato)return;
   // progetto emesso modificato: non si salva finché non si apre la revisione successiva o si annullano le modifiche
   if(modificatoDopoEmissione(dati.esteso?.emissione,dati))return;
-  const job=(async()=>{const {data}=await supabase.auth.getUser();if(!data.user||data.user.id!==attivo.proprietario||leggiAttivo()!==attivo)throw new Error("Sessione o progetto cambiati.");await salvaProgetto({data:{id:attivo.id,codice:attivo.codice,nome:dati.edificio.nomeProgetto||attivo.nome,comune:dati.edificio.comune,dati}});attivo.salvato=serializzato;})();
+  const job=(async()=>{const {data}=await supabase.auth.getUser();if(!data.user||leggiAttivo()!==attivo)throw new Error("Sessione o progetto cambiati.");if(data.user.id!==attivo.proprietario){attivo.salvato=serializzato;return;}/* progetto di un collega aperto in sola lettura: le modifiche non si salvano */await salvaProgetto({data:{id:attivo.id,codice:attivo.codice,nome:dati.edificio.nomeProgetto||attivo.nome,comune:dati.edificio.comune,dati}});attivo.salvato=serializzato;})();
   salvataggio=job;try{await job;}finally{if(salvataggio===job)salvataggio=null;}
   if(leggiAttivo()===attivo&&JSON.stringify(snapshot())!==serializzato)await salvaAttivo();
 }
