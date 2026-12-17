@@ -46,10 +46,10 @@
    "posa": "parete",
    "altezza": 1,
    "diametroMm": 16,
-   "codice": "",
+   "codice": "5401771",
    "descrizione": "Asta Ø 16 mm L 1,0 m a parete",
    "proponi": true,
-   "note": ""
+   "note": "Codice dal catalogo obo.it, stessa serie delle aste 5401801 e 5401879 (base filettata M16, Alu Ø 16). Da confermare con OBO."
   },
   {
    "id": "parete-1_5",
@@ -66,20 +66,20 @@
    "posa": "parete",
    "altezza": 2,
    "diametroMm": 16,
-   "codice": "",
+   "codice": "5401836",
    "descrizione": "Asta Ø 16 mm L 2,0 m a parete",
    "proponi": true,
-   "note": ""
+   "note": "Codice dal catalogo obo.it, stessa serie delle aste 5401801 e 5401879 (base filettata M16, Alu Ø 16). Da confermare con OBO."
   },
   {
    "id": "parete-2_5",
    "posa": "parete",
    "altezza": 2.5,
    "diametroMm": 16,
-   "codice": "",
+   "codice": "5401852",
    "descrizione": "Asta Ø 16 mm L 2,5 m a parete",
    "proponi": true,
-   "note": ""
+   "note": "Codice dal catalogo obo.it, stessa serie delle aste 5401801 e 5401879 (base filettata M16, Alu Ø 16). Da confermare con OBO."
   },
   {
    "id": "parete-3",
