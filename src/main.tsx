@@ -32,3 +32,13 @@ createRoot(radice).render(
     <RouterProvider router={router} />
   </StrictMode>,
 );
+
+// Niente zoom del browser (Marco 17/12/2026): stessa regola delle app dell'hub (comune/registro.js).
+// Si fermano Ctrl + rotella (anche il pizzico sul trackpad), Ctrl e + / - / 0 e il pizzico su iPad/iPhone.
+if (typeof window !== "undefined") {
+	window.addEventListener("wheel", (e) => { if (e.ctrlKey) e.preventDefault(); }, { passive: false });
+	window.addEventListener("keydown", (e) => {
+		if ((e.ctrlKey || e.metaKey) && ["+", "-", "=", "_", "0"].includes(e.key)) e.preventDefault();
+	}, true);
+	for (const n of ["gesturestart", "gesturechange", "gestureend"]) window.addEventListener(n, (e) => e.preventDefault(), { passive: false });
+}
