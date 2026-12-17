@@ -366,20 +366,23 @@ export function centroMinimo(m: Modello, x: number, y: number): number {
       t1 = Math.min(1, (-B + sq) / (2 * A));
       if (t0 >= t1) continue;
     }
-    // funzione concava in t: ricerca della sezione aurea
+    // funzione concava in t: il massimo si trova in forma chiusa (prima era una ricerca per sezione aurea,
+    // 40 passi per segmento a ogni chiamata: era la parte più lenta del calcolo)
     const phi = (t: number) => {
       const q = r2 - ((wx + t * vx) ** 2 + (wy + t * vy) ** 2);
       return az + t * (bz - az) + Math.sqrt(Math.max(0, q));
     };
-    let lo = t0, hi = t1;
-    const gr = 0.6180339887;
-    let c1 = hi - gr * (hi - lo), c2 = lo + gr * (hi - lo);
-    let f1 = phi(c1), f2 = phi(c2);
-    for (let it = 0; it < 40 && hi - lo > 1e-6; it++) {
-      if (f1 < f2) { lo = c1; c1 = c2; f1 = f2; c2 = lo + gr * (hi - lo); f2 = phi(c2); }
-      else { hi = c2; c2 = c1; f2 = f1; c1 = hi - gr * (hi - lo); f1 = phi(c1); }
+    let val = Math.max(phi(t0), phi(t1));
+    if (A >= 1e-12) {
+      const dz = bz - az;
+      const tm = -(wx * vx + wy * vy) / A;                 // punto del segmento più vicino al centro
+      const d2m = (wx + tm * vx) ** 2 + (wy + tm * vy) ** 2; // distanza² da quel punto
+      const R = r2 - d2m;
+      if (R > 0) {
+        const tOtt = Math.min(t1, Math.max(t0, tm + (dz * Math.sqrt(R)) / Math.sqrt(A * (A + dz * dz))));
+        val = Math.max(val, phi(tOtt));
+      }
     }
-    const val = Math.max(f1, f2, phi(t0), phi(t1));
     if (val > v) v = val;
   }
   return v;
