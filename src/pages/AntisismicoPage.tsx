@@ -12,6 +12,7 @@ import { PageTitle } from "@/components/PageTitle";
 import { aggiornaEsteso, useEsteso } from "@/lib/statoProgetto";
 import { useDatiEdificio } from "@/lib/progettoStore";
 import { ASTE, DATI_ELEMENTO, DATI_SISMICI, NOMI_ELEMENTO, NOMI_SUOLO, NOMI_TOPOGRAFIA, calcolaAntisismico, type DatiElemento, type DatiSismici, type Suolo, type TipoElemento, type Topografia } from "@/calcoli/antisismico/calcolo";
+import { DATI_ANCORAGGIO, verificaAncoraggio, type DatiAncoraggio } from "@/calcoli/antisismico/ancorante";
 import { relazioneAntisismico } from "@/calcoli/antisismico/relazione";
 import { creaDocx } from "@/lib/docx";
 import { scarica } from "@/lib/esportazioni";
@@ -26,16 +27,20 @@ export function AntisismicoPage() {
   const st = useEsteso(), de = useDatiEdificio();
   const s: DatiSismici = { ...DATI_SISMICI, ...(st.antisismico?.sismici ?? {}) };
   const e: DatiElemento = { ...DATI_ELEMENTO, ...(st.antisismico?.elemento ?? {}) };
-  const salva = (ps: Partial<DatiSismici>, pe: Partial<DatiElemento>) => { try { aggiornaEsteso({ antisismico: { sismici: { ...s, ...ps }, elemento: { ...e, ...pe } } }); } catch { /* valore fuori campo: si tiene il precedente */ } };
+  const a: DatiAncoraggio = { ...DATI_ANCORAGGIO, ...(st.antisismico?.ancoraggio ?? {}) };
+  const salva = (ps: Partial<DatiSismici>, pe: Partial<DatiElemento>, pa: Partial<DatiAncoraggio> = {}) => { try { aggiornaEsteso({ antisismico: { sismici: { ...s, ...ps }, elemento: { ...e, ...pe }, ancoraggio: { ...a, ...pa } } }); } catch { /* valore fuori campo: si tiene il precedente */ } };
+  const na = (k: keyof DatiAncoraggio, etichetta: string) => <Campo etichetta={etichetta}><CampoNumero className={inputCls} min={0} valore={a[k] as number} onValore={(v) => { if (v != null) salva({}, {}, { [k]: v }); }} /></Campo>;
+  const sn = (k: "fessurato" | "sismica" | "giocoRiempito", etichetta: string) => <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={a[k]} onChange={(ev) => salva({}, {}, { [k]: ev.target.checked })} />{etichetta}</label>;
   const ns = (k: keyof DatiSismici, etichetta: string) => <Campo etichetta={etichetta}><CampoNumero className={inputCls} min={0} valore={s[k] as number} onValore={(v) => { if (v != null) salva({ [k]: v }, {}); }} /></Campo>;
   const ne = (k: keyof DatiElemento, etichetta: string) => <Campo etichetta={etichetta}><CampoNumero className={inputCls} min={0} valore={e[k] as number} onValore={(v) => { if (v != null) salva({}, { [k]: v }); }} /></Campo>;
   const r = calcolaAntisismico(s, e);
+  const va = verificaAncoraggio(a, r.anc.trazione, r.anc.taglio);
   const [msg, setMsg] = useState("");
   async function relazioneWord() {
     setMsg("Preparo la relazione…");
     try {
       const rel = st.relazione, logo = await logoObo();
-      const doc = relazioneAntisismico({ sismici: s, elemento: e, committente: rel?.committente, opera: rel?.titoloOpera || de.nomeProgetto || undefined, comune: de.comune || undefined, codice: de.nomeProgetto || undefined, tecnico: rel?.tecnico, albo: rel?.albo, logo: logo ? bloccoImmagine(logo, 4.2, "sinistra", 3) : undefined, data: new Date() });
+      const doc = relazioneAntisismico({ sismici: s, elemento: e, ancoraggio: a, committente: rel?.committente, opera: rel?.titoloOpera || de.nomeProgetto || undefined, comune: de.comune || undefined, codice: de.nomeProgetto || undefined, tecnico: rel?.tecnico, albo: rel?.albo, logo: logo ? bloccoImmagine(logo, 4.2, "sinistra", 3) : undefined, data: new Date() });
       scarica(new Blob([creaDocx(doc)], { type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" }), `Relazione-antisismica-${(de.nomeProgetto || de.comune || "progetto").replace(/[^\w.-]+/g, "_")}.docx`);
       setMsg("Relazione scaricata.");
     } catch (er) { setMsg(er instanceof Error ? er.message : "Relazione non creata."); }
@@ -95,6 +100,39 @@ export function AntisismicoPage() {
       <p className="mt-3 text-sm">Su {f(e.lunghezza, 1)} m: <strong>{r.disp.nTrasv} controventi trasversali</strong> (a {r.disp.posizioniTrasv.map((v) => f(v, 1)).join(" · ")} m) e <strong>{r.disp.nLong} longitudinali</strong> (a {r.disp.posizioniLong.map((v) => f(v, 1)).join(" · ")} m). Ogni controvento va previsto nei due versi.</p>
       <p className="mt-2 text-sm">Ancorante del controvento: trazione <strong>{f(r.anc.trazione, 3)} kN</strong>, taglio <strong>{f(r.anc.taglio, 3)} kN</strong> · sostegno verticale: {f(r.anc.pesoPendino, 3)} kN per pendino. Da confrontare con la resistenza sismica dell'ancorante scelto.</p>
       {r.avvisi.length > 0 && <ul className="mt-3 list-disc space-y-1 rounded-[4px] border-l-4 border-[#b3261e] bg-[#fdecea] p-3 pl-8 text-sm text-[#7a1f16]" role="status">{r.avvisi.map((a) => <li key={a}>{a}</li>)}</ul>}
+    </section>
+
+    <section className={blocco} aria-label="Ancoraggio">
+      <h2 className={titolo}>4 · Ancoraggio al calcestruzzo (EN 1992-4)</h2>
+      <p className="mt-2 text-sm text-muted-foreground">Azioni dal punto 3: trazione {f(r.anc.trazione, 3)} kN, taglio {f(r.anc.taglio, 3)} kN. Le resistenze dell'ancorante si leggono nella sua ETA (in zona sismica i valori C1 o C2).</p>
+      <div className="mt-3 grid gap-4 sm:grid-cols-4">
+        {na("nx", "Ancoranti in direzione x")}
+        {na("ny", "Ancoranti in direzione y")}
+        {na("sx", "Interasse x (mm)")}
+        {na("sy", "Interasse y (mm)")}
+        {na("hef", "Profondità efficace hef (mm)")}
+        {na("dnom", "Diametro nominale (mm)")}
+        {na("fck", "Calcestruzzo fck (N/mm²)")}
+        {na("h", "Spessore dell'elemento (mm)")}
+        {na("c1", "Bordo nella direzione del taglio c1 (mm, 0 = lontano)")}
+        {na("c2", "Bordo laterale c2 (mm, 0 = lontano)")}
+        {na("NRks", "ETA: NRk,s acciaio (kN)")}
+        {na("NRkp", "ETA: NRk,p sfilamento (kN)")}
+        {na("VRks", "ETA: VRk,s acciaio (kN)")}
+        {na("gammaMsN", "ETA: γMs trazione")}
+        {na("gammaMsV", "ETA: γMs taglio")}
+        {na("gammaInst", "ETA: γinst")}
+        {na("k8", "ETA: k8 (pry-out)")}
+      </div>
+      <div className="mt-3 flex flex-wrap gap-5">{sn("sismica", "Verifica sismica (Allegato C)")}{sn("fessurato", "Calcestruzzo fessurato")}{sn("giocoRiempito", "Gioco tra ancorante e piastra riempito")}</div>
+      <div className="mt-3 overflow-x-auto"><table className="w-full min-w-[520px] text-sm">
+        <thead><tr className="border-b text-left"><th className="p-2">Verifica</th><th className="p-2 text-right">Azione (kN)</th><th className="p-2 text-right">Resistenza (kN)</th><th className="p-2 text-right">Utilizzo</th></tr></thead>
+        <tbody>
+          {[...va.trazione.map((v) => ({ ...v, g: "Trazione" })), ...va.taglio.map((v) => ({ ...v, g: "Taglio" }))].map((v) => <tr key={v.g + v.nome} className="border-b"><td className="p-2">{v.g} · {v.nome}</td><td className="p-2 text-right">{f(v.Ed, 3)}</td><td className="p-2 text-right">{f(v.Rd, 3)}</td><td className={"p-2 text-right font-semibold " + (v.uso > 1 ? "text-[#b3261e]" : "")}>{f(v.uso * 100, 0)} %</td></tr>)}
+          <tr className="border-b"><td className="p-2" colSpan={3}>Interazione trazione-taglio ({va.formulaInterazione})</td><td className={"p-2 text-right font-semibold " + (va.interazione > 1 ? "text-[#b3261e]" : "")}>{f(va.interazione, 2)}</td></tr>
+        </tbody></table></div>
+      <p className="mt-3 text-sm">Esito: <strong className={va.esito === "non verificato" ? "text-[#b3261e]" : ""}>{va.esito === "dati mancanti" ? "calcestruzzo verificato, mancano i dati dell'ETA" : va.esito}</strong></p>
+      <ul className="mt-2 list-disc space-y-1 pl-6 text-xs text-muted-foreground">{va.avvisi.map((x) => <li key={x}>{x}</li>)}</ul>
     </section>
 
     <div className="mt-5 flex flex-wrap items-center gap-3">

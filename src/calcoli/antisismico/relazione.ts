@@ -5,10 +5,11 @@
  */
 import type { Blocco, Documento, Run } from "@/lib/docx";
 import { PIEDE_OBO, dataLunga, el, firma, h1, it, oDc, p, tab, testataObo } from "@/calcoli/documenti/stileObo";
+import { verificaAncoraggio, type DatiAncoraggio } from "@/calcoli/antisismico/ancorante";
 import { NOMI_ELEMENTO, NOMI_SUOLO, NOMI_TOPOGRAFIA, calcolaAntisismico, type DatiElemento, type DatiSismici } from "@/calcoli/antisismico/calcolo";
 
 export interface IngressoRelazioneAntisismico {
-  sismici: DatiSismici; elemento: DatiElemento;
+  sismici: DatiSismici; elemento: DatiElemento; ancoraggio?: DatiAncoraggio | undefined;
   committente?: string | undefined; opera?: string | undefined; comune?: string | undefined; codice?: string | undefined;
   tecnico?: string | undefined; albo?: string | undefined; logo?: Blocco | undefined; data?: Date;
 }
@@ -59,6 +60,17 @@ export function relazioneAntisismico(x: IngressoRelazioneAntisismico): Documento
     ], [6, 3, 3]),
     p("Sono carichi di calcolo da confrontare con la resistenza dell'ancorante scelto (valutazione tecnica europea, verifica secondo EN 1992-4 in classe sismica C1 o C2 dove richiesta): la verifica dell'ancorante non è compresa in questa relazione."),
   ];
+  if (x.ancoraggio) {
+    const a = x.ancoraggio, va = verificaAncoraggio(a, r.anc.trazione, r.anc.taglio);
+    B.push(h1("7.1 Verifica dell'ancoraggio (EN 1992-4)"),
+      p(`Gruppo di ${va.n} ancorant${va.n > 1 ? "i" : "e"} (${a.nx} × ${a.ny}), hef = ${k(a.hef, 0)} mm, diametro ${k(a.dnom, 0)} mm, calcestruzzo fck = ${k(a.fck, 0)} N/mm² ${a.fessurato ? "fessurato" : "non fessurato"}, spessore ${k(a.h, 0)} mm; bordi c1 = ${a.c1 > 0 ? k(a.c1, 0) + " mm" : "lontano"}, c2 = ${a.c2 > 0 ? k(a.c2, 0) + " mm" : "lontano"}. ${a.sismica ? `Verifica sismica secondo l'Allegato C, gioco ${a.giocoRiempito ? "riempito" : "non riempito"}.` : "Verifica statica."} Resistenze dell'ancorante dall'ETA: NRk,s = ${k(a.NRks, 1)} kN, NRk,p = ${k(a.NRkp, 1)} kN, VRk,s = ${k(a.VRks, 1)} kN.`),
+      tab(["Verifica", "Azione (kN)", "Resistenza (kN)", "Utilizzo"], [
+        ...va.trazione.map((v) => [`Trazione – ${v.nome}`, k(v.Ed, 3), k(v.Rd, 3), `${k(v.uso * 100, 0)} %`]),
+        ...va.taglio.map((v) => [`Taglio – ${v.nome}`, k(v.Ed, 3), k(v.Rd, 3), `${k(v.uso * 100, 0)} %`]),
+        [`Interazione (${va.formulaInterazione})`, "—", "—", k(va.interazione, 2)],
+      ], [6, 2, 2, 2]),
+      p(`Esito: ${va.esito === "dati mancanti" ? "rotture del calcestruzzo verificate; mancano le resistenze dell'acciaio dall'ETA" : va.esito}.`), el(...va.avvisi));
+  }
   if (r.avvisi.length) B.push(h1("8. Avvisi"), el(...r.avvisi));
   B.push(h1(r.avvisi.length ? "9. Limiti" : "8. Limiti"), p("Metodo statico equivalente, azione sismica orizzontale; l'azione verticale è trascurata. La verifica dei prodotti, degli ancoranti e dell'interazione con la struttura spetta al progettista. Calcolo di supporto da validare da tecnico abilitato."));
   B.push(...firma(`${x.comune || "Luogo"}, ${dataLunga(data)}`, "Il progettista", [...oDc(x.tecnico, "nome del progettista"), ...(x.albo ? [{ t: ` · ${x.albo}` } as Run] : [])]));
