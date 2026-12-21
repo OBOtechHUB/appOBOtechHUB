@@ -51,6 +51,7 @@ export const SEZIONE_PAGINA: Record<string, Sezione | "admin"> = {
   "/rischio": "rischio", "/edificio-3d": "captazione", "/antenne": "captazione", "/palo": "captazione", "/vento": "captazione", "/calate": "calate", "/resistenza-terra": "terra", "/spd": "spd",
   "/computo-materiali": "computo", "/particolari": "particolari", "/verifiche": "verifiche", "/prodotti": "prodotti",
   "/modelli-3d": "modelli3d", "/download-cad": "cad", "/admin": "admin",
+  "/antisismico": "app_antisismico", // app a sé di OBO Hub (Marco 21/12/2026): solo per chi l'ha abilitata
   "/antincendio": "app_antincendio", // app a sé di OBO Hub (Marco 14/12/2026): solo per chi l'ha abilitata
 };
 

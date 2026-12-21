@@ -14,6 +14,7 @@ import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as AntenneRouteImport } from './routes/antenne'
 import { Route as AntincendioRouteImport } from './routes/antincendio'
+import { Route as AntisismicoRouteImport } from './routes/antisismico'
 import { Route as AssistenteRouteImport } from './routes/assistente'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as CalateRouteImport } from './routes/calate'
@@ -68,6 +69,11 @@ const AntenneRoute = AntenneRouteImport.update({
 const AntincendioRoute = AntincendioRouteImport.update({
   id: '/antincendio',
   path: '/antincendio',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AntisismicoRoute = AntisismicoRouteImport.update({
+  id: '/antisismico',
+  path: '/antisismico',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AssistenteRoute = AssistenteRouteImport.update({
@@ -231,6 +237,7 @@ export interface FileRoutesByFullPath {
   '/admin': typeof AdminRoute
   '/antenne': typeof AntenneRoute
   '/antincendio': typeof AntincendioRoute
+  '/antisismico': typeof AntisismicoRoute
   '/assistente': typeof AssistenteRoute
   '/auth': typeof AuthRoute
   '/calate': typeof CalateRoute
@@ -268,6 +275,7 @@ export interface FileRoutesByTo {
   '/admin': typeof AdminRoute
   '/antenne': typeof AntenneRoute
   '/antincendio': typeof AntincendioRoute
+  '/antisismico': typeof AntisismicoRoute
   '/assistente': typeof AssistenteRoute
   '/auth': typeof AuthRoute
   '/calate': typeof CalateRoute
@@ -307,6 +315,7 @@ export interface FileRoutesById {
   '/admin': typeof AdminRoute
   '/antenne': typeof AntenneRoute
   '/antincendio': typeof AntincendioRoute
+  '/antisismico': typeof AntisismicoRoute
   '/assistente': typeof AssistenteRoute
   '/auth': typeof AuthRoute
   '/calate': typeof CalateRoute
@@ -346,6 +355,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/antenne'
     | '/antincendio'
+    | '/antisismico'
     | '/assistente'
     | '/auth'
     | '/calate'
@@ -383,6 +393,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/antenne'
     | '/antincendio'
+    | '/antisismico'
     | '/assistente'
     | '/auth'
     | '/calate'
@@ -421,6 +432,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/antenne'
     | '/antincendio'
+    | '/antisismico'
     | '/assistente'
     | '/auth'
     | '/calate'
@@ -460,6 +472,7 @@ export interface RootRouteChildren {
   AdminRoute: typeof AdminRoute
   AntenneRoute: typeof AntenneRoute
   AntincendioRoute: typeof AntincendioRoute
+  AntisismicoRoute: typeof AntisismicoRoute
   AssistenteRoute: typeof AssistenteRoute
   AuthRoute: typeof AuthRoute
   CalateRoute: typeof CalateRoute
@@ -526,6 +539,13 @@ declare module '@tanstack/react-router' {
       path: '/antincendio'
       fullPath: '/antincendio'
       preLoaderRoute: typeof AntincendioRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/antisismico': {
+      id: '/antisismico'
+      path: '/antisismico'
+      fullPath: '/antisismico'
+      preLoaderRoute: typeof AntisismicoRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/assistente': {
@@ -767,6 +787,7 @@ const rootRouteChildren: RootRouteChildren = {
   AdminRoute: AdminRoute,
   AntenneRoute: AntenneRoute,
   AntincendioRoute: AntincendioRoute,
+  AntisismicoRoute: AntisismicoRoute,
   AssistenteRoute: AssistenteRoute,
   AuthRoute: AuthRoute,
   CalateRoute: CalateRoute,
