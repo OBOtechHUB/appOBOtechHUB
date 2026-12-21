@@ -24,6 +24,9 @@ App di progettazione della protezione contro i fulmini (CEI EN IEC 62305:2026-10
 ## App Antincendio (Marco 14/12/2026)
 - App a sé di OBO Hub che vive in questo sito: rotta `/antincendio` (`src/pages/AntincendioPage.tsx`), barra e menu suoi in `AppHeader.tsx`, sezione `app_antincendio` (in `puoVedere` le sezioni `app_…` si abilitano una per una: «tutte» vale solo per LPS), manutenzione `app:antincendio`, voce in `hub/config.js` del repo hub. Per ora contiene il sopralluogo, che è la stessa pagina del sopralluogo LPS (`PaginaSopralluogo` in `SopralluogoPage.tsx`, con tipi di foto suoi e senza «Metti nella relazione»): si salva nel progetto in `esteso.antincendio` (foto, appunti, vocali; storage `sopralluoghi`). Una modifica al sopralluogo vale per tutte e due le app.
 
+## App Antisismico (Marco 21/12/2026)
+- App a sé di OBO Hub in questo sito: rotta `/antisismico` (`src/pages/AntisismicoPage.tsx`), barra e menu suoi in `AppHeader.tsx`, sezione `app_antisismico`, voce in `hub/config.js` del repo hub. Calcoli in `src/calcoli/antisismico/calcolo.ts` (+test): Ss/St, Sa (NTC 2018 §7.2.3), Fa = Sa·Wa·γa/qa, sforzi nei controventi, snellezza e trazione dell'asta filettata, disposizione (primi controventi entro 2 m / 12 m dalle estremità), carichi sugli ancoranti; relazione Word in `relazione.ts`. Dati nel progetto in `esteso.antisismico`. In prova (amministratore e Andrea Lequoque): niente novità. Da fare: scelta dei prodotti OBO con i carichi ammessi, verifica degli ancoranti.
+
 ## Versioni CAD e istruzioni
 - Ad ogni modifica di `public/cad/LPS.lsp` o delle istruzioni: aggiornare `src/calcoli/cad/versioni.ts` (`LSP_VERSIONE`, `ISTRUZIONI` rev/data), rigenerare i documenti e copiarli in `public/istruzioni/`. LPS.lsp è in latin-1.
 
