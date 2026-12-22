@@ -46,17 +46,25 @@ async function costruisciIndice(): Promise<Map<string, string>> {
   return indice;
 }
 
+/** Percorso del file nell'archivio; «assente» = l'elenco c'è e il file non c'è (inutile chiederlo: darebbe solo un errore nei registri). */
+export function cercaInIndice(indice: ReadonlyMap<string, string>, file: string): { percorso: string } | "assente" | "elenco vuoto" {
+  if (!indice.size) return "elenco vuoto";
+  const percorso = indice.get(file.toLowerCase());
+  return percorso ? { percorso } : "assente";
+}
+
 async function percorsoInArchivio(file: string): Promise<string | null> {
   if (!indiceArchivio) indiceArchivio = costruisciIndice();
   const indice = await indiceArchivio;
   if (indice.size === 0) indiceArchivio = null; // utente non collegato o bucket vuoto: riprova la prossima volta
-  return indice.get(file.toLowerCase()) ?? null;
+  const r = cercaInIndice(indice, file);
+  return r === "assente" ? null : r === "elenco vuoto" ? file : r.percorso;
 }
 
 export const firmaSupabase: FirmaArchivio = async (file) => {
   try {
     const { supabase } = await import("@/integrations/supabase/client");
-    const percorso = (await percorsoInArchivio(file)) ?? file;
+    const percorso = await percorsoInArchivio(file); if (!percorso) return null;
     const { data, error } = await supabase.storage.from(BUCKET_PARTICOLARI).createSignedUrl(percorso, 3600);
     return error || !data ? null : data.signedUrl;
   } catch {

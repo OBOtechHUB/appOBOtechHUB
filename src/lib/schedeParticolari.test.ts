@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from "vitest";
-import { trovaSchedaPdf, svuotaCacheSchede, CARTELLA_ONEDRIVE, fileCollegato, trovaFileArchivio } from "./schedeParticolari";
+import { cercaInIndice, trovaSchedaPdf, svuotaCacheSchede, CARTELLA_ONEDRIVE, fileCollegato, trovaFileArchivio } from "./schedeParticolari";
 
 const risposta = (ok: boolean, tipo: string) => async () => ({ ok, headers: new Headers({ "content-type": tipo }) });
 const nessunArchivio = async () => null;
@@ -40,5 +40,12 @@ describe("file collegati (DWG/DXF)", () => {
     expect(await trovaFileArchivio("A.dwg", async (f) => `https://x/${f}`)).toBe("https://x/A.dwg");
     expect(await trovaFileArchivio("A.dwg", async () => null)).toBeNull();
     expect(await trovaFileArchivio("", async () => "no")).toBeNull();
+  });
+});
+
+describe("indice dell'archivio", () => {
+  it("un file che non c'è non si chiede; con l'elenco vuoto si prova lo stesso", () => {
+    const i = new Map([["a.pdf", "cartella/A.pdf"]]);
+    expect(cercaInIndice(i, "A.pdf")).toEqual({ percorso: "cartella/A.pdf" }); expect(cercaInIndice(i, "A.dxf")).toBe("assente"); expect(cercaInIndice(new Map(), "A.pdf")).toBe("elenco vuoto");
   });
 });
