@@ -254,7 +254,7 @@ export function rettangoloMinimo(punti: Punto2[]) {
 
 export const STATO_COMBINATO = {
   NON_COPERTURA: 0,
-  PROTETTA_SFERA: 1,   // verde
+  PROTETTA_SFERA: 1,   // azzurro OBO
   PROTETTA_MAGLIA: 2,  // blu
   ESPOSTA: 3,          // rosso
 } as const;

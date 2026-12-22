@@ -41,6 +41,12 @@ App di progettazione della protezione contro i fulmini (CEI EN IEC 62305:2026-10
 
 - La tabella `staffaggi_progetti` (SQL 32) resta nel database, vuota e non più usata. `catalogo-staffaggi.yml` (mensile, 5 ore circa) scrive `public/dati/obo-staffaggi.json` per i codici degli altri materiali. In prova: niente novità.
 
+## Aste e strategie della captazione (Marco 22/12/2026)
+- **Aste a parete a fianco della struttura, mai sopra** (`src/calcoli/captazione/posaAste.ts`): punta = cima della struttura + lunghezza − tratto di fissaggio (0,5 m, campo in Edificio 3D, di base l'interasse dei supporti di «Carico del vento»). Senza una struttura vicina l'asta è su base. Ogni asta si collega al conduttore più vicino; due supporti 5412609 per asta in distinta.
+- Strategia `bordi` = tondo solo sui bordi delle coperture + aste (come le soluzioni di Tommaso).
+- Particolari disegnati da noi: `HUB-T2.51` (a fianco), `HUB-T2.52` (su base), `HUB-T2.53` (isolata isFang/isCon, tipologico A-4), con campo `disegno` mostrato in `SchedaParticolare`.
+- Niente verde anche in LPS: zone protette in #7694A4, scritte «adeguata» in ardesia.
+
 ## Versioni CAD e istruzioni
 - Ad ogni modifica di `public/cad/LPS.lsp` o delle istruzioni: aggiornare `src/calcoli/cad/versioni.ts` (`LSP_VERSIONE`, `ISTRUZIONI` rev/data), rigenerare i documenti e copiarli in `public/istruzioni/`. LPS.lsp è in latin-1.
 

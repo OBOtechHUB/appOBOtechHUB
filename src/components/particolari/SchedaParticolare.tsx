@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { fileCollegato, statoArchivio, trovaFileArchivio, trovaSchedaPdf, type SchedaPdf } from "@/lib/schedeParticolari";
+import { disegnoSchema, svgTipologico } from "@/calcoli/particolari/tipologico";
 import { VisualizzatoreDxf } from "./VisualizzatoreDxf";
 import { CodiceObo } from "@/components/prodotti/CodiceObo";
 
@@ -12,6 +13,8 @@ export interface DatiSchedaParticolare {
   nome: string;
   immagine?: string | null | undefined;
   note?: string | null | undefined;
+  /** tipologico disegnato nell'app (al posto della scheda PDF) */
+  disegno?: unknown;
   componenti: {
     codiceOBO: string | null;
     descrizione: string;
@@ -37,7 +40,7 @@ export function SchedaParticolare({ particolare, open, onOpenChange }: {
   const [archivio, setArchivio] = useState<{ collegato: boolean; file: number } | null>(null);
   useEffect(() => {
     setPdf(null); setDwg(null); setDxf(null); setArchivio(null);
-    if (!open) return;
+    if (!open || !particolare.immagine) return;
     let attivo = true;
     void trovaSchedaPdf(particolare.immagine).then((risultato) => {
       if (!attivo) return;
@@ -49,7 +52,7 @@ export function SchedaParticolare({ particolare, open, onOpenChange }: {
     return () => { attivo = false; };
   }, [open, particolare.id, particolare.immagine]);
 
-  const vistaPdf = <>
+  const vistaPdf = particolare.disegno && !particolare.immagine ? <div className="[&_svg]:h-auto [&_svg]:max-w-full" role="img" aria-label={`Disegno ${particolare.nome}`} dangerouslySetInnerHTML={{ __html: svgTipologico(disegnoSchema.parse(particolare.disegno), { titolo: particolare.nome }) }} /> : <>
     {!pdf && <p role="status" className="text-sm text-muted-foreground">Caricamento scheda…</p>}
     {pdf?.tipo === "locale" && <iframe src={pdf.url} title={`PDF ${particolare.id}`} className="h-[70vh] w-full border" />}
     {pdf?.tipo === "cartella" && <div role="status" className="break-words text-sm">

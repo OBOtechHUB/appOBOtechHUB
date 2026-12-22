@@ -1200,6 +1200,630 @@
     "verificato": false
   },
   {
+    "id": "HUB-T2.51",
+    "nome": "Asta Ø 16 mm a fianco della struttura (impianto, parapetto, volume)",
+    "categoria": "captazione",
+    "condizioni": {
+      "elemento": "struttura_tetto",
+      "tipo": "generico",
+      "applicazione": "asta",
+      "parametri": {}
+    },
+    "componenti": [
+      {
+        "codiceOBO": "5401771",
+        "descrizione": "101 ALU-1000 – asta di captazione Ø 16 mm L 1,0 m",
+        "quantita": null,
+        "unitaQuantita": "per_asta",
+        "nota": "una per punto, lunghezza secondo la proposta"
+      },
+      {
+        "codiceOBO": "5401801",
+        "descrizione": "101 ALU-1500 – asta di captazione Ø 16 mm L 1,5 m",
+        "quantita": null,
+        "unitaQuantita": "per_asta",
+        "nota": "una per punto, lunghezza secondo la proposta"
+      },
+      {
+        "codiceOBO": "5401836",
+        "descrizione": "101 ALU-2000 – asta di captazione Ø 16 mm L 2,0 m",
+        "quantita": null,
+        "unitaQuantita": "per_asta",
+        "nota": "una per punto, lunghezza secondo la proposta"
+      },
+      {
+        "codiceOBO": "5401852",
+        "descrizione": "101 ALU-2500 – asta di captazione Ø 16 mm L 2,5 m",
+        "quantita": null,
+        "unitaQuantita": "per_asta",
+        "nota": "una per punto, lunghezza secondo la proposta"
+      },
+      {
+        "codiceOBO": "5401879",
+        "descrizione": "101 ALU-3000 – asta di captazione Ø 16 mm L 3,0 m",
+        "quantita": null,
+        "unitaQuantita": "per_asta",
+        "nota": "una per punto, lunghezza secondo la proposta"
+      },
+      {
+        "codiceOBO": "5412609",
+        "descrizione": "113 Z-16 – supporto per asta Ø 16 mm",
+        "quantita": 2,
+        "unitaQuantita": "per_asta",
+        "nota": "attacco filettato M8: vite o tassello secondo la struttura"
+      },
+      {
+        "codiceOBO": "5311519",
+        "descrizione": "249 8-10 ALU – connettore rapido Vario",
+        "quantita": 1,
+        "unitaQuantita": "per_asta"
+      },
+      {
+        "codiceOBO": "5021294",
+        "descrizione": "RD 8-ALU-T – conduttore tondo Ø8 alluminio",
+        "quantita": 1,
+        "unitaQuantita": "per_m",
+        "nota": "dall'asta alla captazione più vicina"
+      }
+    ],
+    "bloccoCAD": null,
+    "immagine": null,
+    "note": "L'asta sta a fianco della struttura, con due supporti distanti 0,5 m (interasse da confermare con il carico del vento). Il tratto tra i supporti non protegge: la punta arriva alla cima della struttura più la lunghezza dell'asta meno il tratto di fissaggio. Se la struttura è un'apparecchiatura elettrica o metallica collegata all'interno, verificare la distanza di separazione: se non basta, usare l'asta isolata (T2.53).",
+    "origine": "proposto",
+    "riferimento": "HUB-T2.51",
+    "verificato": false,
+    "disegno": {
+      "versione": 1,
+      "larghezza": 800,
+      "altezza": 560,
+      "blocchi": [
+        {
+          "id": "s",
+          "tipo": "copertura",
+          "x": 400,
+          "y": 520,
+          "rot": 0,
+          "scala": 2.4,
+          "codiceOBO": "",
+          "descrizione": "",
+          "quantita": 1,
+          "unita": "fisso",
+          "vista": "simbolo",
+          "larghezzaObo": 140
+        },
+        {
+          "id": "m",
+          "tipo": "parete",
+          "x": 250,
+          "y": 357,
+          "rot": 0,
+          "scala": 1,
+          "codiceOBO": "",
+          "descrizione": "",
+          "quantita": 1,
+          "unita": "fisso",
+          "vista": "simbolo",
+          "larghezzaObo": 140
+        },
+        {
+          "id": "a",
+          "tipo": "asta",
+          "x": 292,
+          "y": 235,
+          "rot": 0,
+          "scala": 1.7,
+          "codiceOBO": "5401879",
+          "descrizione": "101 ALU – asta Ø 16 mm (1,0–3,0 m)",
+          "quantita": 1,
+          "unita": "per_asta",
+          "vista": "simbolo",
+          "larghezzaObo": 140
+        },
+        {
+          "id": "s1",
+          "tipo": "supporto-parete",
+          "x": 276,
+          "y": 285,
+          "rot": 0,
+          "scala": 0.8,
+          "codiceOBO": "5412609",
+          "descrizione": "113 Z-16 – supporto per asta Ø 16 mm",
+          "quantita": 1,
+          "unita": "per_asta",
+          "vista": "simbolo",
+          "larghezzaObo": 140
+        },
+        {
+          "id": "s2",
+          "tipo": "supporto-parete",
+          "x": 276,
+          "y": 372,
+          "rot": 0,
+          "scala": 0.8,
+          "codiceOBO": "5412609",
+          "descrizione": "113 Z-16 – supporto per asta Ø 16 mm",
+          "quantita": 1,
+          "unita": "per_asta",
+          "vista": "simbolo",
+          "larghezzaObo": 140
+        },
+        {
+          "id": "c",
+          "tipo": "morsetto",
+          "x": 292,
+          "y": 408,
+          "rot": 0,
+          "scala": 0.8,
+          "codiceOBO": "5311519",
+          "descrizione": "249 8-10 ALU – connettore rapido Vario",
+          "quantita": 1,
+          "unita": "per_asta",
+          "vista": "simbolo",
+          "larghezzaObo": 140
+        },
+        {
+          "id": "p1",
+          "tipo": "supporto-piano",
+          "x": 420,
+          "y": 455,
+          "rot": 0,
+          "scala": 1,
+          "codiceOBO": "5218700",
+          "descrizione": "165 MBG-8-10 – supporto per tetto piano",
+          "quantita": 1,
+          "unita": "per_m",
+          "vista": "simbolo",
+          "larghezzaObo": 140
+        },
+        {
+          "id": "p2",
+          "tipo": "supporto-piano",
+          "x": 600,
+          "y": 455,
+          "rot": 0,
+          "scala": 1,
+          "codiceOBO": "5218700",
+          "descrizione": "165 MBG-8-10 – supporto per tetto piano",
+          "quantita": 1,
+          "unita": "per_m",
+          "vista": "simbolo",
+          "larghezzaObo": 140
+        }
+      ],
+      "collegamenti": [
+        {
+          "id": "k1",
+          "da": "c",
+          "a": "p1",
+          "tipo": "conduttore",
+          "ortogonale": true,
+          "codiceOBO": "5021294",
+          "descrizione": "RD 8-ALU-T – conduttore tondo Ø8 alluminio",
+          "quantita": 1,
+          "unita": "per_m",
+          "testo": ""
+        },
+        {
+          "id": "k2",
+          "da": "p1",
+          "a": "p2",
+          "tipo": "conduttore",
+          "ortogonale": false,
+          "codiceOBO": "5021294",
+          "descrizione": "RD 8-ALU-T – conduttore tondo Ø8 alluminio",
+          "quantita": 1,
+          "unita": "per_m",
+          "testo": ""
+        }
+      ],
+      "testi": [
+        {
+          "id": "t1",
+          "x": 345,
+          "y": 330,
+          "t": "Tratto di fissaggio 0,5 m: non protegge",
+          "dim": 13
+        },
+        {
+          "id": "t2",
+          "x": 345,
+          "y": 160,
+          "t": "Parte che protegge",
+          "dim": 13
+        },
+        {
+          "id": "t3",
+          "x": 90,
+          "y": 360,
+          "t": "Struttura sul tetto",
+          "dim": 13
+        }
+      ]
+    }
+  },
+  {
+    "id": "HUB-T2.52",
+    "nome": "Asta con base FangFix in set (tetto piano, senza forare)",
+    "categoria": "captazione",
+    "condizioni": {
+      "elemento": "tetto",
+      "tipo": "guaina",
+      "applicazione": "asta",
+      "parametri": {}
+    },
+    "componenti": [
+      {
+        "codiceOBO": "5403352",
+        "descrizione": "F-FIX-SET 1500 – set asta di captazione 1,5 m con base",
+        "quantita": null,
+        "unitaQuantita": "per_asta",
+        "nota": "una per punto, altezza secondo la proposta"
+      },
+      {
+        "codiceOBO": "5403354",
+        "descrizione": "F-FIX-SET 2000 – set asta di captazione 2 m con base",
+        "quantita": null,
+        "unitaQuantita": "per_asta",
+        "nota": "una per punto, altezza secondo la proposta"
+      },
+      {
+        "codiceOBO": "5403356",
+        "descrizione": "F-FIX-SET 3000 – set asta di captazione 3 m con base",
+        "quantita": null,
+        "unitaQuantita": "per_asta",
+        "nota": "una per punto, altezza secondo la proposta"
+      },
+      {
+        "codiceOBO": "5403358",
+        "descrizione": "F-FIX-SET 4000 – set asta di captazione 4 m con base",
+        "quantita": null,
+        "unitaQuantita": "per_asta",
+        "nota": "una per punto, altezza secondo la proposta"
+      },
+      {
+        "codiceOBO": "5311519",
+        "descrizione": "249 8-10 ALU – connettore rapido Vario",
+        "quantita": 1,
+        "unitaQuantita": "per_asta"
+      },
+      {
+        "codiceOBO": "5021294",
+        "descrizione": "RD 8-ALU-T – conduttore tondo Ø8 alluminio",
+        "quantita": 1,
+        "unitaQuantita": "per_m",
+        "nota": "dall'asta alla captazione più vicina"
+      }
+    ],
+    "bloccoCAD": null,
+    "immagine": null,
+    "note": "Per i punti senza una struttura vicina a cui fissarsi. Il numero di blocchi si controlla con il carico del vento (pagina Carico del vento).",
+    "origine": "proposto",
+    "riferimento": "HUB-T2.52",
+    "verificato": false,
+    "disegno": {
+      "versione": 1,
+      "larghezza": 800,
+      "altezza": 520,
+      "blocchi": [
+        {
+          "id": "s",
+          "tipo": "copertura",
+          "x": 400,
+          "y": 480,
+          "rot": 0,
+          "scala": 2.4,
+          "codiceOBO": "",
+          "descrizione": "",
+          "quantita": 1,
+          "unita": "fisso",
+          "vista": "simbolo",
+          "larghezzaObo": 140
+        },
+        {
+          "id": "a",
+          "tipo": "asta",
+          "x": 260,
+          "y": 235,
+          "rot": 0,
+          "scala": 1.7,
+          "codiceOBO": "5403358",
+          "descrizione": "F-FIX-SET – set asta con base (1,5–4 m)",
+          "quantita": 1,
+          "unita": "per_asta",
+          "vista": "simbolo",
+          "larghezzaObo": 140
+        },
+        {
+          "id": "b",
+          "tipo": "blocco-cls",
+          "x": 260,
+          "y": 415,
+          "rot": 0,
+          "scala": 1.6,
+          "codiceOBO": "",
+          "descrizione": "Base con blocco in calcestruzzo (compresa nel set)",
+          "quantita": 1,
+          "unita": "fisso",
+          "vista": "simbolo",
+          "larghezzaObo": 140
+        },
+        {
+          "id": "c",
+          "tipo": "morsetto",
+          "x": 260,
+          "y": 378,
+          "rot": 0,
+          "scala": 0.8,
+          "codiceOBO": "5311519",
+          "descrizione": "249 8-10 ALU – connettore rapido Vario",
+          "quantita": 1,
+          "unita": "per_asta",
+          "vista": "simbolo",
+          "larghezzaObo": 140
+        },
+        {
+          "id": "p1",
+          "tipo": "supporto-piano",
+          "x": 430,
+          "y": 415,
+          "rot": 0,
+          "scala": 1,
+          "codiceOBO": "5218700",
+          "descrizione": "165 MBG-8-10 – supporto per tetto piano",
+          "quantita": 1,
+          "unita": "per_m",
+          "vista": "simbolo",
+          "larghezzaObo": 140
+        },
+        {
+          "id": "p2",
+          "tipo": "supporto-piano",
+          "x": 620,
+          "y": 415,
+          "rot": 0,
+          "scala": 1,
+          "codiceOBO": "5218700",
+          "descrizione": "165 MBG-8-10 – supporto per tetto piano",
+          "quantita": 1,
+          "unita": "per_m",
+          "vista": "simbolo",
+          "larghezzaObo": 140
+        }
+      ],
+      "collegamenti": [
+        {
+          "id": "k1",
+          "da": "c",
+          "a": "p1",
+          "tipo": "conduttore",
+          "ortogonale": true,
+          "codiceOBO": "5021294",
+          "descrizione": "RD 8-ALU-T – conduttore tondo Ø8 alluminio",
+          "quantita": 1,
+          "unita": "per_m",
+          "testo": ""
+        },
+        {
+          "id": "k2",
+          "da": "p1",
+          "a": "p2",
+          "tipo": "conduttore",
+          "ortogonale": false,
+          "codiceOBO": "5021294",
+          "descrizione": "RD 8-ALU-T – conduttore tondo Ø8 alluminio",
+          "quantita": 1,
+          "unita": "per_m",
+          "testo": ""
+        }
+      ],
+      "testi": []
+    }
+  },
+  {
+    "id": "HUB-T2.53",
+    "nome": "Asta isolata isFang IN con conduttore isCon interno, a fianco di un tubo",
+    "categoria": "captazione",
+    "condizioni": {
+      "elemento": "struttura_tetto",
+      "tipo": "tubo",
+      "applicazione": "asta_isolata",
+      "parametri": {}
+    },
+    "componenti": [
+      {
+        "codiceOBO": "5408934",
+        "descrizione": "isFang IN 4000 – asta isolata 4 m per conduttore isCon interno",
+        "quantita": 1,
+        "unitaQuantita": "per_asta"
+      },
+      {
+        "codiceOBO": "5408957",
+        "descrizione": "isFang TR100 200 – supporto per tubo Ø 50–300 mm, distanza 200 mm",
+        "quantita": 2,
+        "unitaQuantita": "per_asta"
+      },
+      {
+        "codiceOBO": "5408006",
+        "descrizione": "isCon Pro+ 75 SW – conduttore isolato",
+        "quantita": 1,
+        "unitaQuantita": "per_m",
+        "nota": "bobina da 250 m"
+      },
+      {
+        "codiceOBO": "5408023",
+        "descrizione": "isCon con PRE – elemento di connessione",
+        "quantita": 1,
+        "unitaQuantita": "per_asta",
+        "nota": "controllare che sia quello della versione di isCon scelta"
+      },
+      {
+        "codiceOBO": "5408056",
+        "descrizione": "isCon H VA – morsetto di fissaggio per isCon",
+        "quantita": 1,
+        "unitaQuantita": "per_m"
+      },
+      {
+        "codiceOBO": "5021081",
+        "descrizione": "RD 8-FT – conduttore tondo Ø8 acciaio zincato",
+        "quantita": 1,
+        "unitaQuantita": "per_m",
+        "nota": "anello sui bordi della copertura"
+      },
+      {
+        "codiceOBO": "5218700",
+        "descrizione": "165 MBG-8-10 – supporto conduttore per tetto piano",
+        "quantita": 1,
+        "unitaQuantita": "per_m"
+      }
+    ],
+    "bloccoCAD": null,
+    "immagine": null,
+    "note": "Dal tipologico A-4 dell'ufficio tecnico (22/12/2026). L'asta isolata si usa quando non si rispetta la distanza di separazione dagli impianti. Il tratto fissato al tubo non protegge. Lunghezza del cavo, collegamento equipotenziale e distanza equivalente si controllano nella pagina isCon.",
+    "origine": "proposto",
+    "riferimento": "HUB-T2.53",
+    "verificato": false,
+    "disegno": {
+      "versione": 1,
+      "larghezza": 800,
+      "altezza": 560,
+      "blocchi": [
+        {
+          "id": "s",
+          "tipo": "copertura",
+          "x": 400,
+          "y": 520,
+          "rot": 0,
+          "scala": 2.4,
+          "codiceOBO": "",
+          "descrizione": "",
+          "quantita": 1,
+          "unita": "fisso",
+          "vista": "simbolo",
+          "larghezzaObo": 140
+        },
+        {
+          "id": "t",
+          "tipo": "tubo",
+          "x": 250,
+          "y": 395,
+          "rot": 0,
+          "scala": 1.35,
+          "codiceOBO": "",
+          "descrizione": "Tubo o palo esistente Ø 50–300 mm",
+          "quantita": 1,
+          "unita": "fisso",
+          "vista": "simbolo",
+          "larghezzaObo": 140
+        },
+        {
+          "id": "a",
+          "tipo": "asta",
+          "x": 300,
+          "y": 245,
+          "rot": 0,
+          "scala": 1.85,
+          "codiceOBO": "5408934",
+          "descrizione": "isFang IN 4000 – asta isolata 4 m",
+          "quantita": 1,
+          "unita": "per_asta",
+          "vista": "simbolo",
+          "larghezzaObo": 140
+        },
+        {
+          "id": "s1",
+          "tipo": "supporto-parete",
+          "x": 280,
+          "y": 345,
+          "rot": 0,
+          "scala": 0.8,
+          "codiceOBO": "5408957",
+          "descrizione": "isFang TR100 200 – supporto per tubo, 200 mm",
+          "quantita": 1,
+          "unita": "per_asta",
+          "vista": "simbolo",
+          "larghezzaObo": 140
+        },
+        {
+          "id": "s2",
+          "tipo": "supporto-parete",
+          "x": 280,
+          "y": 415,
+          "rot": 0,
+          "scala": 0.8,
+          "codiceOBO": "5408957",
+          "descrizione": "isFang TR100 200 – supporto per tubo, 200 mm",
+          "quantita": 1,
+          "unita": "per_asta",
+          "vista": "simbolo",
+          "larghezzaObo": 140
+        },
+        {
+          "id": "c",
+          "tipo": "morsetto",
+          "x": 440,
+          "y": 457,
+          "rot": 0,
+          "scala": 0.8,
+          "codiceOBO": "5408023",
+          "descrizione": "isCon con PRE – elemento di connessione",
+          "quantita": 1,
+          "unita": "per_asta",
+          "vista": "simbolo",
+          "larghezzaObo": 140
+        },
+        {
+          "id": "p2",
+          "tipo": "supporto-piano",
+          "x": 620,
+          "y": 455,
+          "rot": 0,
+          "scala": 1,
+          "codiceOBO": "5218700",
+          "descrizione": "165 MBG-8-10 – supporto per tetto piano",
+          "quantita": 1,
+          "unita": "per_m",
+          "vista": "simbolo",
+          "larghezzaObo": 140
+        }
+      ],
+      "collegamenti": [
+        {
+          "id": "k1",
+          "da": "a",
+          "a": "c",
+          "tipo": "conduttore",
+          "ortogonale": true,
+          "codiceOBO": "5408006",
+          "descrizione": "isCon Pro+ 75 SW – conduttore isolato",
+          "quantita": 1,
+          "unita": "per_m",
+          "testo": ""
+        },
+        {
+          "id": "k2",
+          "da": "c",
+          "a": "p2",
+          "tipo": "conduttore",
+          "ortogonale": false,
+          "codiceOBO": "5021081",
+          "descrizione": "RD 8-FT – conduttore tondo Ø8",
+          "quantita": 1,
+          "unita": "per_m",
+          "testo": ""
+        }
+      ],
+      "testi": [
+        {
+          "id": "t1",
+          "x": 345,
+          "y": 360,
+          "t": "Tratto di fissaggio: non protegge",
+          "dim": 13
+        }
+      ]
+    }
+  },
+  {
     "id": "OBO-TBS-250-T3.01",
     "nome": "Conduttore su colmo e displuvi – colmo semplice",
     "categoria": "captazione",

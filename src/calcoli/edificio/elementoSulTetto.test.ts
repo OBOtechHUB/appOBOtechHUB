@@ -25,7 +25,7 @@ describe("elemento aggiunto a mano sulla copertura", () => {
   it("la proposta non mette maglia sopra i pannelli e li protegge", () => {
     const e = elementoSulTetto([30, 20, 8], "barriera", { L: 10, W: 0.3, H: 3 }, tetto, "B");
     const p = proponiCaptazione([tetto, e], { raggio: 30, latoMaglia: 10, distanzaCalate: 10 });
-    expect(p.conduttori.filter((c) => c.tipo === "captazione").every((c) => c.punti.every((q) => q[2] < 9))).toBe(true);
+    expect(p.conduttori.filter((c) => c.tipo === "captazione" && !p.aste.some((a) => a.x === c.punti[0]![0] && a.y === c.punti[0]![1])).every((c) => c.punti.every((q) => q[2] < 9))).toBe(true);
     expect(p.combinata.esito).toBe("adeguata");
   }, 120000);
 });

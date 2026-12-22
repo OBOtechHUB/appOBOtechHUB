@@ -15,6 +15,7 @@
  * OBO-TBS-250-T1.05, captazione a maglia con conduttore tondo su tetto piano).
  */
 
+import { SUPPORTO_ASTA } from "./posaAste";
 import {
   calcolaSferaRotolante, suggerisciAste, suggerisciAsteCatalogo, puntoInPoligono,
   type Corpo, type Punto2, type Punto3, type Asta, type InputSfera, type RisultatoSfera, type Superficie,
@@ -107,7 +108,7 @@ export interface ParametriProposta {
   latoMaglia: number;           // lato massimo della maglia (m)
   distanzaCalate: number;       // distanza massima tra le calate (m)
   pendenzaMassimaMaglia?: number | null | undefined;
-  strategia?: "maglia" | "aste" | "mista" | undefined; // default "mista": maglia + aste dove serve
+  strategia?: "maglia" | "aste" | "mista" | "bordi" | undefined; // default "mista": maglia + aste dove serve; "bordi": tondo solo sui bordi delle coperture + aste
   altezzaAsta?: number | undefined;         // default 1,5 m
   altezzaConduttore?: number | undefined;   // quota del conduttore sopra la copertura (default 0)
   catalogo?: CatalogoCaptazione | undefined;
@@ -127,9 +128,14 @@ export interface ParametriProposta {
   verificaSu?: { corpi: Corpo[]; superfici: Superficie[] } | undefined;
   /** aste a catalogo ammesse: le aste proposte hanno altezza e codice di un prodotto reale e vanno solo dove né sfera né maglia proteggono */
   asteCatalogo?: { posa: string; altezza: number; diametro: number; codice: string; descrizione: string }[] | undefined;
+  /** aste a parete: tratto (m) usato per il fissaggio alla struttura, che non protegge (default 0,5 m) */
+  fissaggioAste?: number | undefined;
   /** zone esposte più piccole di così (m²) e più basse della sommità non ricevono aste (cornicioni, piccole sporgenze) */
   areaMinimaZona?: number | undefined;
 }
+
+/** Particolare costruttivo delle aste secondo la posa. */
+export const PARTICOLARE_ASTA: Record<string, string> = { parete: "HUB-T2.51", treppiede: "HUB-T2.52" };
 
 export interface PropostaCaptazione {
   conduttori: ConduttoreCAD[];
@@ -528,7 +534,7 @@ export function proponiCaptazione(corpi: Corpo[], par: ParametriProposta): Propo
         falde = true;
         // in captazioneFalde la seconda linea è il colmo
         captazioneFalde(c, par.latoMaglia, dz).forEach((punti, i) => linee.push({ punti, ruolo: i === 1 ? "colmo" : "falda" }));
-      } else magliaTettoPiano(c, par.latoMaglia, dz, par.orientamentoMaglia).forEach((punti) => linee.push({ punti, ruolo: "piano" }));
+      } else magliaTettoPiano(c, par.latoMaglia, dz, par.orientamentoMaglia).slice(0, strategia === "bordi" ? 1 : undefined).forEach((punti) => linee.push({ punti, ruolo: "piano" }));
     }
     if (edifici.length > 1) linee = togliDentroCorpiAlti(linee, edifici);
     if (strategia === "mista" && edifici.length > 1) {
@@ -537,7 +543,7 @@ export function proponiCaptazione(corpi: Corpo[], par: ParametriProposta): Propo
       linee = t.linee;
       if (t.tolti >= 1) avvisi.push(`Tolti ${t.tolti.toFixed(0)} m di tondo dalle coperture più basse già protette dalle parti più alte (sfera rotolante): con la strategia «Solo maglia» la maglia resta dappertutto`);
     }
-    if (edifici.length) linee = aggiraImpianti(linee, edifici, impianti, dz);
+    if (edifici.length && strategia !== "bordi") linee = aggiraImpianti(linee, edifici, impianti, dz);
     for (const c of parapetti) linee.push({ punti: sommitaParapetto(c, dz), ruolo: "piano" });
   }
   const supFalda0 = SUPPORTI_FALDA[par.manto ?? "tegole"] ?? SUPPORTI_FALDA["tegole"]!;
@@ -562,8 +568,9 @@ export function proponiCaptazione(corpi: Corpo[], par: ParametriProposta): Propo
     // (prima il suggeritore copriva di aste anche i tetti con la maglia: Marco 10/12/2026, 80 aste e ancora «Non adeguata»)
     const giaMaglia = new Uint8Array(combinata.stato.length);
     for (let k = 0; k < giaMaglia.length; k++) if (combinata.stato[k]! === 2) giaMaglia[k] = 1;
-    const s = suggerisciAsteCatalogo(input, par.asteCatalogo, { areaMinimaZona: par.areaMinimaZona ?? 0, ignora: giaMaglia });
+    const s = suggerisciAsteCatalogo(input, par.asteCatalogo, { areaMinimaZona: par.areaMinimaZona ?? 0, ignora: giaMaglia, fissaggio: par.fissaggioAste });
     aste = s.asteAggiunte;
+    avvisi.push(...s.avvisi.filter((a) => /a fianco delle strutture/.test(a)));
     if (aste.length) {
       sfera = calcolaSferaRotolante({ ...input, aste });
       combinata = verificaCombinata(sfera, conduttori.length ? verificaMaglia(sfera, input.conduttori!, parMaglia) : null);
@@ -604,6 +611,23 @@ export function proponiCaptazione(corpi: Corpo[], par: ParametriProposta): Propo
   if (combinata.areaPareteEsposta > 0) {
     avvisi.push(`Pareti esposte (${combinata.areaPareteEsposta.toFixed(0)} m²): edificio più alto del raggio della sfera, prevedere captazione in facciata`);
   }
+
+  // 2b. ogni asta si collega al conduttore di captazione più vicino (senza collegamento la corrente non ha un percorso)
+  const rete = conduttori.map((c) => c.punti); let nonCollegate = 0;
+  for (const a of aste) {
+    const base: Punto3 = [a.x, a.y, a.zBase ?? 0]; let q: Punto3 | null = null, dm = Infinity;
+    for (const l of rete) for (let i = 1; i < l.length; i++) {
+      const u = l[i - 1]!, v = l[i]!, dx = v[0] - u[0], dy = v[1] - u[1], L2 = dx * dx + dy * dy, t = L2 > 0 ? Math.max(0, Math.min(1, ((a.x - u[0]) * dx + (a.y - u[1]) * dy) / L2)) : 0;
+      const w: Punto3 = [u[0] + dx * t, u[1] + dy * t, u[2] + (v[2] - u[2]) * t], d = Math.hypot(w[0] - a.x, w[1] - a.y) + Math.abs(w[2] - base[2]);
+      if (d < dm) { dm = d; q = w; }
+    }
+    if (!q) { nonCollegate++; continue; }
+    if (dm < 0.05) continue;
+    const punti = [base, ...(Math.abs(q[2] - base[2]) > 0.02 && Math.hypot(q[0] - a.x, q[1] - a.y) > 0.02 ? [[a.x, a.y, q[2]] as Punto3] : []), q];
+    conduttori.push({ tipo: "captazione", punti, materiale: cat.conduttore.materiale, sezione: cat.conduttore.diametroMm, codiceOBO: cat.conduttore.codice });
+    ruoli.push("piano");
+  }
+  if (nonCollegate) avvisi.push(`${nonCollegate} aste senza un conduttore di captazione vicino: collegarle a mano alle calate`);
 
   // 3. calate
   const avvisiCalate: string[] = [];
@@ -720,14 +744,16 @@ export function proponiCaptazione(corpi: Corpo[], par: ParametriProposta): Propo
   for (const k of compensatori) somma(k.codiceOBO, 1, "pz");
   // aste di captazione proposte: prima non entravano in distinta (Deerns 15/12/2026: 10 aste nel riepilogo e nessuna riga).
   // Un'asta della tabella senza codice (parete 1,0 / 2,0 / 2,5 m) entra comunque, con la descrizione e un avviso.
-  const senzaCodice = new Set<string>();
+  const senzaCodice = new Set<string>(), aFianco = aste.filter((a) => a.posa === "parete").length;
+  if (aFianco) somma(SUPPORTO_ASTA.codice, SUPPORTO_ASTA.perAsta * aFianco, "pz", SUPPORTO_ASTA.descrizione, PARTICOLARE_ASTA["parete"]);
   for (const as of aste) {
+    const rifAsta = (as.posa && PARTICOLARE_ASTA[as.posa]) ?? cat.riferimento;
     const cod = as.codiceOBO ?? cat.asta?.codice;
     const d = as.descrizione ?? cat.asta?.descrizione ?? `Asta di captazione ${String(as.altezza).replace(".", ",")} m`;
-    if (cod) { somma(cod, 1, "pz", d, cat.riferimento); continue; }
+    if (cod) { somma(cod, 1, "pz", d, rifAsta); continue; }
     senzaCodice.add(d);
     const chiave = `senza-codice|${d}`, v = tab.get(chiave);
-    if (v) v.quantita += 1; else tab.set(chiave, { codice: "", descrizione: `${d} (codice da verificare)`, quantita: 1, unita: "pz", riferimento: cat.riferimento });
+    if (v) v.quantita += 1; else tab.set(chiave, { codice: "", descrizione: `${d} (codice da verificare)`, quantita: 1, unita: "pz", riferimento: rifAsta });
   }
   if (senzaCodice.size) avvisi.push(`Aste senza codice nella tabella dei prodotti (${[...senzaCodice].join("; ")}): sono in distinta senza codice, da completare`);
   const nSupCalate = supporti.filter((s) => s.tipo === "supporto calata").length;
@@ -736,7 +762,7 @@ export function proponiCaptazione(corpi: Corpo[], par: ParametriProposta): Propo
     .sort((a, b) => a.codice.localeCompare(b.codice));
 
   const astecad: AstaCAD[] = aste.map((a, k) => ({
-    id: a.id ?? `A${k + 1}`, x: a.x, y: a.y, z: a.zBase, altezza: a.altezza, codiceOBO: a.codiceOBO ?? cat.asta?.codice, origine: "proposta",
+    id: a.id ?? `A${k + 1}`, x: a.x, y: a.y, z: a.zBase, altezza: a.altezza, codiceOBO: a.codiceOBO ?? cat.asta?.codice, origine: a.posa === "parete" ? "proposta a parete" : "proposta",
   }));
   const metri = (t: string) => conduttori.filter((c) => c.tipo === t).reduce((s, c) => s + lunghezza(c.punti), 0);
   return {

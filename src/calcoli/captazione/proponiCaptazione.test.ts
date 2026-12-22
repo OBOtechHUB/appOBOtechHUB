@@ -7,6 +7,8 @@ import { asteAmmesse } from "./asteCatalogo";
 const rett = (id: string, x0: number, y0: number, L: number, W: number, H: number): Corpo => ({
   id, impronta: [[x0, y0], [x0 + L, y0], [x0 + L, y0 + W], [x0, y0 + W]], altezzaGronda: H, tipoTetto: "piano",
 });
+/** conduttori di captazione senza i tratti che collegano le aste */
+const maglia = (p: ReturnType<typeof proponiCaptazione>) => p.conduttori.filter((c) => c.tipo === "captazione" && !p.aste.some((a) => Math.hypot(a.x - c.punti[0]![0], a.y - c.punti[0]![1]) < 1e-6));
 const LPL_II = { raggio: 30, latoMaglia: 10, distanzaCalate: 10 };
 
 describe("proposta automatica della captazione", () => {
@@ -52,7 +54,7 @@ describe("proposta automatica della captazione", () => {
     for (const p of particolari as { id: string; componenti: { codiceOBO: string }[]; origine: string }[]) {
       expect(ids.has(p.id)).toBe(false);
       ids.add(p.id);
-      expect(p.origine).toBe("OBO");
+      expect(p.origine).toBe(p.id.startsWith("HUB-") ? "proposto" : "OBO");
       expect(p.componenti.length).toBeGreaterThan(0);
       for (const c of p.componenti) expect(/^\d{7}$/.test(c.codiceOBO)).toBe(true);
     }
@@ -142,7 +144,7 @@ describe("proposta automatica della captazione", () => {
   it("UTA sul tetto: niente maglia sopra, la maglia la aggira a 0,5 m, aste se serve, esito adeguato", () => {
     const uta: Corpo = { ...rett("U", 24, 13, 6, 3, 2), quotaBase: 8, ruolo: "impianto", nome: "UTA" };
     const p = proponiCaptazione([rett("C", 0, 0, 60, 40, 8), uta], LPL_II);
-    const capt = p.conduttori.filter((c) => c.tipo === "captazione");
+    const capt = maglia(p);
     // nessun conduttore sopra l'UTA (quota 10) né dentro la fascia di 0,5 m attorno
     expect(capt.every((c) => c.punti.every((q) => q[2] < 9))).toBe(true);
     const dentro = (x: number, y: number) => x > 24 - 0.45 && x < 30 + 0.45 && y > 13 - 0.45 && y < 16 + 0.45;
@@ -160,7 +162,7 @@ describe("proposta automatica della captazione", () => {
   });
   it("modello vecchio: «Impianto sul tetto 1» dal nome vale come impianto", () => {
     const p = proponiCaptazione([rett("C", 0, 0, 40, 20, 8), { ...rett("I", 10, 5, 4, 4, 1.5), quotaBase: 8, nome: "Impianto sul tetto 1" }], LPL_II);
-    expect(p.conduttori.filter((c) => c.tipo === "captazione").every((c) => c.punti.every((q) => q[2] < 9))).toBe(true);
+    expect(maglia(p).every((c) => c.punti.every((q) => q[2] < 9))).toBe(true);
   });
   it("copertura bassa riparata da un corpo alto: niente tondo dove la sfera non arriva, resta sul bordo esterno, esito adeguato", () => {
     // cortile basso 20×20 m alto 5 m chiuso su tre lati da corpi alti 25 m
@@ -188,7 +190,7 @@ describe("proposta automatica della captazione", () => {
     expect(info.esito, JSON.stringify(info)).toBe("adeguata");
     expect(p.aste.length, JSON.stringify(info)).toBeGreaterThan(0);
     // sulla copertura bassa non resta maglia interna
-    const bassi = p.conduttori.filter((c) => c.tipo === "captazione" && c.punti.every((q) => q[2] < 21));
+    const bassi = maglia(p).filter((c) => c.punti.every((q) => q[2] < 21));
     expect(bassi.some((c) => c.punti.some((q) => q[0] > 41 && q[0] < 61 && q[1] > 1 && q[1] < 29))).toBe(false);
   });
   it("modello 3D importato: la proposta si verifica sul modello vero, non sulle coperture semplificate (esito uguale a «Calcola sfera»)", () => {
@@ -233,4 +235,27 @@ describe("proposta automatica della captazione", () => {
     expect(bassi.some((c) => c.punti.some((q) => dentro(q[0], q[1])))).toBe(false);
     expect(bassi.length).toBeGreaterThan(0);
   });
+  it("aste a parete: a fianco della struttura, mai dentro; il tratto di fissaggio non protegge; collegate e con due supporti in distinta", () => {
+    const uta: Corpo = { ...rett("U", 24, 13, 6, 3, 2), quotaBase: 8, ruolo: "impianto", nome: "UTA" };
+    const p = proponiCaptazione([rett("C", 0, 0, 60, 40, 8), uta], { ...LPL_II, asteCatalogo: asteAmmesse(3) });
+    const fianco = p.aste.filter((a) => a.origine === "proposta a parete"), info = JSON.stringify(p.aste);
+    expect(p.combinata.esito, info).toBe("adeguata");
+    expect(fianco.length, info).toBeGreaterThan(0);
+    for (const a of fianco) {
+      expect(a.x > 24 && a.x < 30 && a.y > 13 && a.y < 16, info).toBe(false);
+      expect(a.z).toBeCloseTo(9.5, 6); // cima 10 m − 0,5 m di fissaggio
+      expect(p.conduttori.some((c) => c.tipo === "captazione" && Math.hypot(c.punti[0]![0] - a.x, c.punti[0]![1] - a.y) < 1e-6)).toBe(true);
+    }
+    expect(p.distinta.find((v) => v.codice === "5412609")?.quantita).toBe(2 * fianco.length);
+    // più fissaggio = punta più bassa
+    const f8 = proponiCaptazione([rett("C", 0, 0, 60, 40, 8), uta], { ...LPL_II, asteCatalogo: asteAmmesse(3), fissaggioAste: 0.8 });
+    expect(f8.aste.filter((a) => a.origine === "proposta a parete").every((a) => Math.abs((a.z ?? 0) - 9.2) < 1e-6)).toBe(true);
+  }, 60000);
+  it("«aste + tondo solo sui bordi»: niente maglia interna, esito adeguato", () => {
+    const p = proponiCaptazione([rett("C", 0, 0, 60, 40, 8)], { ...LPL_II, strategia: "bordi", asteCatalogo: asteAmmesse(4) });
+    const L = maglia(p).reduce((t, c) => t + c.punti.slice(1).reduce((n, q, i) => n + Math.hypot(q[0] - c.punti[i]![0], q[1] - c.punti[i]![1]), 0), 0);
+    expect(L).toBeCloseTo(200, 3);
+    expect(p.aste.length).toBeGreaterThan(0);
+    expect(p.combinata.esito).toBe("adeguata");
+  }, 60000);
 });

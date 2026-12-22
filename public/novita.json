@@ -2,6 +2,18 @@
  "nota": "Registro degli aggiornamenti di Progettazione LPS. Una voce per aggiornamento, la più recente per prima (app: lps). Viene mostrato nella barra \"Aggiorna app\", nel riquadro Novità e nella pagina Novità di OBO Hub. Le novità solo grafiche (animazioni, sigle, aspetto) non si mostrano: restano conservate in 'grafica_non_mostrata'.",
  "aggiornamenti": [
   {
+   "id": "2026-12-22-lps-1",
+   "data": "2026-12-22",
+   "app": "lps",
+   "titolo": "Aste a fianco delle strutture e tondo solo sui bordi",
+   "voci": [
+    "Le aste a parete ora stanno a fianco della struttura e non sopra. Il tratto usato per il fissaggio (0,5 m, si può cambiare) non conta più nella protezione: conviene rifare la proposta nei progetti già fatti.",
+    "Nuova strategia «Aste + tondo solo sui bordi»: il tondo segue i bordi delle coperture e al resto pensano le aste. Di solito usa molto meno tondo della maglia.",
+    "Ogni asta proposta è collegata al conduttore più vicino e ha il suo particolare con il disegno: a fianco della struttura, su base, isolata con isCon.",
+    "«Calcola ai nodi» riassume in una frase gli impianti troppo vicini alla rete e dice cosa fare."
+   ]
+  },
+  {
    "id": "2026-12-16-lps-1",
    "data": "2026-12-16",
    "app": "lps",

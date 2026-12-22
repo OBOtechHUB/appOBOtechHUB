@@ -170,8 +170,9 @@ export function separazioneNodi(x: { conduttori: Conduttore[]; aste: Asta[]; cor
   return { nodi, tratti, ki, kmSolido: kmS, peggiore, nonCollegate, violazioni, collegati, avvisi };
 }
 
-/** Colore da verde (s piccola) a rosso (s massima) per la vista. */
+/** Colore da azzurro OBO (s piccola) ad arancio (metà) a rosso (s massima) per la vista. */
 export function coloreS(s: number, sMax: number): string {
-  const t = sMax > 0 ? Math.max(0, Math.min(1, s / sMax)) : 0;
-  const h = 120 - 120 * t; return `hsl(${h.toFixed(0)} 75% 42%)`;
+  const t = sMax > 0 ? Math.max(0, Math.min(1, s / sMax)) : 0, A = [118, 148, 164], B = [243, 155, 0], C = [179, 38, 30];
+  const [a, b, k] = t < 0.5 ? [A, B, t * 2] : [B, C, t * 2 - 1];
+  return `rgb(${a.map((v, i) => Math.round(v + (b[i]! - v) * k)).join(", ")})`;
 }

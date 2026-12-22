@@ -33,6 +33,8 @@
  *   conduttori (penetrazione p). È corretto: in quel caso la verifica è il metodo della maglia.
  */
 
+import { TRATTO_FISSAGGIO, aFiancoDellaStruttura } from "./posaAste";
+
 export type Punto2 = [number, number];
 export type Punto3 = [number, number, number];
 
@@ -908,25 +910,24 @@ export function zoneEsposteMinori(ris: RisultatoSfera, areaMin: number): { masch
 
 /**
  * Proposta di aste a catalogo senza limite di numero: ogni asta ha l'altezza di un prodotto reale (set su treppiede
- * 1,5–4 m, aste a parete vicino al bordo, irod se ammesse). Si cercano poche aste: a ogni passo si sceglie la coppia
+ * 1,5–4 m, aste a fianco delle strutture che salgono dal tetto, irod se ammesse). Si cercano poche aste: a ogni passo si sceglie la coppia
  * posizione/altezza che protegge più copertura esposta; alla fine ogni asta viene abbassata all'altezza a catalogo
  * più bassa che non lascia scoperte zone protette solo da lei. Poi si verifica con la sfera e si ripete se serve.
  */
 export function suggerisciAsteCatalogo(
   inp: InputSfera,
   catalogo: { posa: string; altezza: number; diametro: number; codice: string; descrizione: string }[],
-  opzioni: { iterazioniMax?: number | undefined; limiteSicurezza?: number | undefined; /** zone esposte più piccole di così (m²) e più basse della sommità non ricevono aste: cornicioni, balconi, piccole sporgenze */ areaMinimaZona?: number | undefined; /** celle (sulla griglia del calcolo) da non inseguire con le aste perché già protette in altro modo, per esempio dalla maglia: 1 = ignora */ ignora?: Uint8Array | undefined } = {},
+  opzioni: { iterazioniMax?: number | undefined; limiteSicurezza?: number | undefined; /** zone esposte più piccole di così (m²) e più basse della sommità non ricevono aste: cornicioni, balconi, piccole sporgenze */ areaMinimaZona?: number | undefined; /** aste a parete: tratto (m) usato per il fissaggio, che non protegge */ fissaggio?: number | undefined; /** celle (sulla griglia del calcolo) da non inseguire con le aste perché già protette in altro modo, per esempio dalla maglia: 1 = ignora */ ignora?: Uint8Array | undefined } = {},
 ): { asteAggiunte: Asta[]; risultato: RisultatoSfera; avvisi: string[]; ignorate: { zone: number; area: number } } {
   const r = inp.raggio, iterMax = opzioni.iterazioniMax ?? 12, LIM = opzioni.limiteSicurezza ?? 400;
   const avvisi: string[] = [];
   const aggiunte: (Asta & { cat: typeof catalogo[number] })[] = [];
   const treppiedi = catalogo.filter((c) => c.posa !== "parete").sort((a, b) => a.altezza - b.altezza);
   const pareti = catalogo.filter((c) => c.posa === "parete").sort((a, b) => a.altezza - b.altezza);
-  // distanza dal bordo della copertura più vicina (corpi con impronta): vicino al bordo l'asta si fissa a parete
-  const bordo = (x: number, y: number) => {
-    let d = Infinity;
-    for (const c of inp.corpi) { const p = c.impronta; for (let k = 0; k < p.length; k++) { const [ax, ay] = p[k]!, [bx, by] = p[(k + 1) % p.length]!; const vx = bx - ax, vy = by - ay, L2 = vx * vx + vy * vy || 1e-9; const t = Math.max(0, Math.min(1, ((x - ax) * vx + (y - ay) * vy) / L2)); d = Math.min(d, Math.hypot(x - ax - t * vx, y - ay - t * vy)); } }
-    return d;
+  // vicino a una struttura che sale dalla copertura l'asta si fissa al suo fianco; altrove sta su base, appoggiata al tetto
+  const posa = (x: number, y: number, z: number): { p: Punto3; cat: typeof catalogo[number] | undefined } => {
+    const f = pareti.length ? aFiancoDellaStruttura(inp.corpi, x, y, opzioni.fissaggio) : null;
+    return f ? { p: f.punto, cat: pareti[pareti.length - 1] } : { p: [x, y, z], cat: treppiedi[treppiedi.length - 1] };
   };
   const raggioProt = (h: number, dz: number, fattore: number) => { if (dz >= h) return 0; const hr = Math.min(h - dz, r); return Math.sqrt(hr * (2 * r - hr)) * fattore; };
   let ris = calcolaSferaRotolante(inp);
@@ -937,9 +938,9 @@ export function suggerisciAsteCatalogo(
   const conta = (q: RisultatoSfera) => { if ((!minori.zone && !ign) || !stessa(q)) return q.areaCoperturaEsposta > 0 ? 1 : 0; let n = 0; for (let k = 0; k < q.esposta.length; k++) if (q.esposta[k] === 1 && !minori.maschera[k] && !(ign && ign[k])) n++; return n; };
   const salta = (q: RisultatoSfera, k: number) => stessa(q) && ((minori.zone > 0 && minori.maschera[k] === 1) || (ign !== null && ign[k] === 1));
   const seme = (x: number, y: number, z: number) => {
-    const cat = (bordo(x, y) < 1 && pareti.length ? pareti : treppiedi).slice(-1)[0]!; if (!cat) return;
-    if ([...(inp.aste ?? []), ...aggiunte].some((a) => Math.hypot(a.x - x, a.y - y) < 5)) return;
-    aggiunte.push({ id: `S${aggiunte.length + 1}`, x, y, zBase: z, altezza: cat.altezza, codiceOBO: cat.codice, diametro: cat.diametro, posa: cat.posa, descrizione: cat.descrizione, cat });
+    const { p, cat } = posa(x, y, z); if (!cat) return;
+    if ([...(inp.aste ?? []), ...aggiunte].some((a) => Math.hypot(a.x - p[0], a.y - p[1]) < 5)) return;
+    aggiunte.push({ id: `S${aggiunte.length + 1}`, x: p[0], y: p[1], zBase: p[2], altezza: cat.altezza, codiceOBO: cat.codice, diametro: cat.diametro, posa: cat.posa, descrizione: cat.descrizione, cat });
   };
   // 1) aste sugli spigoli convessi delle coperture esposte (rientrate di 1 m): è lì che la sfera tocca per prima
   if (conta(ris) > 0) {
@@ -978,22 +979,19 @@ export function suggerisciAsteCatalogo(
       if (i % salto === 0 && j % salto === 0) candidati.push(p);
     }
     // prima si cerca il numero minimo di aste con l'altezza massima ammessa; l'abbassamento viene dopo
-    const opz = candidati.map((c) => (bordo(c[0], c[1]) < 1 && pareti.length ? pareti.slice(-1) : treppiedi.slice(-1)));
+    const pose = candidati.map((c) => posa(c[0], c[1], c[2]));
     const coperta = new Uint8Array(esposte.length);
     const esistenti: Asta[] = [...(inp.aste ?? []), ...aggiunte];
     let nuove = 0;
     while (aggiunte.length < LIM) {
-      let best = -1, bestH = 0, bestN = 0;
-      for (let k = 0; k < candidati.length; k++) {
-        const c = candidati[k]!; if (esistenti.some((a) => Math.hypot(a.x - c[0], a.y - c[1]) < 1)) continue;
-        const conte = opz[k]!.map((h) => { let n = 0; for (let e = 0; e < esposte.length; e++) { if (coperta[e]) continue; const q = esposte[e]!; if (Math.hypot(q[0] - c[0], q[1] - c[1]) <= raggioProt(h.altezza, q[2] - c[2], fattore)) n++; } return n; });
-        const max = Math.max(0, ...conte); if (!max) continue;
-        // per questa posizione: l'asta più bassa che protegge quasi quanto la più alta (entro il 3 %)
-        const iH = conte.findIndex((n) => n >= 0.97 * max);
-        if (conte[iH]! > bestN) { bestN = conte[iH]!; best = k; bestH = opz[k]![iH]!.altezza; }
+      let best = -1, bestN = 0;
+      for (let k = 0; k < pose.length; k++) {
+        const { p: c, cat } = pose[k]!; if (!cat || esistenti.some((a) => Math.hypot(a.x - c[0], a.y - c[1]) < 1)) continue;
+        let n = 0; for (let e = 0; e < esposte.length; e++) { if (coperta[e]) continue; const q = esposte[e]!; if (Math.hypot(q[0] - c[0], q[1] - c[1]) <= raggioProt(cat.altezza, q[2] - c[2], fattore)) n++; }
+        if (n > bestN) { bestN = n; best = k; }
       }
       if (best < 0 || bestN === 0) break;
-      const c = candidati[best]!, cat = opz[best]!.find((h) => h.altezza === bestH)!;
+      const c = pose[best]!.p, cat = pose[best]!.cat!;
       const nuova = { id: `S${aggiunte.length + 1}`, x: c[0], y: c[1], zBase: c[2], altezza: cat.altezza, codiceOBO: cat.codice, diametro: cat.diametro, posa: cat.posa, descrizione: cat.descrizione, cat };
       aggiunte.push(nuova); esistenti.push(nuova); nuove++;
       for (let e = 0; e < esposte.length; e++) { const q = esposte[e]!; if (Math.hypot(q[0] - c[0], q[1] - c[1]) <= raggioProt(cat.altezza, q[2] - c[2], fattore)) coperta[e] = 1; }
@@ -1031,6 +1029,8 @@ export function suggerisciAsteCatalogo(
   if (minori.zone) avvisi.push(`${minori.zone} zone esposte minori non hanno ricevuto un'asta (in tutto ${minori.area.toFixed(1)} m², ognuna sotto ${(opzioni.areaMinimaZona ?? 0).toFixed(0)} m² e più bassa della sommità: cornicioni, balconi, piccole sporgenze). Restano segnate in rosso: valuta se proteggerle a parte o se sono trascurabili (sotto i 60 m gli impatti laterali contano solo per le parti che sporgono molto, 62305-3, 5.2.3)`);
   if (ris.facceEsposte.length) avvisi.push(`Pareti esposte per ${ris.areaPareteEsposta.toFixed(1)} m² (fulminazione laterale): prevedere captatori in facciata o anelli`);
   const perTipo = new Map<string, number>(); for (const a of aggiunte) perTipo.set(a.descrizione ?? `${a.altezza} m`, (perTipo.get(a.descrizione ?? `${a.altezza} m`) ?? 0) + 1);
+  const nPar = aggiunte.filter((a) => a.posa === "parete").length;
+  if (nPar) avvisi.push(`${nPar} aste a fianco delle strutture: ${(opzioni.fissaggio ?? TRATTO_FISSAGGIO).toLocaleString("it-IT")} m di ogni asta servono per il fissaggio e non contano nella protezione. Controllare che la struttura regga il carico del vento sull'asta e, se è un'apparecchiatura, la distanza di separazione`);
   if (aggiunte.length) avvisi.unshift(`${aggiunte.length} aste a catalogo: ${[...perTipo].map(([d, n]) => `${n} × ${d}`).join(", ")}`);
   return { asteAggiunte: aggiunte.map(({ cat: _c, ...a }) => { void _c; return a; }), risultato: ris, avvisi, ignorate: { zone: minori.zone, area: minori.area } };
 }
