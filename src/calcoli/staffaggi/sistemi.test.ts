@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { MODELLI, calcolaSistema, distintaSistema, interasseMassimo, type DatiSistema, cambiaModello, caricoCanale, instabilita, modelloDi } from "./sistemi";
+import { MODELLI, nomeAttuale, calcolaSistema, distintaSistema, interasseMassimo, type DatiSistema, cambiaModello, caricoCanale, instabilita, modelloDi } from "./sistemi";
 import { DATI_PIASTRA, ripartisci } from "@/calcoli/antisismico/piastra";
 import { DATI_SISMICI, calcolaSa } from "@/calcoli/antisismico/calcolo";
 
 /** Valori di confronto: calcoli statici OBO dei sistemi più usati (ah 0,25 g, av 0,175 g). */
-const m = (id: string): DatiSistema => { const d = MODELLI.find((x) => x.id === id)!.dati; return id === "6" ? { ...d, barra: 12, controventi: false } : d; };
+// due livelli con US7K e AW 30: non è più un modello a sé (Marco 22/12/2026), resta il confronto con il calcolo OBO
+const pesante = (): DatiSistema => { const d = MODELLI.find((x) => x.id === "3a")!.dati; return { ...d, interasse: 1.2, profilo: "US7K", piani: [320, 445].map((z) => ({ ...MODELLI.find((x) => x.id === "2")!.dati.piani[0]!, mensola: "AW 30", pesoMensola: 0.885, z })) }; };
+const m = (id: string): DatiSistema => { if (id === "3b") return pesante(); const d = MODELLI.find((x) => x.id === id)!.dati; return id === "6" ? { ...d, barra: 12, controventi: false } : d; };
 const vicino = (v: number, atteso: number, perc = 1) => expect(Math.abs(v / atteso - 1)).toBeLessThan(perc / 100);
 const uso = (d: DatiSistema, n: string) => calcolaSistema(d).verifiche.find((v) => v.nome.startsWith(n))!.uso;
 
@@ -90,6 +92,7 @@ describe("pavimento, canali e modelli", () => {
     const d = { ...m("2"), piani: [{ ...m("2").piani[0]!, carichi: c }] }; vicino(uso(d, "Passerella"), (80 * 9.81) / 1000 / 0.9); expect(uso({ ...d, interasse: 2.6 }, "Passerella")).toBeGreaterThan(1);
   });
   it("ogni modello si riconosce; cambiandolo restano interasse, tratta e spazi", () => {
+    expect(modelloDi(m("3b"))).toBe("3a"); expect(nomeAttuale("A soffitto (sospensione, due piani pesanti) (copia)")).toBe("A soffitto (sospensione, due livelli) (copia)"); expect(nomeAttuale("Il mio")).toBe("Il mio");
     for (const x of MODELLI) { expect(modelloDi(x.dati)).toBe(x.id); expect(calcolaSistema(x.dati).verifiche.length).toBeGreaterThan(0); }
     const b = cambiaModello(m("4"), { ...m("2"), interasse: 2, spazioH: 800 }); expect([b.interasse, b.spazioH]).toEqual([2, 800]);
   });

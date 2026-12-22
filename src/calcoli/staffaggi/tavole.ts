@@ -61,7 +61,7 @@ export function tavoleStaffaggi(pr: ProgettoTavole, data = new Date()): TavoleSt
     if (t.posizione) riga(`Posizione: ${t.posizione}`);
     riga(`Tratta ${fmt(d.lunghezzaTratta, 1)} m - interasse ${fmt(d.interasse)} m - ${numeroSupporti(d)} supporti`);
     riga(d.tipo === "barra" ? `Aste M${d.barra}, traverso ${d.profilo}` : `Profilato ${PROFILI[d.profilo].nome}${d.finitura ? ` ${finituraSupporti(d.finitura)}` : ""}`);
-    d.piani.forEach((p, k2) => riga(`Piano ${k2 + 1}: ${p.passerella}, cavi ${fmt(p.cavi, 1)} kg/m`));
+    d.piani.forEach((p, k2) => riga(`Livello ${k2 + 1}: ${p.passerella}, cavi ${fmt(p.cavi, 1)} kg/m`));
     riga(`Carico per supporto: ${fmt(r.Gtot)} kN - sisma ah ${fmt(d.ah, 3)} g, av ${fmt(d.av, 3)} g`);
     y -= 2; riga("VERIFICHE", 3.2, 6);
     for (const v of r.verifiche.slice(0, 14)) riga(`${v.uso <= 1 ? "OK" : "NO"}  ${v.nome}: ${fmt(v.uso * 100, 0)} %`, 2.3, 3.9);

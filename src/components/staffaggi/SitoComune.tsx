@@ -36,10 +36,11 @@ export function SitoComune({ onLetto }: { onLetto: (q: Questionario, ah: number,
         <Campo etichetta="Zona sismica"><select className={inputCls} value={q.zona ?? ""} onChange={(e) => setQ({ zona: (Number(e.target.value) || null) as Questionario["zona"] })}><option value="">Non indicata</option>{([1, 2, 3, 4] as const).map((z) => <option key={z} value={z}>Zona {z} (ag {f(AG_ZONA[z])} g)</option>)}</select></Campo>
         <Campo etichetta="Categoria di sottosuolo"><select className={inputCls} value={q.suolo ?? ""} onChange={(e) => setQ({ suolo: (e.target.value || null) as Suolo | null })}><option value="">Non indicata</option>{(Object.keys(NOMI_SUOLO) as Suolo[]).map((x) => <option key={x} value={x}>{NOMI_SUOLO[x]}</option>)}</select></Campo>
         <Campo etichetta="Classe d'uso"><select className={inputCls} value={q.classe ?? ""} onChange={(e) => setQ({ classe: (e.target.value || null) as Classe | null })}><option value="">Non indicata</option>{["I", "II", "III", "IV"].map((x) => <option key={x}>{x}</option>)}</select></Campo>
-        {num("Quota relativa z/H (0 = a terra, 1 = tetto)", "zSuH", 0, 1, a.zSuH)}
+        {num("Quota nell'edificio z/H (da 0 a 1)", "zSuH", 0, 1, a.zSuH)}
         <Campo etichetta="ag/g del sito (vuoto = dalla zona)"><CampoNumero className={inputCls} min={0} max={1} valore={a.ag} onValore={(v) => setA({ ag: v })} /></Campo>
       </> : <>{num("Orizzontale ah (g)", "ah", 0, 5, a.ah)}{num("Verticale av (g)", "av", 0, 5, a.av)}</>}
     </div>
+    {daSito && <p className="mt-2 text-xs text-muted-foreground"><strong>Quota nell'edificio z/H</strong>: a che altezza dell'edificio si fissano gli staffaggi, perché più si sale più il sisma scuote. <strong>0</strong> = piano terra o interrato, <strong>1</strong> = solaio di copertura; in mezzo si divide l'altezza da terra del solaio o del muro di fissaggio per l'altezza dell'edificio (soffitto a 6 m in un edificio di 12 m = 0,5). Conta l'edificio, non la distanza della passerella dal pavimento. Nel dubbio mettere 1: è il caso più prudente.</p>}
     {daSito && <details className="mt-3 text-sm"><summary className="cursor-pointer text-muted-foreground">Altri dati sismici</summary>
       <div className="mt-3 grid gap-4 sm:grid-cols-4">
         <Campo etichetta="Categoria topografica"><select className={inputCls} value={a.topografia ?? "T1"} onChange={(e) => setA({ topografia: e.target.value as Topografia })}>{(Object.keys(NOMI_TOPOGRAFIA) as Topografia[]).map((x) => <option key={x} value={x}>{NOMI_TOPOGRAFIA[x]}</option>)}</select></Campo>

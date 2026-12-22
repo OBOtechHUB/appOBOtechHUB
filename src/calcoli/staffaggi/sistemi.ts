@@ -96,14 +96,15 @@ export const MODELLI: { id: string; nome: string; testo: string; dati: DatiSiste
   { id: "7", nome: "A soffitto (culla a U)", testo: "Due US5K con traverso US5", dati: { ...base, tipo: "telaio", piani: [piano({ z: 500 })] } },
   { id: "6", nome: "A soffitto (asta filettata)", testo: "Binario a soffitto, due aste e traverso MS", dati: { ...base, tipo: "barra", av: 0.11, profilo: "MS4141", barra: 10, piani: [piano({ z: 500 })] } },
   { id: "2", nome: "A soffitto (sospensione)", testo: "US5K con una mensola", dati: base },
-  { id: "3a", nome: "A soffitto (sospensione, due piani)", testo: "US5K con due mensole", dati: { ...base, piani: [piano({ cavi: 40, z: 327 }), piano({ cavi: 40, z: 452 })] } },
-  { id: "3b", nome: "A soffitto (sospensione, due piani pesanti)", testo: "US7K con due mensole AW 30", dati: { ...base, interasse: 1.2, profilo: "US7K", piani: [piano({ mensola: "AW 30", pesoMensola: 0.885, z: 320 }), piano({ mensola: "AW 30", pesoMensola: 0.885, z: 445 })] } },
+  { id: "3a", nome: "A soffitto (sospensione, due livelli)", testo: "US5K con due mensole", dati: { ...base, piani: [piano({ cavi: 40, z: 327 }), piano({ cavi: 40, z: 452 })] } },
   { id: "4", nome: "A soffitto (sospensione, due lati)", testo: "US7K con mensole a destra e a sinistra", dati: { ...base, profilo: "US7K", piani: [piano({ mensola: "AW 30", pesoMensola: 0.885, z: 445 }), piano({ mensola: "AW 30", pesoMensola: 0.885, z: 445, lato: "sinistra" })] } },
   { id: "1", nome: "A parete (mensole)", testo: "AW direttamente su calcestruzzo", dati: { ...base, tipo: "parete" } },
   { id: "5", nome: "A parete (mensole su binario)", testo: "Binario MS4141 con mensola AW", dati: { ...base, tipo: "binario", braccioV: 95, braccioO: 11 } },
   { id: "8", nome: "A pavimento (piantone)", testo: "US5K con una mensola", dati: { ...base, tipo: "pavimento", piani: [piano({ z: 400 })] } },
   { id: "9", nome: "A pavimento (a U)", testo: "Due US5K con traverso US5", dati: { ...base, tipo: "portale", piani: [piano({ z: 400 })] } },
 ];
+/** Nomi di modelli cambiati (Marco 22/12/2026): i tipologici già salvati con il nome di prima si leggono con quello nuovo; i loro dati non cambiano. */
+export const nomeAttuale = (nome: string): string => nome.replace(/^A soffitto \(sospensione, due piani(?: pesanti)?\)/, "A soffitto (sospensione, due livelli)");
 /** Aste filettate classe 4.6: diametro del nocciolo (mm) e area resistente (mm²). */
 export const ASTE_FILETTATE: Record<number, { d3: number; As: number }> = { 8: { d3: 6.466, As: 36.6 }, 10: { d3: 8.16, As: 58 }, 12: { d3: 9.853, As: 84.3 }, 16: { d3: 13.546, As: 157 }, 20: { d3: 16.933, As: 245 } };
 /** Passo dei puntoni lungo la tratta (m): al massimo 3 m, sempre su un supporto. */
@@ -146,7 +147,7 @@ export function calcolaSistema(d: DatiSistema): RisSistema {
     const m = MENSOLE_OBO[p.mensola]; if (!m) return;
     const F = Gi[i]! * (1 + d.av);
     verifiche.push({ nome: `Mensola ${i + 1} (${p.mensola} L ${p.lunghezza})`, uso: F / m.Famm, dettagli: `${n2(F)} kN su ${n2(m.Famm)} kN ammessi` });
-    if (p.lunghezza < p.larghezza + 10) avvisi.push(`Piano ${i + 1}: la mensola da ${p.lunghezza} mm è corta per la passerella da ${p.larghezza} mm.`);
+    if (p.lunghezza < p.larghezza + 10) avvisi.push(`Livello ${i + 1}: la mensola da ${p.lunghezza} mm è corta per la passerella da ${p.larghezza} mm.`);
   });
 
   if (d.tipo === "soffitto" || d.tipo === "pavimento") {
@@ -238,9 +239,9 @@ export function calcolaSistema(d: DatiSistema): RisSistema {
   const luceLibera = luci.length && !aParete(d.tipo) ? Math.min(...luci) : null;
   if (d.spazioH > 0 && altezza > d.spazioH) avvisi.push(`Ingombro in altezza ${n2(altezza, 0)} mm: supera i ${n2(d.spazioH, 0)} mm disponibili.`);
   if (d.spazioL > 0 && larghezza > d.spazioL) avvisi.push(`Ingombro in larghezza ${n2(larghezza, 0)} mm: supera i ${n2(d.spazioL, 0)} mm disponibili.`);
-  if (luceLibera != null && luceLibera < Math.max(0, d.luceMin)) avvisi.push(luceLibera < 0 ? "I piani si toccano: aumentare la distanza tra le quote." : `Luce libera tra i piani ${n2(luceLibera, 0)} mm: meno dei ${n2(d.luceMin, 0)} mm richiesti.`);
-  if (d.tipo !== "barra" && !aParete(d.tipo) && d.piani.some((p) => p.z > d.lunghezzaProfilo)) avvisi.push(pav ? "Un piano è più in alto del montante: allungare il montante o abbassare la quota." : "Un piano è più in basso della fine del profilato: allungare il profilato o alzare la quota.");
-  if (traverso && d.piani.some((p) => p.larghezza > d.luce)) avvisi.push("La passerella è più larga della luce tra i montanti.");
+  if (luceLibera != null && luceLibera < Math.max(0, d.luceMin)) avvisi.push(luceLibera < 0 ? "I livelli si toccano: aumentare la distanza tra i livelli." : `Luce libera tra i livelli ${n2(luceLibera, 0)} mm: meno dei ${n2(d.luceMin, 0)} mm richiesti.`);
+  if (d.tipo !== "barra" && !aParete(d.tipo) && d.piani.some((p) => p.z > d.lunghezzaProfilo)) avvisi.push(pav ? "Un livello è più in alto del montante: allungare il montante o abbassare il livello." : "Un livello è più in basso della fine del profilato: allungare il profilato o alzare il livello.");
+  if (traverso && d.piani.some((p) => p.larghezza > d.luce)) avvisi.push("La passerella è più larga della luce tra i profilati.");
   const usoMax = Math.max(...verifiche.map((v) => v.uso));
   return { Gi, Gtot, Fh, Fv, ex, ez, casi: [{ nome: "Peso proprio e cavi (G)", s: casi.G }, { nome: "Sisma lungo la tratta (Sx)", s: casi.x }, { nome: "Sisma trasversale (Sy)", s: casi.y }, { nome: "Sisma verticale (Sz)", s: casi.z }], combinazioni, massimi: mx, verifiche, usoMax, adatto, ancParete, aste, montante, ingombro: { altezza, larghezza, luceLibera }, avvisi };
 }

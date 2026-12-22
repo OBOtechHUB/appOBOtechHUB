@@ -19,7 +19,7 @@ import { VistaSezione } from "@/components/staffaggi/VistaSezione";
 import { FINITURE, SERIE_CANALI, conCodici, daOrdinare, finituraSupporti, trovaCanale, type Finitura } from "@/calcoli/staffaggi/componenti";
 import { sezioneSistema } from "@/calcoli/staffaggi/disegno";
 import { proponiSistema, type Questionario } from "@/calcoli/staffaggi/questionario";
-import { LUNGHEZZE, MENSOLE_OBO, MODELLI, PROFILI, aParete, aPavimento, bracciMensola, calcolaSistema, cambiaModello, conTraverso, distintaSistema, interasseMassimo, modelloDi, pesoMensola, tasselliSupporto, type DatiSistema, type NomeProfilo, type PianoSistema } from "@/calcoli/staffaggi/sistemi";
+import { LUNGHEZZE, MENSOLE_OBO, MODELLI, PROFILI, aParete, aPavimento, bracciMensola, calcolaSistema, cambiaModello, conTraverso, distintaSistema, interasseMassimo, nomeAttuale, modelloDi, pesoMensola, tasselliSupporto, type DatiSistema, type NomeProfilo, type PianoSistema } from "@/calcoli/staffaggi/sistemi";
 import { TASSELLO_VUOTO, azioniSistema } from "@/calcoli/staffaggi/tassello";
 import { bloccoImmagine } from "@/calcoli/relazione/relazioneTecnica";
 import { logoObo, svgPng } from "@/components/progetto/RelazioneTecnica";
@@ -55,14 +55,14 @@ export function StaffaggiPage() {
   const setP = (k: number, p: Partial<PianoSistema>) => d && setD({ piani: d.piani.map((x, j) => (j === k ? { ...x, ...p } : x)) });
 
   const canali = (x: DatiSistema): DatiSistema => ({ ...x, ...(aParete(x.tipo) || x.tipo === "barra" ? {} : { lunghezzaProfilo: lunghezzaPer(x.profilo, x.finitura ?? "FS", x.lunghezzaProfilo) }), piani: x.piani.map((p) => conCanale(p.serie ? p : { ...p, serie: "RKSM" }, x.finitura)) });
-  const scelto = d ? modelloDi(d) : null, nomeModello = (x: string) => MODELLI.some((m) => x === m.nome || x.startsWith(`${m.nome} (copia`));
+  const scelto = d ? modelloDi(d) : null, nomeModello = (x: string) => MODELLI.some((m) => nomeAttuale(x) === m.nome || nomeAttuale(x).startsWith(`${m.nome} (copia`));
   const aggiungi = (nome: string, dati: DatiSistema) => salva({ sistemi: [...pr.sistemi, { id: nuovoId(), nome, posizione: "", note: "", dati: canali(dati) as (typeof pr.sistemi)[number]["dati"] }] });
   // il clic su un modello cambia il tipologico aperto (il primo clic lo crea): per averne un altro c'è «Nuovo tipologico»
   function scegli(m: (typeof MODELLI)[number]) {
     if (!s || !d) return aggiungi(m.nome, m.dati);
     if (m.id === scelto) return;
     const mio = MODELLI.find((x) => x.id === scelto), uguale = mio && JSON.stringify(misure(canali(cambiaModello(mio.dati, d)))) === JSON.stringify(misure(d));
-    if (!uguale && !window.confirm(`Passare a «${m.nome}»? Piani e profilato di questo tipologico tornano quelli del modello; interasse, tratta, spazi e finitura restano.`)) return;
+    if (!uguale && !window.confirm(`Passare a «${m.nome}»? Livelli e profilato di questo tipologico tornano quelli del modello; interasse, tratta, spazi e finitura restano.`)) return;
     setS({ dati: canali(cambiaModello(m.dati, d)) as typeof s.dati, note: "", ...(nomeModello(s.nome) ? { nome: m.nome } : {}) });
   }
   function daQuestionario(nq: Questionario, oah: number, oav: number) {
@@ -71,7 +71,7 @@ export function StaffaggiPage() {
     if (nuovi.length) salva({ q: nq, sistemi: [...pr.sistemi, ...nuovi] });
   }
   const nomeFile = `Staffaggi_${(de.nomeProgetto || q.committente || "progetto").replace(/[^\w-]+/g, "_").slice(0, 60)}`;
-  const tutti = () => pr.sistemi.map((x) => { const dati = completi(x.dati as DatiSistema); return { nome: x.nome || "Tipologico", posizione: x.posizione, dati, distinta: conCodici(distintaSistema(dati), dati.finitura ?? "FS", cat) }; });
+  const tutti = () => pr.sistemi.map((x) => { const dati = completi(x.dati as DatiSistema); return { nome: nomeAttuale(x.nome) || "Tipologico", posizione: x.posizione, dati, distinta: conCodici(distintaSistema(dati), dati.finitura ?? "FS", cat) }; });
 
   async function relazione() {
     setMsg("Preparo la relazione…");
@@ -124,33 +124,33 @@ export function StaffaggiPage() {
     <PageTitle titolo="Staffaggi e antisismico" indietro={false} />
     <div className="mt-5"><SitoComune onLetto={daQuestionario} /></div>
 
-    {pr.sistemi.length > 0 && <nav className="mt-5 flex flex-wrap gap-1 border-b" aria-label="Tipologici">{pr.sistemi.map((x, k) => <button key={x.id} type="button" onClick={() => setSel(k)} className={`px-3 py-2 text-sm ${k === i ? "border-b-2 border-primary font-semibold" : "text-muted-foreground"}`}>{x.nome || `Tipologico ${k + 1}`}</button>)}<Button className="ml-2" size="sm" variant="outline" onClick={() => aggiungi(`Tipologico ${pr.sistemi.length + 1}`, d ? cambiaModello(MODELLI[0]!.dati, d) : MODELLI[0]!.dati)}><Plus />Nuovo tipologico</Button></nav>}
+    {pr.sistemi.length > 0 && <nav className="mt-5 flex flex-wrap gap-1 border-b" aria-label="Tipologici">{pr.sistemi.map((x, k) => <button key={x.id} type="button" onClick={() => setSel(k)} className={`px-3 py-2 text-sm ${k === i ? "border-b-2 border-primary font-semibold" : "text-muted-foreground"}`}>{nomeAttuale(x.nome) || `Tipologico ${k + 1}`}</button>)}<Button className="ml-2" size="sm" variant="outline" onClick={() => aggiungi(`Tipologico ${pr.sistemi.length + 1}`, d ? cambiaModello(MODELLI[0]!.dati, d) : MODELLI[0]!.dati)}><Plus />Nuovo tipologico</Button></nav>}
     <section className={blocco} aria-label="Modelli"><h2 className={titolo}>{d ? "Tipo di staffaggio" : "Scegli il tipo di staffaggio"}</h2>
       <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5" role="radiogroup" aria-label="Tipo di staffaggio">{MODELLI.map((m) => <button key={m.id} type="button" role="radio" aria-checked={m.id === scelto} onClick={() => scegli(m)} className={`flex flex-col rounded-[4px] border p-2 text-left text-xs ${m.id === scelto ? "border-primary bg-primary/10" : "hover:bg-muted"}`}><Supporto3D d={sistema3D(m.dati)} className="mx-auto h-44 w-full" nome={m.nome} /><b className="mt-1 block text-[13px] leading-tight">{m.nome}</b><span className="text-muted-foreground">{m.testo}</span></button>)}</div>
     </section>
 
     {s && d && r && <section className={blocco} aria-label="Tipologico">
-      <div className="grid gap-4 sm:grid-cols-4"><Campo etichetta="Nome"><input className={inputCls} maxLength={120} value={s.nome} onChange={(e) => setS({ nome: e.target.value })} /></Campo><Campo etichetta="Posizione (piano)"><input className={inputCls} maxLength={120} value={s.posizione} onChange={(e) => setS({ posizione: e.target.value })} /></Campo>
-        <div className="flex items-end gap-2 sm:col-span-2"><Button size="sm" variant="outline" onClick={() => salva({ sistemi: [...pr.sistemi, { ...s, id: nuovoId(), nome: `${s.nome} (copia)` }] })}><Copy />Duplica</Button><Button size="sm" variant="ghost" onClick={() => { if (window.confirm(`Togliere «${s.nome}» da questo progetto?`)) { salva({ sistemi: pr.sistemi.filter((_, k) => k !== i) }); setSel(0); } }}><X />Togli</Button></div></div>
+      <div className="grid gap-4 sm:grid-cols-4"><Campo etichetta="Nome"><input className={inputCls} maxLength={120} value={nomeAttuale(s.nome)} onChange={(e) => setS({ nome: e.target.value })} /></Campo><Campo etichetta="Posizione piano edificio"><input className={inputCls} maxLength={120} value={s.posizione} onChange={(e) => setS({ posizione: e.target.value })} /></Campo>
+        <div className="flex items-end gap-2 sm:col-span-2"><Button size="sm" variant="outline" onClick={() => salva({ sistemi: [...pr.sistemi, { ...s, id: nuovoId(), nome: `${nomeAttuale(s.nome)} (copia)` }] })}><Copy />Duplica</Button><Button size="sm" variant="ghost" onClick={() => { if (window.confirm(`Togliere «${nomeAttuale(s.nome)}» da questo progetto?`)) { salva({ sistemi: pr.sistemi.filter((_, k) => k !== i) }); setSel(0); } }}><X />Togli</Button></div></div>
       {s.note && <p className="mt-2 text-xs text-muted-foreground">Proposta dal questionario: {s.note}.</p>}
       <div className="mt-4 grid gap-5 lg:grid-cols-2">
         <div>
           <div className="grid gap-3 sm:grid-cols-3">
             {n("lunghezzaTratta", "Lunghezza tratta (m)")}{n("interasse", "Interasse supporti (m)")}
-            {!par && <Campo etichetta={pav ? "Altezza primo piano (mm)" : "Distanza primo piano dal soffitto (mm)"}><CampoNumero className={inputCls} min={50} valore={primo} onValore={(v) => { if (v != null) setPiani(conQuote(d.piani, v, passo)); }} /></Campo>}
-            {!par && quote.length > 1 && <Campo etichetta="Distanza tra piani (mm)"><CampoNumero className={inputCls} min={50} valore={passo} onValore={(v) => { if (v != null) setPiani(conQuote(d.piani, primo, v)); }} /></Campo>}
+            {!par && <Campo etichetta={pav ? "Distanziamento da pavimento (mm)" : "Distanziamento da soffitto (mm)"}><CampoNumero className={inputCls} min={50} valore={primo} onValore={(v) => { if (v != null) setPiani(conQuote(d.piani, v, passo)); }} /></Campo>}
+            {!par && quote.length > 1 && <Campo etichetta="Distanza tra livelli (mm)"><CampoNumero className={inputCls} min={50} valore={passo} onValore={(v) => { if (v != null) setPiani(conQuote(d.piani, primo, v)); }} /></Campo>}
             {scelta("Finitura", d.finitura ?? "FS", Object.entries(FINITURE) as [string, string][], (v) => setD({ finitura: v, piani: d.piani.map((p) => conCanale(p, v)), ...(!par && !asta ? { lunghezzaProfilo: lunghezzaPer(d.profilo, v, Math.max(serve(d.piani), d.lunghezzaProfilo)) } : {}) }))}
             {!par && scelta(asta ? "Traverso" : "Profilato", d.profilo, asta ? ([["MS4121", "MS 41x21"], ["MSL4141", "MSL 41x41"], ["MS4141", "MS 41x41"]] as [NomeProfilo, string][]) : (([["US3K", "US 3"], ["US5K", "US 5"], ["US7K", "US 7"], ["IS8K", "IS 8"]] as [NomeProfilo, string][]).filter(([x]) => x === d.profilo || !cat.supporti?.length || lunghezzeSupporto(x, finitura).length)), (v) => setD({ profilo: v as NomeProfilo, ...(asta ? {} : { lunghezzaProfilo: lunghezzaPer(v, finitura, serve(d.piani)) }), ...(tr ? { pesoTraverso: Math.round((d.luce / 1000 + 0.1) * PROFILI[v as NomeProfilo].pesoM * 100) / 100 } : {}) }))}
             {!par && !asta && (() => { const v = lunghezzeSupporto(d.profilo, finitura), e = "Lunghezza profilato (mm)"; return v.length ? scelta(e, d.lunghezzaProfilo, v.includes(d.lunghezzaProfilo) ? v : ([...v, [d.lunghezzaProfilo, `${d.lunghezzaProfilo} (non a catalogo)`]] as (number | [number, string])[]), (x) => setD({ lunghezzaProfilo: Number(x) })) : n("lunghezzaProfilo", e); })()}
-            {tr && n("luce", asta ? "Luce tra le aste (mm)" : "Luce tra i montanti (mm)")}{asta && scelta("Asta filettata", d.barra, [8, 10, 12, 16, 20].map((m) => [m, `M${m}`] as [number, string]), (v) => setD({ barra: Number(v) }))}
-            {!par && n("spazioH", "Altezza disponibile (mm, vuoto = libera)", true)}{n("spazioL", "Larghezza disponibile (mm, vuoto = libera)", true)}{!par && d.piani.length > 1 && n("luceMin", "Luce minima tra i piani (mm)", true)}
+            {tr && n("luce", asta ? "Luce tra le aste (mm)" : "Luce tra i profilati (mm)")}{asta && scelta("Asta filettata", d.barra, [8, 10, 12, 16, 20].map((m) => [m, `M${m}`] as [number, string]), (v) => setD({ barra: Number(v) }))}
+            {!par && n("spazioH", "Altezza disponibile (mm, vuoto = libera)", true)}{n("spazioL", "Larghezza disponibile (mm, vuoto = libera)", true)}{!par && d.piani.length > 1 && n("luceMin", "Luce minima tra i livelli (mm)", true)}
           </div>
           {(par ? d.piani.slice(0, 1) : d.piani).map((p, k) => {
             const np = (c: keyof PianoSistema, e: string) => <Campo etichetta={e}><CampoNumero className={inputCls} min={0} valore={p[c] as number} onValore={(v) => { if (v != null) setP(k, { [c]: v }); }} /></Campo>;
             const fin = d.finitura ?? "FS", mis = p.serie ? misureDi(p.serie, fin, p.altezza) : null, art = p.codice ? cat.canali?.find((c) => c.codice === p.codice) : undefined, conMis = (v: number[], x: number) => (v.includes(x) ? v : [...v, x].sort((a, b) => a - b));
             const cambia = (x: Partial<PianoSistema>) => setD({ piani: d.piani.map((y, j) => (j === k ? conCanale({ ...y, ...x }, fin) : y)) });
             const mensola = (tipo: string, L: number) => { const b = bracciMensola(tipo, L); setD({ piani: d.piani.map((y, j) => (j === k ? { ...y, mensola: tipo, lunghezza: L, pesoMensola: cat.mensole?.find((x) => x.serie === tipo && x.lunghezza === L && x.finitura === finituraSupporti(fin) && x.peso)?.peso ?? pesoMensola(tipo, L) } : y)), ...(d.tipo === "parete" ? { braccioV: b.v, braccioO: b.o } : {}) }); };
-            return <fieldset key={k} className="mt-4 border-t pt-3"><legend className="pr-2 text-sm font-semibold">Piano {k + 1}</legend>
+            return <fieldset key={k} className="mt-4 border-t pt-3"><legend className="pr-2 text-sm font-semibold">Livello {k + 1}</legend>
               <div className="grid gap-3 sm:grid-cols-3">
                 {scelta("Passerella", p.serie ?? "", [...SERIE_CANALI.filter((x) => x === p.serie || !cat.canali?.length || misureDi(x, fin).h.length), ["", "Altro (dati a mano)"]] as (string | [string, string])[], (v) => { if (v) { const m = misureDi(v, fin), h = m.h.includes(p.altezza) ? p.altezza : m.h[0] ?? p.altezza, b = misureDi(v, fin, h).b; cambia({ serie: v, altezza: h, larghezza: b.includes(p.larghezza) || !b.length ? p.larghezza : b.reduce((a, x) => (Math.abs(x - p.larghezza) < Math.abs(a - p.larghezza) ? x : a)) }); } else { const { serie: _s, codice: _c, carichi: _q, ...x } = p; setD({ piani: d.piani.map((y, j) => (j === k ? x : y)) }); } })}
                 {mis?.b.length ? scelta("Larghezza (mm)", p.larghezza, conMis(mis.b, p.larghezza), (v) => cambia({ larghezza: Number(v) })) : np("larghezza", "Larghezza (mm)")}
@@ -162,14 +162,14 @@ export function StaffaggiPage() {
               </div>
               {art && <div className="mt-2 flex flex-wrap items-center gap-3 text-xs">{art.foto && <img src={art.foto} alt={art.nome} loading="lazy" referrerPolicy="no-referrer" className="h-12 w-16 object-contain" onError={(e) => { e.currentTarget.hidden = true; }} />}<CodiceObo codice={art.codice} piccolo /><a className="underline" href={art.url} target="_blank" rel="noopener noreferrer">Pagina OBO</a>{art.scheda && <a className="underline" href={art.scheda} target="_blank" rel="noopener noreferrer">Scheda tecnica</a>}{(art.rfa ?? art.stp) && <a className="underline" href={(art.rfa ?? art.stp)!} target="_blank" rel="noopener noreferrer">File {art.rfa ? "BIM (Revit)" : "3D (STEP)"}</a>}</div>}
               {p.serie && !!catalogo?.canali?.length && !art && <p className="mt-2 text-xs text-muted-foreground">Misura non a catalogo in questa finitura: controllare a mano peso e portata.</p>}
-              {d.piani.length > 1 && <Button className="mt-2" size="sm" variant="ghost" onClick={() => setPiani(conQuote(d.piani.filter((_, j) => j !== k), primo, passo))}><X />Togli il piano</Button>}</fieldset>; })}
-          {!par && d.piani.length < 6 && <Button className="mt-3" size="sm" variant="outline" onClick={() => { const u = d.piani.reduce((a, b) => (b.z > a.z ? b : a)); setPiani(conQuote([...d.piani, u], primo, passo)); }}><Plus />Aggiungi un piano</Button>}
+              {d.piani.length > 1 && <Button className="mt-2" size="sm" variant="ghost" onClick={() => setPiani(conQuote(d.piani.filter((_, j) => j !== k), primo, passo))}><X />Togli il livello</Button>}</fieldset>; })}
+          {!par && d.piani.length < 6 && <Button className="mt-3" size="sm" variant="outline" onClick={() => { const u = d.piani.reduce((a, b) => (b.z > a.z ? b : a)); setPiani(conQuote([...d.piani, u], primo, passo)); }}><Plus />Aggiungi un livello</Button>}
         </div>
         <div>
           <div className="grid items-center gap-3 sm:grid-cols-2"><Supporto3D d={sistema3D(d)} className="h-72 w-full" /><VistaSezione sezione={sezioneSistema(d)} /></div>
           <p className="mt-2 text-sm">Esito: <strong className={ok ? "" : "text-[#b3261e]"}>{ok ? "verificato, anche con il sisma" : "non verificato"}</strong> · utilizzo massimo <strong className={rosso(r.usoMax)}>{f(r.usoMax * 100, 0)} %</strong></p>
           {max != null ? <p className="text-sm">Interasse massimo con questi dati: <strong>{f(max)} m</strong>{max !== d.interasse && <Button className="ml-2" size="sm" variant="outline" onClick={() => setD({ interasse: max })}>Usa</Button>} <span className="text-xs text-muted-foreground">(tasselli esclusi)</span></p> : <p className="text-sm text-[#b3261e]">Non basta nemmeno un interasse di 0,5 m: servono un profilato, una mensola o un'asta più robusti.</p>}
-          {!par && <p className="text-sm">Ingombro: {f(r.ingombro.altezza, 0)} mm in altezza, {f(r.ingombro.larghezza, 0)} mm in larghezza{r.ingombro.luceLibera != null && `, ${f(r.ingombro.luceLibera, 0)} mm liberi tra i piani`}</p>}
+          {!par && <p className="text-sm">Ingombro: {f(r.ingombro.altezza, 0)} mm in altezza, {f(r.ingombro.larghezza, 0)} mm in larghezza{r.ingombro.luceLibera != null && `, ${f(r.ingombro.luceLibera, 0)} mm liberi tra i livelli`}</p>}
           <table className="mt-3 w-full text-sm"><tbody>{r.verifiche.filter((v) => !v.relazione || v.uso > 1).map((v) => <tr key={v.nome} className="border-b"><td className="p-1.5">{v.nome}<span className="block text-xs text-muted-foreground">{v.dettagli}</span></td><td className={`p-1.5 text-right font-semibold ${rosso(v.uso)}`}>{f(v.uso * 100, 0)} %</td></tr>)}</tbody></table>
           {r.avvisi.length > 0 && <ul className="mt-3 list-disc space-y-1 rounded-[4px] border-l-4 border-[#b3261e] bg-[#fdecea] p-3 pl-8 text-sm text-[#7a1f16]" role="status">{r.avvisi.map((a) => <li key={a}>{a}</li>)}</ul>}
         </div>
