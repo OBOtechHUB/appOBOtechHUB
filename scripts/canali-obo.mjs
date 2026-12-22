@@ -47,15 +47,24 @@ async function principale() {
   for (const x of da) {
     // la pagina vale per tutte le larghezze della stessa serie, altezza e finitura
     const gruppo = x.slug.replace(/-(\d{4})-(\d{2,4})-/, "-L-B-").replace(/-\d{7}\.html$/, "").replace(/-(yes|no|s|1-[25]|0-\d+|1|2)(?=-)/g, "");
-    if (!pagine.has(gruppo)) { const h = await scarica(BASE + x.u); pagine.set(gruppo, h ? leggiProdotto(h, x.u) : null); }
-    const p = pagine.get(gruppo), pdf = await scarica(`${BASE}/datasheet/en-xi/${x.codice}/x-${x.codice}-en_GB.pdf`, true).catch(() => null);
+    if (!pagine.has(gruppo)) { const h = await scarica(BASE + x.u); pagine.set(gruppo, h ? { ...leggiProdotto(h, x.u), schede: Object.fromEntries([...h.matchAll(/\/datasheet\/en-xi\/(\d{7})\/[^"'\s<>\\?]+\.pdf/g)].map((m) => [m[1], BASE + m[0]])) } : null); }
+    let p = pagine.get(gruppo);
+    const v = p?.varianti?.find((y) => y.codice === x.codice);
+    // il nome del file della scheda contiene il tipo: dalla pagina se c'è, altrimenti composto dal tipo della variante
+    let scheda = p?.schede?.[x.codice] ?? (v?.tipo ? `${BASE}/datasheet/en-xi/${x.codice}/${v.tipo.trim().replace(/[^\w.]+/g, "_")}-${x.codice}-en_GB.pdf` : null);
+    let pdf = scheda ? await scarica(scheda, true) : null;
+    if (!pdf) { // ultima strada: la pagina dell'articolo
+      const h = await scarica(BASE + x.u); scheda = h ? BASE + ((new RegExp(`/datasheet/en-xi/${x.codice}/[^"'\\s<>\\\\?]+\\.pdf`).exec(h) ?? [])[0] ?? "") : null;
+      if (scheda && scheda !== BASE) pdf = await scarica(scheda, true); else scheda = null;
+      if (h && !p) p = leggiProdotto(h, x.u);
+    }
     let s = null; try { if (pdf?.subarray(0, 4).toString() === "%PDF") s = leggiScheda(testoPdf(pdf)); } catch (e) { console.warn(x.codice, e.message); }
-    const v = p?.varianti?.find((y) => y.codice === x.codice), dim = /-(\d{4})-(\d{2,4})-(\d{2,3})?-?/.exec(x.slug);
+    const dim = /-(\d{4})-(\d{2,4})-(\d{2,3})?-?/.exec(x.slug);
     const h = s?.altezza ?? Number((/-(35|60|85|110)(?:-|$)/.exec(x.slug) ?? [])[1]) ?? null, fin = (/-(fs|ft|a2|a4|dd)(?=-)/.exec(x.slug) ?? [])[1]?.toUpperCase() ?? (/hot-dip/.test(x.slug) ? "FT" : /strip-galv/.test(x.slug) ? "FS" : /1-4571|1-4404/.test(x.slug) ? "A4" : /1-4301/.test(x.slug) ? "A2" : "");
     const mio = (u) => (u && u.includes(x.codice) ? u : null);
     articoli.push({ codice: x.codice, serie: x.serie, tipo: s?.tipo ?? v?.tipo ?? null, nome: p?.nome ?? "", altezza: h, larghezza: s?.larghezza ?? (dim ? Number(dim[2]) : null), lunghezza: s?.lunghezza ?? (dim ? Number(dim[1]) : null), finitura: fin,
-      variante: (/-(somy|black|pure-white|obo-ecoline)\b/.exec(x.slug) ?? [])[1] ?? null, peso: s?.peso ?? null, carichi: s?.carichi ?? {}, url: BASE + x.u, scheda: `${BASE}/datasheet/en-xi/${x.codice}/x-${x.codice}-en_GB.pdf`, foto: mio(p?.foto) ?? p?.foto ?? null, disegno: p?.disegno2d ?? null, stp: mio(p?.file3d?.stp) ?? p?.file3d?.stp ?? null, rfa: p?.file3d?.rfa ?? null });
-    if (++n % 20 === 0) console.log(`${n}/${da.length}`, JSON.stringify(articoli.at(-1)));
+      variante: (/-(somy|black|pure-white|obo-ecoline)\b/.exec(x.slug) ?? [])[1] ?? null, peso: s?.peso ?? null, carichi: s?.carichi ?? {}, url: BASE + x.u, scheda, foto: mio(p?.foto) ?? p?.foto ?? null, disegno: p?.disegno2d ?? null, stp: mio(p?.file3d?.stp) ?? p?.file3d?.stp ?? null, rfa: p?.file3d?.rfa ?? null });
+    if (++n <= 3 || n % 20 === 0) console.log(`${n}/${da.length}`, JSON.stringify(articoli.at(-1)));
   }
   const conPeso = articoli.filter((a) => a.peso).length, conCarichi = articoli.filter((a) => Object.keys(a.carichi).length).length;
   console.log(`articoli ${articoli.length} · con peso ${conPeso} · con carichi ${conCarichi}`);
