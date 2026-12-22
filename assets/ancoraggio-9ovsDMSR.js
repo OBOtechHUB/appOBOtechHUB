@@ -1,0 +1,1 @@
+import{t as e}from"./useNavigate-zfb3V1t0.js";import{t}from"./jsx-runtime-BdxMnOeJ.js";var n=t(),r=()=>(0,n.jsx)(e,{to:`/staffaggi`,replace:!0});export{r as component};
