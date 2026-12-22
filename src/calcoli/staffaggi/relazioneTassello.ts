@@ -6,6 +6,7 @@ import type { RisTassello, SceltaTassello } from "./tassello";
 export function bloccoTassello(r: RisTassello, s: SceltaTassello): Blocco[] {
   const k = (v: number, c = 2) => it(v, c), noto = r.stato === "tiene" || r.stato === "non tiene", d = r.dati, R = noto ? s : r.minimi;
   return [
+    p([{ t: "Verifica del tassello", b: true }], { conSuccessivo: true }),
     tab(["Fissaggio al calcestruzzo", "Valore"], [
       ["Tassello", noto ? oDc(s.nome, "marca, modello e numero dell'ETA") : `da scegliere, M${r.d}, categoria sismica C2`], ["Profondità efficace di posa", `${k(r.hef, 0)} mm`],
       ["Piastra e tasselli", `${k(d.lx, 0)} × ${k(d.ly, 0)} mm, ${d.nx * d.ny} ${d.nx * d.ny === 1 ? "tassello" : "tasselli"}${d.nx > 1 ? `, interasse ${k(d.sx, 0)} mm` : ""}`],

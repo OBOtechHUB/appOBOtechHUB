@@ -62,14 +62,14 @@ export function ErroriAdmin({ nomePersona }: { nomePersona: (utente: string | nu
         {vista === "aperti" && elenco.length > 0 && <Button variant="outline" size="sm" onClick={() => void segna(elenco.map((e) => e.id), true)}><Check strokeWidth={1.5} />Segna tutti come risolti</Button>}
       </span>
     </div>
-    {!elenco.length && <p className="rounded-lg border-[0.8px] p-4 text-sm"><Check className="mr-1 inline size-4 text-green-700" />{vista === "aperti" ? "Nessun errore da risolvere." : "Nessun errore in questo elenco."}</p>}
+    {!elenco.length && <p className="rounded-lg border-[0.8px] p-4 text-sm"><Check className="mr-1 inline size-4 text-[#41525D]" />{vista === "aperti" ? "Nessun errore da risolvere." : "Nessun errore in questo elenco."}</p>}
     <ul className="space-y-2">{elenco.map((e) => <li key={e.id} className="rounded-lg border-[0.8px] p-3 text-sm">
       <div className="flex flex-wrap items-start gap-x-3 gap-y-1">
         <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-semibold">{NOMI_APP[e.app] ?? e.app}</span>
         <span className="font-mono text-xs text-muted-foreground">{data(e.quando)}</span>
         {e.volte > 1 && <span className="text-xs font-semibold text-[#b3261e]">{e.volte} volte</span>}
         <span className="text-xs text-muted-foreground">{browserBreve(e.browser)}{e.versione ? ` · versione ${e.versione}` : ""}{e.utente ? ` · ${nomePersona(e.utente, null)}` : ""}</span>
-        {e.risolto ? <span className="ml-auto flex items-center gap-1 text-xs text-green-800 dark:text-green-300"><Check className="size-3.5" />risolto il {dataOra(e.risolto)}
+        {e.risolto ? <span className="ml-auto flex items-center gap-1 text-xs text-[#41525D] dark:text-[#C5D9DE]"><Check className="size-3.5" />risolto il {dataOra(e.risolto)}
           <Button variant="ghost" size="sm" className="h-7" title="Rimetti tra gli errori da risolvere" onClick={() => void segna([e.id], false)}><RotateCcw strokeWidth={1.5} />Riapri</Button></span>
           : <Button variant="ghost" size="sm" className="ml-auto h-7" onClick={() => void segna([e.id], true)}><Check strokeWidth={1.5} />Risolto</Button>}
       </div>

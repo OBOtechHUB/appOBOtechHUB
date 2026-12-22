@@ -27,7 +27,7 @@ export function ListinoAdmin() {
       <Button type="button" disabled={!file || avanz !== null} onClick={() => void carica()}><Upload />Carica listino</Button>
     </div>
     {avanz && <p role="status" className="text-sm">{avanz}</p>}
-    {msg && <p role="status" className="text-sm text-green-700 dark:text-green-400">{msg}</p>}
+    {msg && <p role="status" className="text-sm text-[#41525D] dark:text-[#C5D9DE]">{msg}</p>}
     {errore && <p role="alert" className="text-sm text-destructive">{errore}</p>}
     {versioni && <div className="overflow-x-auto"><table className="w-full text-sm">
       <thead><tr className="border-b text-left"><th className="p-2">Versione</th><th className="p-2">File</th><th className="p-2 text-right">Articoli</th><th className="p-2">Caricato il</th></tr></thead>

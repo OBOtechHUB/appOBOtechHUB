@@ -3,7 +3,7 @@
  * compilabile rimandato dal cliente; da ogni tipologico l'app propone un sistema OBO verificato, poi da adattare. Logica pura.
  */
 import { calcolaSa, coeffSuolo, type Suolo, type Topografia } from "@/calcoli/antisismico/calcolo";
-import { LUNGHEZZE, MENSOLE_OBO, MODELLI, PROFILI, calcolaSistema, type DatiSistema, type NomeProfilo } from "./sistemi";
+import { LUNGHEZZE, MENSOLE_OBO, MODELLI, PROFILI, calcolaSistema, pesoMensola, type DatiSistema, type NomeProfilo } from "./sistemi";
 
 export type Classe = "I" | "II" | "III" | "IV";
 export type TipoPasserella = "Asolata" | "Chiusa" | "Grigliata" | "Traversini";
@@ -69,13 +69,13 @@ export function proponiSistema(t: Tipologico, ah: number, av: number): Proposta 
   if (t.tasselloMax) note.push(`tassello lungo al massimo ${t.tasselloMax} mm: controllare la profondità di posa`);
   const kg = (cavi + pp.peso) * interasse, F = ((kg + 1.5) * 9.81 * (1 + av)) / 1000;
   const mens = (["AW 15", "AW 30", "AW 55"] as const).find((m) => MENSOLE_OBO[m]!.Famm >= F) ?? "AW 55";
-  const pesoM = MENSOLE_OBO[mens]!.pesi[lungh] ?? Math.round((mens === "AW 15" ? 0.0013 : mens === "AW 30" ? 0.0029 : 0.0045) * lungh * 1000) / 1000;
+  const pesoM = pesoMensola(mens, lungh);
   const base = MODELLI.find((m) => m.id === (t.attacco === "parete" ? "1" : "2"))!.dati;
   const piano = { ...base.piani[0]!, passerella: `${t.passerella ?? "Passerella"} ${larghezza}`, larghezza, pesoPasserella: pp.peso, cavi, mensola: mens, lunghezza: lungh, pesoMensola: pesoM, z };
   let dati: DatiSistema = { ...base, ah, av, interasse, piani: [piano] };
   if (t.attacco !== "parete") {
     dati = { ...dati, lunghezzaProfilo: Math.ceil((z + 50) / 100) * 100 };
-    const p = (Object.keys(PROFILI) as NomeProfilo[]).filter((x) => x !== "US3K").find((x) => calcolaSistema({ ...dati, profilo: x }).usoMax <= 1);
+    const p = (Object.keys(PROFILI) as NomeProfilo[]).filter((x) => /^(US5K|US7K|IS8K)$/.test(x)).find((x) => calcolaSistema({ ...dati, profilo: x }).usoMax <= 1);
     dati.profilo = p ?? "IS8K"; if (!p) note.push("nessun profilato basta: ridurre l'interdistanza o aggiungere controventi");
   }
   return { dati, note };

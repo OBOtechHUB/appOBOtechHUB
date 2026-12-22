@@ -1,16 +1,17 @@
-/** Punto 1 della pagina «Staffaggi e antisismico»: cliente, sito e accelerazioni, una volta sola per tutte le linguette. */
+/** Cliente, sito e accelerazioni della pagina «Staffaggi e antisismico», con il questionario antisismico OBO in PDF. */
 import { useRef, useState } from "react";
 import { FileUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Campo, inputCls } from "@/components/Campo";
 import { CampoNumero } from "@/components/CampoNumero";
 import { useSitoSismico } from "@/lib/sitoSismico";
-import { AG_ZONA, azioneSito, proponiSistema, type Classe, type Questionario } from "@/calcoli/staffaggi/questionario";
+import { AG_ZONA, azioneSito, type Classe, type Questionario } from "@/calcoli/staffaggi/questionario";
 import { NOMI_SUOLO, NOMI_TOPOGRAFIA, type Suolo, type Topografia } from "@/calcoli/antisismico/calcolo";
 
 const f = (v: number, c = 2) => v.toLocaleString("it-IT", { minimumFractionDigits: c, maximumFractionDigits: c });
 
-export function SitoComune({ onLetto }: { onLetto: () => void }) {
+/** `onLetto` riceve il questionario con le accelerazioni che ne derivano. */
+export function SitoComune({ onLetto }: { onLetto: (q: Questionario, ah: number, av: number) => void }) {
   const { pr, q, sito, daSito, ah, av, salva } = useSitoSismico(), a = pr.azione, file = useRef<HTMLInputElement>(null), [msg, setMsg] = useState("");
   const setQ = (p: Partial<Questionario>) => salva({ q: { ...q, ...p } }), setA = (p: Partial<typeof a>) => salva({ azione: { ...a, ...p } });
   const testo = (k: "azienda" | "committente" | "luogo", e: string) => <Campo etichetta={e}><input className={inputCls} maxLength={300} value={q[k]} onChange={(ev) => setQ({ [k]: ev.target.value })} /></Campo>;
@@ -20,16 +21,14 @@ export function SitoComune({ onLetto }: { onLetto: () => void }) {
     setMsg("Leggo il questionario…");
     try {
       const { leggiQuestionario } = await import("@/lib/leggiQuestionario"), nq = await leggiQuestionario(fl), z = daSito ? azioneSito(nq, a) : { ah: a.ah, av: a.av };
-      const nuovi = nq.tipologici.map((t, k) => { const p = proponiSistema(t, z.ah, z.av); return { id: Math.random().toString(36).slice(2, 10), nome: `Tipologico ${pr.sistemi.length + k + 1}`, posizione: t.posizione, note: p.note.join("; "), dati: p.dati }; });
-      salva({ q: nq, sistemi: [...pr.sistemi, ...nuovi] });
-      if (nuovi.length) onLetto();
-      setMsg(nuovi.length ? `Questionario letto: ${nuovi.length} ${nuovi.length === 1 ? "tipologico proposto" : "tipologici proposti"}. Controllare misure e carichi.` : "Questionario letto, senza tipologici compilati.");
+      salva({ q: nq }); onLetto(nq, z.ah, z.av); const n = nq.tipologici.length;
+      setMsg(n ? `Questionario letto: ${n} ${n === 1 ? "tipologico proposto" : "tipologici proposti"}. Controllare misure e carichi.` : "Questionario letto, senza tipologici compilati.");
     } catch (e) { setMsg(e instanceof Error ? e.message : "PDF non letto."); }
   }
 
-  return <section className="mt-5 rounded-[4px] bg-card p-4 shadow-sm" aria-label="Cliente e sito">
-    <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">1 · Cliente e sito</h2>
-      <span><input ref={file} type="file" accept="application/pdf" className="hidden" onChange={(e) => { const x = e.target.files?.[0]; if (x) void importa(x); e.target.value = ""; }} /><Button size="sm" variant="outline" onClick={() => file.current?.click()}><FileUp />Leggi il questionario PDF</Button></span></div>
+  return <section className="rounded-[4px] bg-card p-4 shadow-sm" aria-label="Cliente e sito">
+    <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Progetto e sito</h2>
+      <span className="flex flex-wrap gap-2"><input ref={file} type="file" accept="application/pdf" className="hidden" onChange={(e) => { const x = e.target.files?.[0]; if (x) void importa(x); e.target.value = ""; }} /><Button size="sm" variant="outline" onClick={() => file.current?.click()}><FileUp />Leggi il questionario PDF</Button></span></div>
     <div className="mt-3 grid gap-4 sm:grid-cols-3">{testo("azienda", "Azienda")}{testo("committente", "Committente")}{testo("luogo", "Indirizzo o coordinate")}</div>
     <div className="mt-4 grid gap-4 sm:grid-cols-4">
       <Campo etichetta="Accelerazioni"><select className={inputCls} value={a.modo} onChange={(e) => setA({ modo: e.target.value as "sito" | "date" })}><option value="sito">Calcolate dal sito</option><option value="date">Date dallo strutturista</option></select></Campo>

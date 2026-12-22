@@ -1,10 +1,8 @@
 /**
- * Sezione quotata di un supporto di staffaggio (vista frontale, millimetri, y verso l'alto):
- * soffitto o pavimento o parete, pendini o montanti, traversi o mensole, passerelle con i cavi.
- * La stessa geometria serve per la vista nell'app (SVG), per il DXF e per il PDF. Logica pura.
+ * Sezione quotata di un sistema di staffaggio (vista frontale, millimetri, y verso l'alto). La stessa geometria serve per la
+ * vista nell'app e in relazione (SVG), per il DXF e per il PDF. Logica pura.
  */
-import type { RisultatoTratta } from "./calcolo";
-import type { Tratta } from "./tipi";
+import { MENSOLE_OBO, PROFILI, aParete, aPavimento, conTraverso, type DatiSistema } from "./sistemi";
 
 export type Pt = [number, number];
 export type Ruolo = "struttura" | "profilato" | "mensola" | "passerella" | "cavi" | "quote" | "testi" | "asse";
@@ -17,90 +15,50 @@ export interface Elemento {
 }
 export interface Sezione { elementi: Elemento[]; min: Pt; max: Pt }
 
-const R = 41; // lato del profilo MS41
-const fmt = (v: number) => String(Math.round(v));
+const R = 41;
 
-export function sezioneSupporto(t: Tratta, r: RisultatoTratta): Sezione {
-  const el: Elemento[] = [];
-  const add = (e: Elemento) => el.push(e);
-  const rett = (ruolo: Ruolo, a: Pt, b: Pt) => add({ t: "rett", ruolo, a, b });
-  const linea = (ruolo: Ruolo, ...p: Pt[]) => add({ t: "poli", ruolo, p });
-  const quota = (a: Pt, b: Pt, offset: number, testo?: string) => add({ t: "quota", ruolo: "quote", a, b, offset, testo: testo ?? fmt(Math.hypot(b[0] - a[0], b[1] - a[1])) });
-  const testo = (p: Pt, s: string, h = 40, allinea: Elemento["allinea"] = "sinistra") => add({ t: "testo", ruolo: "testi", a: p, testo: s, h, allinea });
-  /** passerella a U appoggiata con il fondo in y, centrata in xc */
-  const passerella = (xc: number, y: number, larg: number, alt: number, cavi: number, piano: number) => {
-    const x0 = xc - larg / 2, x1 = xc + larg / 2;
-    linea("passerella", [x0, y + alt], [x0, y], [x1, y], [x1, y + alt]);
-    const hCavi = Math.min(alt * 0.85, 8 + cavi * 0.9);
-    if (cavi > 0) add({ t: "tratteggio", ruolo: "cavi", a: [x0 + 6, y + 4], b: [x1 - 6, y + 4 + hCavi] });
-    testo([x1 + 30, y + alt / 2], `${t.piani[piano]!.serie} ${larg}x${alt} - ${cavi} kg/m`, 34);
+/** `puntoni` = anche il controvento a 45° dell'asta filettata (tavole e relazione, non nella pagina). */
+export function sezioneSistema(d: DatiSistema, puntoni = false): Sezione {
+  const el: Elemento[] = [], pr = PROFILI[d.profilo], par = aParete(d.tipo), pav = aPavimento(d.tipo), tr = conTraverso(d.tipo), asta = d.tipo === "barra", piani = par ? d.piani.slice(0, 1) : d.piani;
+  const rett = (ruolo: Ruolo, a: Pt, b: Pt) => el.push({ t: "rett", ruolo, a, b }), linea = (ruolo: Ruolo, ...p: Pt[]) => el.push({ t: "poli", ruolo, p });
+  const quota = (a: Pt, b: Pt, offset = 0) => el.push({ t: "quota", ruolo: "quote", a, b, offset, testo: String(Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]))) });
+  const testo = (a: Pt, s: string, allinea: "sinistra" | "centro" | "destra" = "centro") => el.push({ t: "testo", ruolo: "testi", a, testo: s, h: 30, allinea });
+  const v = (z: number) => (pav ? z : -z), Lmax = (l: "destra" | "sinistra") => Math.max(0, ...piani.filter((p) => p.lato === l).map((p) => p.lunghezza));
+  const canale = (x0: number, x1: number, y: number, i: number) => {
+    const p = piani[i]!; linea("passerella", [x0, y + p.altezza], [x0, y], [x1, y], [x1, y + p.altezza]);
+    if (p.cavi > 0) el.push({ t: "tratteggio", ruolo: "cavi", a: [x0 + 6, y + 4], b: [x1 - 6, y + 4 + Math.min(p.altezza * 0.85, 8 + p.cavi * 0.6)] });
+    testo([(x0 + x1) / 2, y + p.altezza + 26], `${p.passerella} · ${p.cavi.toLocaleString("it-IT", { maximumFractionDigits: 1 })} kg/m`);
   };
-  const n = t.piani.length, dp = t.distanzaPiani, h1 = t.altezzaStaffa * 1000;
-  const hM = r.geometria.lunghezzaMontante ?? h1 + (n - 1) * dp + 50;
-
-  if (t.tipologia === "soffitto-trapezio" || t.tipologia === "portale") {
-    const luce = r.geometria.luceTraverso ?? 400, lt = r.geometria.lunghezzaTraverso ?? luce + 100;
-    const soffitto = t.tipologia === "soffitto-trapezio";
-    const yBase = 0; // soffitto (in alto) o pavimento (in basso)
-    const largCostruz = lt + 300;
-    linea("struttura", [-largCostruz / 2, yBase], [largCostruz / 2, yBase]);
-    add({ t: "tratteggio", ruolo: "struttura", a: [-largCostruz / 2, soffitto ? yBase : yBase - 60], b: [largCostruz / 2, soffitto ? yBase + 60 : yBase] });
-    const sgn = soffitto ? -1 : 1;
-    for (const x of [-luce / 2, luce / 2]) {
-      rett("profilato", [x - R / 2, yBase], [x + R / 2, yBase + sgn * hM]);
-      rett("struttura", [x - 50, soffitto ? yBase : yBase], [x + 50, yBase + sgn * 8]);
-    }
-    const yPiani: number[] = [];
-    for (let i = 0; i < n; i++) {
-      // soffitto: il primo piano a h1 sotto il soffitto, i successivi più in basso; pavimento: dal basso verso l'alto
-      const yTraverso = soffitto ? -(h1 + i * dp) : h1 + i * dp;
-      yPiani.push(yTraverso);
-      rett("profilato", [-lt / 2, yTraverso - R], [lt / 2, yTraverso]);
-      const p = t.piani[i]!;
-      passerella(0, yTraverso, p.larghezza, p.altezza, p.caricoCavi, i);
-    }
-    // luce tra i pendini (o montanti) e lunghezza del traverso, su due livelli diversi
-    const yQ = soffitto ? Math.min(yBase + sgn * hM, yPiani[n - 1]! - R) : yPiani[0]! - R;
-    quota([-luce / 2, yQ], [luce / 2, yQ], -90, `${fmt(luce)}`);
-    quota([-lt / 2, yQ], [lt / 2, yQ], -190, `${fmt(lt)}`);
-    quota([luce / 2 + 120, yBase], [luce / 2 + 120, yPiani[0]!], 0, fmt(h1));
-    if (n > 1) quota([luce / 2 + 220, yPiani[0]!], [luce / 2 + 220, yPiani[1]!], 0, fmt(dp));
-    quota([-luce / 2 - 120, yBase], [-luce / 2 - 120, yBase + sgn * hM], 0, fmt(hM));
-    testo([-largCostruz / 2, soffitto ? yBase + 90 : yBase - 110], soffitto ? "Soffitto" : "Pavimento", 36);
+  const mensola = (xa: number, y: number, i: number, segno: 1 | -1) => {
+    const p = piani[i]!, h = MENSOLE_OBO[p.mensola]?.h ?? 70, xb = xa + segno * p.lunghezza;
+    el.push({ t: "poli", ruolo: "mensola", p: [[xa, y], [xb, y], [xb, y - 22], [xa, y - h], [xa, y]], chiusa: true });
+    const a = segno > 0 ? xb - 10 - p.larghezza : xb + 10; canale(a, a + p.larghezza, y, i);
+  };
+  if (par) {
+    const b = d.tipo === "binario" ? R : 0, L = piani[0]!.lunghezza;
+    el.push({ t: "tratteggio", ruolo: "struttura", a: [-90, -220], b: [0, 220] }); linea("struttura", [0, 220], [0, -220]);
+    if (b) rett("profilato", [0, -190], [b, 190]);
+    mensola(b, 0, 0, 1); linea("asse", [-70, -30], [b + 16, -30]); quota([0, -140], [b + L, -140]); testo([b + L / 2, -195], `${piani[0]!.mensola} L ${L}`);
   } else {
-    const mensole = r.geometria.mensole ?? [];
-    const parete = t.tipologia === "parete-mensola", pavimento = t.tipologia === "pavimento";
-    if (parete) {
-      const hTot = (n - 1) * dp + 300;
-      linea("struttura", [0, 150], [0, -hTot]);
-      add({ t: "tratteggio", ruolo: "struttura", a: [-60, -hTot], b: [0, 150] });
-      if (n > 1) rett("profilato", [0, 80], [R, -(n - 1) * dp - 80]);
-    } else {
-      const yBase = 0, sgn = pavimento ? 1 : -1;
-      linea("struttura", [-300, yBase], [Math.max(...mensole.map((m) => m.lunghezza), 300) + 300, yBase]);
-      add({ t: "tratteggio", ruolo: "struttura", a: [-300, pavimento ? yBase - 60 : yBase], b: [Math.max(...mensole.map((m) => m.lunghezza), 300) + 300, pavimento ? yBase : yBase + 60] });
-      rett("profilato", [0, yBase], [R, yBase + sgn * hM]);
-      rett("struttura", [-40, yBase], [R + 40, yBase + sgn * 8]);
-      quota([-120, yBase], [-120, yBase + sgn * hM], 0, fmt(hM));
-      testo([-300, pavimento ? yBase - 110 : yBase + 90], pavimento ? "Pavimento" : "Soffitto", 36);
+    const H = asta ? Math.max(...piani.map((p) => p.z)) + 60 : d.lunghezzaProfilo, sx = tr ? d.luce / 2 + 60 : Math.max(pr.b / 2, Lmax("sinistra") + pr.b / 2), dx = tr ? d.luce / 2 + 60 : pr.b / 2 + Lmax("destra");
+    const zMax = Math.max(...piani.map((p) => p.z)), est = asta && puntoni ? zMax + 120 : 0, x0 = -sx - 90, x1 = dx + 90 + est;
+    linea("struttura", [x0, 0], [x1, 0]); el.push({ t: "tratteggio", ruolo: "struttura", a: [x0, 0], b: [x1, pav ? -60 : 60] });
+    for (const x of tr ? [-d.luce / 2, d.luce / 2] : [0]) {
+      const m = asta ? d.barra / 2 : pr.b / 2; rett(asta ? "struttura" : "profilato", [x - m, 0], [x + m, v(H)]);
+      if (!asta) { rett("profilato", [x - pr.piastra.lx / 2, 0], [x + pr.piastra.lx / 2, v(8)]); for (const s of [-1, 1]) linea("asse", [x + (s * pr.piastra.passo) / 2, v(-50)], [x + (s * pr.piastra.passo) / 2, v(18)]); }
     }
-    const x0 = parete && n === 1 ? 0 : R;
-    mensole.forEach((m, i) => {
-      const y = parete ? -i * dp : pavimento ? h1 + i * dp : -(h1 + i * dp);
-      // mensola: piatto superiore e saetta
-      rett("mensola", [x0, y - 30], [x0 + m.lunghezza, y]);
-      linea("mensola", [x0, y - 30 - Math.min(120, m.lunghezza * 0.35)], [x0 + m.lunghezza * 0.6, y - 30]);
-      const p = t.piani[i]!;
-      passerella(x0 + 10 + p.larghezza / 2, y, p.larghezza, p.altezza, p.caricoCavi, i);
-      testo([x0 + 5, y - 200], `${m.tipo} L ${m.lunghezza}`, 30);
-      quota([x0, y - 30], [x0 + m.lunghezza, y - 30], -110, fmt(m.lunghezza));
+    if (asta) { rett("profilato", [-d.luce / 2 - 50, -R], [d.luce / 2 + 50, 0]); for (const s of [-1, 1]) linea("asse", [s * (d.luce / 2 - 60), 50], [s * (d.luce / 2 - 60), -R - 8]); }
+    piani.forEach((p, i) => {
+      if (tr) { const o = asta ? 50 : pr.b / 2; rett("mensola", [-d.luce / 2 - (asta ? o : -o), v(p.z) - R], [d.luce / 2 + (asta ? o : -o), v(p.z)]); canale(-p.larghezza / 2, p.larghezza / 2, v(p.z), i); }
+      else mensola(((p.lato === "destra" ? 1 : -1) * pr.b) / 2, v(p.z), i, p.lato === "destra" ? 1 : -1);
     });
-    if (n > 1) quota([x0 + Math.max(...mensole.map((m) => m.lunghezza)) + 380, parete ? 0 : pavimento ? h1 : -h1], [x0 + Math.max(...mensole.map((m) => m.lunghezza)) + 380, parete ? -dp : pavimento ? h1 + dp : -(h1 + dp)], 0, fmt(dp));
-    if (!parete) quota([x0 + Math.max(...mensole.map((m) => m.lunghezza)) + 280, 0], [x0 + Math.max(...mensole.map((m) => m.lunghezza)) + 280, pavimento ? h1 : -h1], 0, fmt(h1));
+    if (asta && puntoni) { const yb = -zMax - R, xb = d.luce / 2 + 62; el.push({ t: "poli", ruolo: "profilato", p: [[xb, yb], [xb - yb, 0], [xb - yb + 58, 0], [xb + 58, yb], [xb, yb]], chiusa: true }); testo([xb - yb / 2 + 90, yb / 2 - 40], "Puntone MS4121", "sinistra"); }
+    [...new Set(piani.map((p) => p.z))].sort((a, b) => a - b).forEach((z, k) => quota([-sx - 60 - k * 70, 0], [-sx - 60 - k * 70, v(z)]));
+    const yq = pav ? -110 : v(Math.max(H, ...piani.map((p) => p.z + 60))) - 70;
+    if (tr) quota([-d.luce / 2, yq], [d.luce / 2, yq]); else quota([-(Lmax("sinistra") ? sx : pr.b / 2), yq], [dx, yq]);
+    testo([0, yq - 45], asta ? `Aste M${d.barra} L ${H} mm, traverso ${d.profilo}` : `${pr.nome} L ${d.lunghezzaProfilo} mm${tr ? "" : ` · ${[...new Set(piani.map((p) => `${p.mensola} L ${p.lunghezza}`))].join(", ")}`}`);
   }
-  // ingombro
-  const pts: Pt[] = [];
-  for (const e of el) { if (e.p) pts.push(...e.p); if (e.a) pts.push(e.a); if (e.b) pts.push(e.b); }
-  const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
-  return { elementi: el, min: [Math.min(...xs) - 150, Math.min(...ys) - 200], max: [Math.max(...xs) + 900, Math.max(...ys) + 150] };
+  const pts: Pt[] = el.flatMap((e) => [...(e.p ?? []), ...(e.a ? [e.a] : []), ...(e.b ? [e.b] : [])]), xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
+  const c = (Math.min(...xs) + Math.max(...xs)) / 2, w = Math.max(Math.max(...xs) - Math.min(...xs) + 160, 620);
+  return { elementi: el, min: [Math.min(c - w / 2, Math.min(...xs) - 90), Math.min(...ys) - 40], max: [Math.max(c + w / 2, Math.max(...xs) + 50), Math.max(...ys) + 50] };
 }

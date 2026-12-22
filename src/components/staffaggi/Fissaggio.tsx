@@ -13,8 +13,8 @@ export function Fissaggio({ azioni, quanti, dove = "per ogni supporto" }: { azio
   const r = useMemo(() => scegliTassello(azioni, t), [chiave]); // eslint-disable-line react-hooks/exhaustive-deps
   const num = (k: "spessore" | "bordo" | "NRks" | "NRkp" | "VRks", e: string) => <Campo etichetta={e}><CampoNumero className={inputCls} min={0} valore={t[k] || null} onValore={(v) => set({ [k]: v ?? 0 })} /></Campo>;
   const male = r.stato === "non tiene" || r.stato === "calcestruzzo insufficiente";
-  return <section className="mt-5 border-t pt-4" aria-label="Fissaggio al calcestruzzo">
-    <h3 className="text-sm font-semibold">Fissaggio al calcestruzzo</h3>
+  return <section className="rounded-[4px] border bg-card p-4" aria-label="Fissaggio al calcestruzzo">
+    <h2 className="font-semibold">Fissaggio al calcestruzzo</h2>
     <div className="mt-3 grid gap-3 sm:grid-cols-4">
       <Campo etichetta="Calcestruzzo"><select className={inputCls} value={t.cls} onChange={(e) => set({ cls: e.target.value as Cls })}>{Object.keys(CLS).map((k) => <option key={k}>{k}</option>)}</select></Campo>
       {num("spessore", "Spessore del solaio o muro (mm)")}{num("bordo", "Distanza dal bordo (mm, vuoto = lontano)")}

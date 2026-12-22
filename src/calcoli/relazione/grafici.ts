@@ -8,7 +8,7 @@ import type { Conduttore, Asta, Corpo } from "@/calcoli/edificio/tipi";
 // carattere OBO (Nimbus Sans) se installato sul PC, altrimenti Arial
 const F = "font-family=\"NimbusSanL-Reg, 'Nimbus Sans L', 'Nimbus Sans', Arial, Helvetica, sans-serif\"";
 // colori dello standard OBO (arancio d'accento e secondari); rosso solo per soglie e non conformità
-const ARANCIO = "#F39B00", BLU = "#41525D", GRIGIO = "#7694A4", VERDE = "#5E8C53", ROSSO = "#C62828", SCURO = "#282A31";
+const ARANCIO = "#F39B00", BLU = "#41525D", GRIGIO = "#7694A4", VERDE = "#7694A4", ROSSO = "#C62828", SCURO = "#282A31";
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]!));
 const n = (v: number, d = 1) => (Math.round(v * 10 ** d) / 10 ** d).toString();
 const it = (v: number, d = 2) => v.toLocaleString("it-IT", { maximumFractionDigits: d });
@@ -232,7 +232,7 @@ export function schemaBlocchi(blocchi: { corpo: Corpo; numero: number; daProtegg
     c += testo(X(cx), Y(cy) + 4, `${it(dimA, 1)} × ${it(dimB, 1)} m · H ${it(h, 1)} m`, { size: 11, anchor: "middle", colore: col, bold: true });
     if (b.daProteggere != null) c += testo(X(cx), Y(cy) + 20, `da proteggere: ${it(b.daProteggere, 1)} m`, { size: 11, anchor: "middle", colore: col });
   }
-  const COL: Record<string, string> = { isolata: "#2E7D32", treppiede: ARANCIO, basamento: "#7694A4", fissa: "#C62828" };
+  const COL: Record<string, string> = { isolata: "#41525D", treppiede: ARANCIO, basamento: "#7694A4", fissa: "#C62828" };
   for (const a of aste) c += `<circle cx="${n(X(a.x))}" cy="${n(Y(a.y))}" r="4.5" fill="${COL[a.tipo] ?? SCURO}" stroke="#fff" stroke-width="1"/>`;
   // legenda
   let ly = H - lg + 14;

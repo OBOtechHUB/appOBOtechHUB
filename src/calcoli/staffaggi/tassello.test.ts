@@ -18,6 +18,6 @@ describe("tassello in parole semplici", () => {
     expect(scegliTassello(parete, { ...TASSELLO_VUOTO, spessore: 80 }).stato).toBe("calcestruzzo insufficiente");
   });
   it("tutti i modelli danno un risultato leggibile", () => {
-    for (const m of MODELLI.filter((x) => x.dati.tipo !== "barra")) { const r = scegliTassello(azioniSistema(m.dati, calcolaSistema(m.dati)), { ...TASSELLO_VUOTO, bordo: 150 }); expect(Number.isFinite(r.trazione)).toBe(true); }
+    for (const m of MODELLI) { const r = scegliTassello(azioniSistema(m.dati, calcolaSistema(m.dati)), { ...TASSELLO_VUOTO, bordo: 150 }); expect(Number.isFinite(r.trazione)).toBe(true); }
   });
 });

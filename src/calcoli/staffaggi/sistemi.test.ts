@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { MODELLI, calcolaSistema, distintaSistema, interasseMassimo, type DatiSistema, cambiaModello, modelloDi, ugualeAlModello } from "./sistemi";
+import { MODELLI, calcolaSistema, distintaSistema, interasseMassimo, type DatiSistema, cambiaModello, caricoCanale, instabilita, modelloDi } from "./sistemi";
 import { DATI_PIASTRA, ripartisci } from "@/calcoli/antisismico/piastra";
 import { DATI_SISMICI, calcolaSa } from "@/calcoli/antisismico/calcolo";
 
 /** Valori di confronto: calcoli statici OBO dei sistemi più usati (ah 0,25 g, av 0,175 g). */
-const m = (id: string): DatiSistema => MODELLI.find((x) => x.id === id)!.dati;
+const m = (id: string): DatiSistema => { const d = MODELLI.find((x) => x.id === id)!.dati; return id === "6" ? { ...d, barra: 12, controventi: false } : d; };
 const vicino = (v: number, atteso: number, perc = 1) => expect(Math.abs(v / atteso - 1)).toBeLessThan(perc / 100);
 const uso = (d: DatiSistema, n: string) => calcolaSistema(d).verifiche.find((v) => v.nome.startsWith(n))!.uso;
 
@@ -60,17 +60,37 @@ describe("sistemi OBO: adattamento al cliente", () => {
     expect(r.ingombro.larghezza).toBe(906); expect(r.avvisi.filter((a) => a.startsWith("Ingombro")).length).toBe(2);
   });
   it("distinta: supporti per la tratta", () => {
-    const v = distintaSistema(m("3a")); expect(v.find((x) => x.descrizione.startsWith("Profilato"))!.totale).toBe(21); expect(v.find((x) => x.descrizione.startsWith("Mensola"))!.totale).toBe(42);
+    const v = distintaSistema(m("3a")); expect(v.find((x) => x.descrizione.startsWith("Supporto"))!.totale).toBe(21); expect(v.find((x) => x.descrizione.startsWith("Mensola"))!.totale).toBe(42);
   });
 });
 
-describe("modello scelto", () => {
-  it("ogni modello si riconosce da sé e resta riconosciuto con misure cambiate", () => {
-    for (const m of MODELLI) { expect(modelloDi(m.dati)).toBe(m.id); expect(modelloDi({ ...m.dati, interasse: 2.2, lunghezzaProfilo: 900 })).toBe(m.id); }
+describe("instabilità", () => {
+  it("come nel calcolo OBO del montante US5 (L0 1,2 m) e del puntone MS4121 (L0 1,26 e 2,15 m)", () => {
+    expect(instabilita(1200, 2.14).chi).toBeCloseTo(0.787, 2); expect(instabilita(1200, 1.74).chi).toBeCloseTo(0.703, 2);
+    expect(instabilita(1260, 0.76).chi).toBeCloseTo(0.24215, 3); expect(instabilita(2150, 0.76).chi).toBeCloseTo(0.09435, 3);
   });
-  it("cambiando modello restano interasse, tratta e spazi; le misure a mano si riconoscono", () => {
-    const a = { ...MODELLI[1]!.dati, interasse: 2, lunghezzaTratta: 55, spazioH: 800 }, b = cambiaModello(MODELLI[4]!.dati, a);
-    expect(modelloDi(b)).toBe(MODELLI[4]!.id); expect([b.interasse, b.lunghezzaTratta, b.spazioH]).toEqual([2, 55, 800]);
-    expect(ugualeAlModello(a)).toBe(true); expect(ugualeAlModello({ ...a, lunghezzaProfilo: 999 })).toBe(false);
+});
+
+describe("asta filettata con puntoni a 45° (calcolo OBO delle sbarre: 48,8 kg, 1,5 m dal soffitto, 0,31 g e 0,22 g)", () => {
+  const p = { ...MODELLI.find((x) => x.id === "6")!.dati.piani[0]!, cavi: 32.5, pesoPasserella: 0, z: 1500 }, d: DatiSistema = { ...MODELLI.find((x) => x.id === "6")!.dati, ah: 0.31, av: 0.22, interasse: 1.5, pesoTraverso: 0, piani: [p] };
+  it("puntone: sforzo 0,22 kN, ammesso 1,73 kN; carico 0,48 kN", () => {
+    const r = calcolaSistema(d), a = r.aste!; vicino(r.Gtot, 0.478, 1); vicino(a.puntone.N, 0.21, 6); vicino(a.puntone.Namm, 1.73, 2); expect(r.adatto).toBe(true); expect(a.passoLong).toBe(3); expect(r.usoMax).toBeLessThan(1);
+  });
+  it("distinta: 21 supporti e 11 sezioni con i puntoni longitudinali", () => {
+    const v = distintaSistema({ ...d, lunghezzaTratta: 30 }), q = (x: string) => v.find((y) => y.descrizione.startsWith(x))!.totale;
+    expect(q("Asta")).toBe(42); expect(q("Puntone")).toBe(21 + 22); expect(q("Tassello")).toBe(63 + 22);
+  });
+});
+describe("pavimento, canali e modelli", () => {
+  it("piantone: stessi momenti della sospensione, più l'instabilità", () => {
+    const a = calcolaSistema(m("2")), b = calcolaSistema({ ...m("2"), tipo: "pavimento" }); vicino(b.massimi.My, a.massimi.My); expect(b.montante!.uso).toBeGreaterThan(b.verifiche.find((v) => v.nome.startsWith("Profilato"))!.uso - 0.03);
+  });
+  it("canale: carico interpolato dalla scheda, oltre il massimo non verificato", () => {
+    const c = { "1": 1.2, "1.5": 0.9, "2": 0.6, "2.5": 0.4 }; expect(caricoCanale(c, 1.75)).toBeCloseTo(0.75, 9); expect(caricoCanale(c, 3)).toBeNull();
+    const d = { ...m("2"), piani: [{ ...m("2").piani[0]!, carichi: c }] }; vicino(uso(d, "Passerella"), (80 * 9.81) / 1000 / 0.9); expect(uso({ ...d, interasse: 2.6 }, "Passerella")).toBeGreaterThan(1);
+  });
+  it("ogni modello si riconosce; cambiandolo restano interasse, tratta e spazi", () => {
+    for (const x of MODELLI) { expect(modelloDi(x.dati)).toBe(x.id); expect(calcolaSistema(x.dati).verifiche.length).toBeGreaterThan(0); }
+    const b = cambiaModello(m("4"), { ...m("2"), interasse: 2, spazioH: 800 }); expect([b.interasse, b.spazioH]).toEqual([2, 800]);
   });
 });

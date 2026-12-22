@@ -18,7 +18,7 @@ import { infoArticoli, useCatalogoObo } from "@/lib/catalogoObo";
 import { CodiceObo, TestoCodici } from "@/components/prodotti/CodiceObo";
 
 const f = (v: number | null | undefined, d = 2) => (v == null || !Number.isFinite(v) ? "–" : v.toLocaleString("it-IT", { minimumFractionDigits: d, maximumFractionDigits: d }));
-const Esito = ({ ok }: { ok: boolean }) => (ok ? <CheckCircle2 className="inline size-4 text-green-600" aria-label="verificato" /> : <XCircle className="inline size-4 text-red-600" aria-label="non verificato" />);
+const Esito = ({ ok }: { ok: boolean }) => (ok ? <CheckCircle2 className="inline size-4 text-[#41525D]" aria-label="verificato" /> : <XCircle className="inline size-4 text-red-600" aria-label="non verificato" />);
 
 export function VentoPage() {
   const ed = useDatiEdificio();
@@ -166,7 +166,7 @@ export function VentoPage() {
             <table className="w-full min-w-[760px] text-xs">
               <thead><tr className="border-b text-left text-muted-foreground"><th className="p-1">Sistema</th><th className="p-1 text-right">Basi</th><th className="p-1 text-right">Blocchi per piede</th><th className="p-1 text-right">Totali</th><th className="p-1 text-right">MEd / MRd (kN·m)</th><th className="p-1 text-right">HEd / HRd (kN)</th><th className="p-1">Barra per piede</th><th className="p-1">Esito</th></tr></thead>
               <tbody>{ASTE.sostegni.flatMap((so) => proveBlocchi(so, P).map((x) => (
-                <tr key={`${so.id}-${x.basi}-${x.perBase}`} className={`border-b ${x.ok ? "bg-green-50 dark:bg-green-950/30" : ""}`}>
+                <tr key={`${so.id}-${x.basi}-${x.perBase}`} className={`border-b ${x.ok ? "bg-[#E4EBED] dark:bg-[#41525D]/40" : ""}`}>
                   <td className="p-1">{so.nome}</td><td className="p-1 text-right">{x.basi}{x.leva !== 1 ? ` (leva ${f(x.leva)})` : ""}</td><td className="p-1 text-right">{x.perBase}</td><td className="p-1 text-right">{x.totali} = {x.zavorra} kg</td>
                   <td className="p-1 text-right">{f(x.MEd)} / {f(x.MRd)}</td><td className="p-1 text-right">{f(x.HEd)} / {f(x.HRd)}</td><td className="p-1"><TestoCodici testo={x.barra ?? "–"} /></td><td className="p-1"><Esito ok={x.ok} /></td>
                 </tr>)))}</tbody>

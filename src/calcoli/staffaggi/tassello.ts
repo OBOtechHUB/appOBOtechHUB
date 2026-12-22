@@ -4,8 +4,7 @@
  * da cercare nella scheda del prodotto; se il prodotto è già noto, dice se tiene. I dettagli vanno solo in relazione.
  */
 import { DATI_PIASTRA, verificaPiastra, type DatiPiastra, type RisPiastra } from "@/calcoli/antisismico/piastra";
-import type { RisAntisismico } from "@/calcoli/antisismico/calcolo";
-import { PROFILI, type DatiSistema, type RisSistema } from "./sistemi";
+import { PROFILI, aPavimento, type DatiSistema, type RisSistema } from "./sistemi";
 
 export const CLS = { "C20/25": 20, "C25/30": 25, "C28/35": 28, "C30/37": 30, "C35/45": 35, "C40/50": 40 } as const;
 export type Cls = keyof typeof CLS;
@@ -27,10 +26,10 @@ const su = (v: number) => Math.ceil(v * 10 - 1e-9) / 10;
 
 export function azioniSistema(d: DatiSistema, r: RisSistema): AzioniTassello {
   if (r.ancParete) return [{ lx: 100, ly: 100, nx: 1, ny: 1, N: r.ancParete.N, Vx: r.ancParete.V }];
-  const c = PROFILI[d.profilo].piastra; // la fila dei tasselli è nella direzione delle mensole
-  return r.combinazioni.map((k) => ({ lx: c.lx, ly: c.ly, nx: 2, ny: 1, sx: c.passo, N: k.s.N, Vx: k.s.Fy, Vy: k.s.Fx, My: k.s.My / 1000, Mx: k.s.Mz / 1000 }));
+  if (r.aste) { const F = Math.max(r.Fh, r.aste.Flong / 2); return [{ lx: 100, ly: 100, nx: 1, ny: 1, N: r.aste.asta.trazione, Vx: 0 }, { lx: 100, ly: 100, nx: 1, ny: 1, N: F, Vx: F }]; }
+  const c = PROFILI[d.profilo].piastra, segno = aPavimento(d.tipo) ? -1 : 1; // la fila dei tasselli è nella direzione delle mensole
+  return r.combinazioni.map((k) => ({ lx: c.lx, ly: c.ly, nx: 2, ny: 1, sx: c.passo, N: segno * k.s.N, Vx: k.s.Fy, Vy: k.s.Fx, My: k.s.My / 1000, Mx: k.s.Mz / 1000 }));
 }
-export const azioniControvento = (r: RisAntisismico): AzioniTassello => [{ lx: 100, ly: 100, nx: 1, ny: 1, N: r.anc.trazione, Vx: r.anc.taglio }];
 
 export function scegliTassello(azioni: AzioniTassello, s: SceltaTassello): RisTassello {
   const bordi: Partial<DatiPiastra>[] = s.bordo > 0 ? [{ cxm: s.bordo }, { cxp: s.bordo }, { cym: s.bordo }, { cyp: s.bordo }] : [{}];

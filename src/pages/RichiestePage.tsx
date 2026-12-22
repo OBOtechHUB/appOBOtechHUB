@@ -20,7 +20,7 @@ import { formattaNome } from "@/lib/nomi";
 
 const vuota: NuovaRichiesta = { richiedente: "", cliente: "", comune: "", tipo: "progetto-lps", descrizione: "", priorita: "Media", scadenza: null, ore_stimate: null };
 const dataIt = (s: string | null) => (s ? new Date(s.length === 10 ? `${s}T12:00:00` : s).toLocaleDateString("it-IT") : "—");
-const COLORE: Record<StatoRichiesta, string> = { nuova: "bg-accent/20", "in-carico": "bg-secondary", "in-lavorazione": "bg-primary/15", completata: "bg-green-600/15", annullata: "bg-muted text-muted-foreground" };
+const COLORE: Record<StatoRichiesta, string> = { nuova: "bg-accent/20", "in-carico": "bg-secondary", "in-lavorazione": "bg-primary/15", completata: "bg-[#C5D9DE]/60", annullata: "bg-muted text-muted-foreground" };
 
 export function RichiestePage() {
   const { user } = useAuth(), navigate = useNavigate();

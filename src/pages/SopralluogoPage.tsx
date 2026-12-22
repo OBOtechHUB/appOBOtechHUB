@@ -116,7 +116,7 @@ export function PaginaSopralluogo({ chiave, titolo, categorie: CATEGORIE, conRel
     <div className="flex flex-wrap items-center gap-2 text-sm">
       <span className="font-semibold">{attivo.codice ? `${attivo.codice} · ` : ""}{attivo.nome || d.nomeProgetto || "Progetto"}{d.comune ? ` – ${d.comune}` : ""}</span>
       {conNuovoProgetto ? <button type="button" className="text-xs text-primary underline" onClick={() => void salvaAttivo().then(() => impostaAttivo(null))}>Cambia progetto</button> : <Link to="/progetti" className="text-xs text-primary underline">Cambia progetto</Link>}
-      <span className={`inline-flex items-center gap-1 rounded px-2 py-0.5 ${online ? "bg-green-600/15" : "bg-amber-500/20"}`}>{online ? <Wifi className="h-4 w-4" /> : <WifiOff className="h-4 w-4" />}{online ? "In linea" : "Senza rete: le foto restano sul telefono"}</span>
+      <span className={`inline-flex items-center gap-1 rounded px-2 py-0.5 ${online ? "bg-[#C5D9DE]/60" : "bg-amber-500/20"}`}>{online ? <Wifi className="h-4 w-4" /> : <WifiOff className="h-4 w-4" />}{online ? "In linea" : "Senza rete: le foto restano sul telefono"}</span>
       {inCoda > 0 && <Button type="button" size="sm" variant="outline" onClick={() => void sincronizzaFoto().then(setInCoda)}><CloudUpload />{inCoda} foto da caricare</Button>}
     </div>
     {msg && <p role="status" className="text-sm">{msg}</p>}

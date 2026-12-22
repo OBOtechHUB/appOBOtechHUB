@@ -1,32 +1,28 @@
 /**
- * Distinta del progetto di staffaggio: somma i componenti di tutte le tratte, taglia i profilati dalle barre
- * commerciali e assegna i codici OBO cercandoli nel catalogo (public/dati/obo-staffaggi.json). Logica pura.
+ * Codici OBO dei materiali: canali dalla lettura dedicata (public/dati/obo-canali.json: peso e carichi ammessi), il resto dal
+ * catalogo dei sistemi portacavi (public/dati/obo-staffaggi.json). Se l'articolo non è certo il codice resta vuoto. Logica pura.
  */
-import type { Componente, DatiPasserella, RisultatoTratta } from "./calcolo";
-import type { Finitura, Piano, ProgettoStaffaggi } from "./tipi";
+import type { VoceDistinta } from "./sistemi";
+
+export type Finitura = "FS" | "FT" | "A2" | "A4";
+export const FINITURE: Record<Finitura, string> = { FS: "Zincato sendzimir (FS)", FT: "Zincato a caldo (FT)", A2: "Acciaio inox A2", A4: "Acciaio inox A4" };
+/** Serie di canali indicate da Marco (22/12/2026). */
+export const SERIE_CANALI = ["RKSM", "MKSM", "MKSMU", "MKS", "MKSU", "SKSM", "SKSMU", "SKS", "SKSU"] as const;
+export const BARRA_PROFILATO = 3000; // mm, barra commerciale dei profilati MS
 
 /** Articolo del catalogo appiattito: prodotto o variante, con il testo per la ricerca. */
 export interface ArticoloCatalogo { codice: string; nome: string; testo: string; dati: Record<string, string>; url?: string | undefined }
-export interface CatalogoStaffaggi { articoli: ArticoloCatalogo[]; aggiornato: string | null }
+/** Canale OBO con peso (kg/m) e carichi ammessi { interasse m: kN/m } dalla scheda tecnica (public/dati/obo-canali.json). */
+export interface Canale { codice: string; serie: string; tipo: string | null; nome: string; altezza: number | null; larghezza: number | null; lunghezza: number | null; finitura: string; variante: string | null; peso: number | null; carichi: Record<string, number>; url: string; scheda: string | null; foto: string | null; disegno: string | null; stp: string | null; rfa: string | null }
+export interface CatalogoStaffaggi { articoli: ArticoloCatalogo[]; aggiornato: string | null; canali?: Canale[] | undefined; supporti?: Supporto[] | undefined; mensole?: MensolaCatalogo[] | undefined }
+/** Supporto US o IS con piastra di testa e mensola: solo le misure presenti a catalogo (public/dati/obo-supporti.json). */
+export interface Supporto { codice: string; serie: "US3K" | "US5K" | "US7K" | "IS8K"; lunghezza: number; finitura: string; tipo: string }
+export interface MensolaCatalogo { codice: string; serie: string; lunghezza: number; finitura: string; tipo: string; peso: number | null }
 
-export interface RigaDistinta {
-  chiave: string; ruolo: string; descrizione: string; quantita: number; unita: "pz" | "m";
-  tipo?: string | undefined; finitura: Finitura; lunghezza?: number | undefined;
-  codice: string | null; nomeCatalogo?: string | undefined; tratte: string[];
-}
-
-export const BARRA_PROFILATO = 3000; // mm, barra commerciale dei profilati MS
-
-/** Barre necessarie per i tagli indicati (first-fit decrescente, sfrido del taglio 3 mm). */
-export function barreNecessarie(tagli: number[], barra = BARRA_PROFILATO): { barre: number; sfrido: number } {
-  const residui: number[] = [];
-  for (const t of [...tagli].sort((a, b) => b - a)) {
-    const l = Math.min(t, barra) + 3;
-    const i = residui.findIndex((r) => r >= l);
-    if (i >= 0) residui[i]! -= l; else residui.push(barra - l);
-    if (t > barra) for (let k = 1; k < Math.ceil(t / barra); k++) residui.push(0); // pezzi più lunghi della barra: giunzione
-  }
-  return { barre: residui.length, sfrido: residui.reduce((s, r) => s + r, 0) };
+/** Il canale scelto: stessa serie e misure; finitura richiesta, poi la più comune; mai le varianti colorate. */
+export function trovaCanale(p: { serie: string; larghezza: number; altezza: number }, finitura: string, canali: Canale[] | undefined): Canale | null {
+  const c = (canali ?? []).filter((x) => x.serie === p.serie && x.larghezza === p.larghezza && x.altezza === p.altezza && !x.variante);
+  return c.find((x) => x.finitura === finitura) ?? null;
 }
 
 const norm = (s: string) => s.toLowerCase().replace(/\s+/g, " ");
@@ -48,10 +44,13 @@ function regola(r: { ruolo: string; tipo?: string | undefined; lunghezza?: numbe
   const p = r.tipo?.split("|") ?? [];
   switch (r.ruolo) {
     case "profilato": return { parole: [/profile rail|profilschiene|rail/i, new RegExp(prof.replace(" ", " ?"), "i")], numeri: [] };
+    case "supporto": return { parole: [/support|stiel|bracket/i, new RegExp((r.tipo ?? "").replace(/^(US|IS)(\d)K$/, "$1 ?$2 ?K"), "i")], numeri: r.lunghezza ? [r.lunghezza] : [] };
+    case "asta": return { parole: [/threaded rod|gewindestange/i, new RegExp(`\\b${r.tipo}\\b`, "i")], numeri: [] };
+    case "distanziale": return { parole: [new RegExp((r.tipo ?? "DSK").replace(" ", " ?"), "i")], numeri: [] };
     case "mensola": return { parole: [/bracket|ausleger|console/i, new RegExp((r.tipo ?? "").replace(" ", " ?"), "i")], numeri: r.lunghezza ? [r.lunghezza] : [] };
     case "attacco-soffitto": return { parole: [/ceiling|deckenbefestig|ceiling plate|ceiling bracket/i], numeri: [] };
     case "piastra-base": return { parole: [/base plate|foot plate|fußplatte|floor plate/i], numeri: [] };
-    case "angolare": return { parole: [/angle|winkel/i], numeri: [] };
+    case "angolare": return { parole: [/angle|winkel|connector|gms/i, new RegExp((r.tipo ?? "GMS").replace(/ /g, " ?"), "i")], numeri: [] };
     case "dado-vite": return { parole: [/slot nut|sliding nut|gleitmutter|rail nut/i], numeri: [10] };
     case "tappo": return { parole: [/end cap|cover cap|endkappe/i], numeri: [] };
     case "passerella": return { parole: [/cable tray|mesh cable tray|cable ladder|gitterrinne|kabelrinne|kabelleiter/i, new RegExp(p[0] === "GR-Magic" ? "gr|magic|mesh" : p[0] === "SL" ? "\\bsl|ladder" : `\\b${p[0]}`, "i")], numeri: [Number(p[1]), Number(p[2])].filter(Boolean) };
@@ -78,49 +77,30 @@ export function trovaArticolo(c: { ruolo: string; tipo?: string | undefined; lun
   return migliore;
 }
 
-/** Distinta di tutto il progetto: componenti dei supporti × numero supporti, passerelle, profilati in barre. */
-export function distintaProgetto(pr: ProgettoStaffaggi, risultati: RisultatoTratta[], cat: CatalogoStaffaggi): RigaDistinta[] {
-  const righe = new Map<string, RigaDistinta>();
-  const tagli = new Map<string, { tipo: string; finitura: Finitura; tagli: number[]; tratte: Set<string> }>();
-  const aggiungi = (c: Componente, q: number, fin: Finitura, tratta: string) => {
-    if (c.lunghezza && (c.ruolo === "pendino" || c.ruolo === "montante" || c.ruolo === "traverso") && c.tipo) {
-      const k = `${c.tipo}|${fin}`;
-      const v = tagli.get(k) ?? { tipo: c.tipo, finitura: fin, tagli: [], tratte: new Set<string>() };
-      for (let i = 0; i < q; i++) v.tagli.push(c.lunghezza);
-      v.tratte.add(tratta); tagli.set(k, v);
-      return;
-    }
-    const k = `${c.ruolo}|${c.tipo ?? ""}|${c.lunghezza ?? ""}|${fin}|${c.ruolo === "passerella" || c.ruolo === "giunto" || c.ruolo === "coperchio" ? "" : c.descrizione}`;
-    const v = righe.get(k);
-    if (v) { v.quantita += q; if (!v.tratte.includes(tratta)) v.tratte.push(tratta); return; }
-    righe.set(k, { chiave: k, ruolo: c.ruolo, descrizione: c.descrizione.replace(/ \(piano \d+\)$/, ""), quantita: q, unita: c.unita, tipo: c.tipo, finitura: fin, lunghezza: c.lunghezza, codice: null, tratte: [tratta] });
-  };
-  pr.tratte.forEach((t, i) => {
-    const r = risultati[i];
-    if (!r) return;
-    for (const c of r.perSupporto) aggiungi(c, c.quantita * r.supporti, t.finitura, t.nome);
-    for (const c of r.perTratta) aggiungi(c, c.quantita, t.finitura, t.nome);
-  });
-  for (const [k, v] of tagli) {
-    const { barre } = barreNecessarie(v.tagli);
-    righe.set(`profilato|${k}`, { chiave: `profilato|${k}`, ruolo: "profilato", descrizione: `Profilato ${v.tipo} in barre da ${BARRA_PROFILATO / 1000} m (${v.tagli.length} tagli)`, quantita: barre, unita: "pz", tipo: v.tipo, finitura: v.finitura, lunghezza: BARRA_PROFILATO, codice: null, tratte: [...v.tratte] });
+export interface RigaDistinta extends VoceDistinta { codiceObo: string | null; nomeCatalogo?: string | undefined }
+/** Legge public/dati/obo-supporti.json: tipo «US 5 K 50 FT», lunghezza dall'indirizzo dell'articolo; mensola «AW 30 41 FT» = 410 mm. */
+export function supportiDaJson(j: unknown): { supporti: Supporto[]; mensole: MensolaCatalogo[] } {
+  const a = (j as { articoli?: { codice: string; tipo?: string; url?: string; peso?: number }[] } | null)?.articoli ?? [], supporti: Supporto[] = [], mensole: MensolaCatalogo[] = [];
+  for (const x of a) {
+    const t = (x.tipo ?? "").trim().replace(/\s+/g, " "), fin = /\b(FS|FT|A2|A4)\b/.exec(t)?.[1];
+    if (!fin || /SOMY|FTK|RAL|\bSW\b/i.test(t)) continue;
+    const s = /^(US|IS) ?([3578]) ?K ?(\d+)/.exec(t), m = /^(AW|AS|MWA) ?(\d{2}) ?(\d{2,3}) (?:FS|FT|A2|A4)$/.exec(t);
+    if (s) { const L = Number(/-support-(?:(?:ft|fs|a2|a4)-)?(\d{3,4})(?=-)/.exec(x.url ?? "")?.[1] ?? 0) || Number(s[3]) * 10; supporti.push({ codice: x.codice, serie: `${s[1]}${s[2]}K` as Supporto["serie"], lunghezza: L, finitura: fin, tipo: t }); }
+    else if (m) mensole.push({ codice: x.codice, serie: `${m[1]} ${m[2]}`, lunghezza: Number(m[3]) * 10, finitura: fin, tipo: t, peso: x.peso ?? null });
   }
-  const ordine = ["profilato", "mensola", "attacco-soffitto", "piastra-base", "angolare", "dado-vite", "tappo", "passerella", "giunto", "coperchio"];
-  return [...righe.values()].map((r) => {
-    const a = trovaArticolo(r, r.finitura, cat);
-    return a ? { ...r, codice: a.codice, nomeCatalogo: a.nome } : r;
-  }).sort((a, b) => ordine.indexOf(a.ruolo) - ordine.indexOf(b.ruolo) || a.descrizione.localeCompare(b.descrizione));
+  return { supporti, mensole };
 }
 
-/** Peso e carichi ammessi della passerella dal catalogo, se l'articolo li indica. */
-export function datiPasserellaDaCatalogo(p: Piano, cat: CatalogoStaffaggi): DatiPasserella | null {
-  const a = trovaArticolo({ ruolo: "passerella", tipo: `${p.serie}|${p.larghezza}|${p.altezza}` }, "FS", cat) ?? trovaArticolo({ ruolo: "passerella", tipo: `${p.serie}|${p.larghezza}|${p.altezza}` }, "FT", cat);
-  if (!a) return null;
-  const pesoTesto = Object.entries(a.dati).find(([k]) => /weight|gewicht/i.test(k))?.[1] ?? "";
-  const m = pesoTesto.match(/([\d.,]+)\s*kg\s*(?:\/\s*(100)?\s*(?:m|pc|piece))?/i);
-  let peso: number | null = null;
-  if (m) { const v = Number(m[1]!.replace(",", ".")); peso = m[2] ? v / 100 : /pc|piece/i.test(pesoTesto) ? v / 3 : v; }
-  return { peso: peso && peso > 0 && peso < 100 ? peso : null };
+/** Aggiunge i codici OBO alle voci; il tassello lo sceglie chi progetta. */
+export function conCodici(voci: VoceDistinta[], finitura: string, cat: CatalogoStaffaggi): RigaDistinta[] {
+  return voci.map((v) => {
+    if (v.codice) return { ...v, codiceObo: v.codice, nomeCatalogo: cat.canali?.find((c) => c.codice === v.codice)?.nome };
+    if (v.ruolo === "tassello" || v.ruolo === "passerella") return { ...v, codiceObo: null };
+    const p = v.ruolo === "supporto" ? cat.supporti?.find((s) => s.serie === v.tipo && s.lunghezza === v.lunghezza && s.finitura === finitura) : v.ruolo === "mensola" ? cat.mensole?.find((m) => m.serie === v.tipo && m.lunghezza === v.lunghezza && m.finitura === finitura) : undefined;
+    if (p) return { ...v, codiceObo: p.codice, nomeCatalogo: p.tipo };
+    const a = trovaArticolo({ ruolo: v.ruolo, tipo: v.tipo, lunghezza: v.lunghezza }, (finitura || "FS") as Finitura, cat);
+    return { ...v, codiceObo: a?.codice ?? null, nomeCatalogo: a?.nome };
+  });
 }
 
 /** Catalogo appiattito dal JSON del lettore (prodotti con varianti). */

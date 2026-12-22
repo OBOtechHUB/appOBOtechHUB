@@ -1,14 +1,13 @@
 /**
- * Tavole degli staffaggi: una tavola A3 orizzontale per ogni tratta con la sezione quotata del supporto,
- * i dati della tratta, l'esito delle verifiche, la distinta del supporto e un cartiglio OBO.
+ * Tavole degli staffaggi: una tavola A3 orizzontale per ogni tipologico con la sezione quotata,
+ * i dati, l'esito delle verifiche, la distinta del supporto e un cartiglio OBO.
  * Spazio modello in metri (come le tavole LPS); lo stesso ScrittoreDXF dà il DXF e, con pdfTavole, il PDF.
  */
 import { ScrittoreDXF, type P2 } from "@/calcoli/cad/dxf12";
 import type { Foglio } from "@/calcoli/cad/tavoleLPS";
 import type { LayerLps } from "@/calcoli/cad/standard";
-import type { RisultatoTratta } from "./calcolo";
-import { sezioneSupporto, type Elemento } from "./disegno";
-import { FINITURE, TIPOLOGIE, type ProgettoStaffaggi } from "./tipi";
+import { sezioneSistema, type Elemento } from "./disegno";
+import { PROFILI, calcolaSistema, distintaSistema, numeroSupporti, type DatiSistema } from "./sistemi";
 
 export const LAYER_STF = {
   struttura: { nome: "STF-STRUTTURA", colore: 8, linea: "CONTINUOUS", descrizione: "Soffitto, parete o pavimento" },
@@ -26,16 +25,17 @@ const fmt = (v: number, d = 2) => v.toLocaleString("it-IT", { minimumFractionDig
 
 export interface TavoleStaffaggi { w: ScrittoreDXF; fogli: Foglio[]; layer: LayerLps[] }
 
-export function tavoleStaffaggi(pr: ProgettoStaffaggi, risultati: RisultatoTratta[], data = new Date()): TavoleStaffaggi {
+export interface ProgettoTavole { nome: string; codice: string; cliente: string; luogo: string; progettista: string; sistemi: { nome: string; posizione: string; dati: DatiSistema }[] }
+
+export function tavoleStaffaggi(pr: ProgettoTavole, data = new Date()): TavoleStaffaggi {
   const layer: LayerLps[] = Object.values(LAYER_STF);
   const w = new ScrittoreDXF(layer);
   const fogli: Foglio[] = [];
   const W = 420, H = 297; // A3 orizzontale, mm
   const AREA = { x: 15, y: 15, w: 270, h: 267 }; // zona del disegno sulla carta
   let xFoglio = 0;
-  pr.tratte.forEach((t, i) => {
-    const r = risultati[i]!;
-    const s = sezioneSupporto(t, r);
+  pr.sistemi.forEach((t, i) => {
+    const d = t.dati, r = calcolaSistema(d), s = sezioneSistema(d, true);
     const dx = s.max[0] - s.min[0], dy = s.max[1] - s.min[1]; // mm reali
     const scala = SCALE.find((k) => dx / k <= AREA.w && dy / k <= AREA.h) ?? 50;
     const k = scala / 1000; // metri di modello per mm di carta
@@ -56,23 +56,23 @@ export function tavoleStaffaggi(pr: ProgettoStaffaggi, risultati: RisultatoTratt
     const X = 295, lt = LAYER_STF.testi.nome;
     let y = H - 14;
     const riga = (txt: string, h = 2.6, passo = 4.4) => { T(lt, X, y, h, txt.length > 62 ? `${txt.slice(0, 61)}...` : txt); y -= passo; };
-    riga("DATI DELLA TRATTA", 3.2, 6);
-    riga(`Tipologia: ${TIPOLOGIE[t.tipologia].nome}`);
-    riga(`Lunghezza ${fmt(t.lunghezza, 1)} m - interasse ${fmt(t.interasse)} m - ${r.supporti} supporti`);
-    riga(`Profilato ${t.profilato} - ${FINITURE[t.finitura]}`);
-    t.piani.forEach((p, k2) => riga(`Piano ${k2 + 1}: ${p.serie} ${p.larghezza}x${p.altezza}, cavi ${fmt(p.caricoCavi, 1)} kg/m${p.coperchio ? ", coperchio" : ""}`));
-    riga(`Carico per supporto: ${fmt(r.Ftotale)} kN`);
+    riga("DATI DEL TIPOLOGICO", 3.2, 6);
+    if (t.posizione) riga(`Posizione: ${t.posizione}`);
+    riga(`Tratta ${fmt(d.lunghezzaTratta, 1)} m - interasse ${fmt(d.interasse)} m - ${numeroSupporti(d)} supporti`);
+    riga(d.tipo === "barra" ? `Aste M${d.barra}, traverso ${d.profilo}` : `Profilato ${PROFILI[d.profilo].nome}${d.finitura ? ` ${d.finitura}` : ""}`);
+    d.piani.forEach((p, k2) => riga(`Piano ${k2 + 1}: ${p.passerella}, cavi ${fmt(p.cavi, 1)} kg/m`));
+    riga(`Carico per supporto: ${fmt(r.Gtot)} kN - sisma ah ${fmt(d.ah, 3)} g, av ${fmt(d.av, 3)} g`);
     y -= 2; riga("VERIFICHE", 3.2, 6);
-    for (const v of r.verifiche.slice(0, 14)) riga(`${v.esito === "ok" ? "OK" : v.esito === "ko" ? "NO" : "--"}  ${v.elemento}: ${fmt(v.valore)}${v.ammesso != null ? ` / ${fmt(v.ammesso)}` : ""} ${v.unita}`, 2.3, 3.9);
-    riga(`Esito: ${r.esito === "ok" ? "VERIFICATO" : r.esito === "ko" ? "NON VERIFICATO" : "DA COMPLETARE (fissaggi)"}`, 2.8, 6);
+    for (const v of r.verifiche.slice(0, 14)) riga(`${v.uso <= 1 ? "OK" : "NO"}  ${v.nome}: ${fmt(v.uso * 100, 0)} %`, 2.3, 3.9);
+    riga(`Esito: ${r.adatto && r.usoMax <= 1 ? "VERIFICATO" : "NON VERIFICATO"}`, 2.8, 6);
     y -= 1; riga("COMPONENTI DI UN SUPPORTO", 3.2, 6);
-    for (const c of r.perSupporto.slice(0, 10)) riga(`${c.quantita} x ${c.descrizione}${c.lunghezza && c.ruolo !== "mensola" ? ` L ${c.lunghezza} mm` : ""}`, 2.3, 3.9);
+    for (const c of distintaSistema(d).filter((c2) => c2.perSupporto).slice(0, 10)) riga(`${c.perSupporto} x ${c.descrizione}`, 2.3, 3.9);
     // cartiglio
     const y0 = 10, y1 = 62;
     L(cart, [290, y1], [W - 5, y1]); L(cart, [290, 40], [W - 5, 40]); L(cart, [290, 24], [W - 5, 24]); L(cart, [355, 5], [355, 24]);
     T(cart, X, y1 - 7, 4.2, "OBO BETTERMANN - STAFFAGGI");
     T(cart, X, y1 - 13, 2.6, `${pr.codice ? `${pr.codice} - ` : ""}${pr.nome || "Progetto staffaggi"}`.slice(0, 60));
-    T(cart, X, y1 - 18, 2.4, `${pr.cliente}${pr.comune ? ` - ${pr.comune}` : ""}`.slice(0, 64));
+    T(cart, X, y1 - 18, 2.4, `${pr.cliente}${pr.luogo ? ` - ${pr.luogo}` : ""}`.slice(0, 64));
     T(cart, X, 34, 3, `${t.nome}`.slice(0, 50)); T(cart, X, 28, 2.3, `Progettista: ${pr.progettista || "-"}`.slice(0, 60));
     T(cart, X, 17, 2.3, `Data ${data.toLocaleDateString("it-IT")}`); T(cart, X, y0, 2.3, `Formato A3 - Scala 1:${scala}`);
     T(cart, 360, 14, 5, `STF-${String(i + 1).padStart(2, "0")}`);

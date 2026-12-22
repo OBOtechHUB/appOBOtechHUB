@@ -158,7 +158,7 @@ export function CopiaSicurezza({ ultima, cartella, onFatto }: { ultima: string |
   const mb = (b: number) => `${(b / 1048576).toFixed(b < 1048576 ? 2 : 1)} MB`;
 
   return <div className="max-w-4xl space-y-5">
-    <div className={`rounded-lg border-l-4 p-4 ${giorni === null || giorni > 1 ? "border-[#b3261e] bg-[#fdecea] text-[#5c1410]" : "border-green-700 bg-green-50 text-green-900 dark:bg-green-950 dark:text-green-100"}`}>
+    <div className={`rounded-lg border-l-4 p-4 ${giorni === null || giorni > 1 ? "border-[#b3261e] bg-[#fdecea] text-[#5c1410]" : "border-[#7694A4] bg-[#E4EBED] text-[#41525D] dark:bg-[#41525D]/40 dark:text-[#C5D9DE]"}`}>
       <p className="font-semibold">{giorni === null ? "Nessuna copia di sicurezza fatta finora." : giorni === 0 ? "Ultima copia: oggi." : `Ultima copia: ${giorni} ${giorni === 1 ? "giorno" : "giorni"} fa (${new Date(ultima!).toLocaleDateString("it-IT")}).`}</p>
       <p className="mt-1 text-sm">Il database fa da solo una copia ogni notte (alle 3:17, ora italiana) e tiene quelle degli ultimi {GIORNI_TENUTI} giorni.</p>
     </div>

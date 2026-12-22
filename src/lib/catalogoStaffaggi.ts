@@ -1,28 +1,19 @@
-/** Catalogo OBO dei sistemi portacavi (public/dati/obo-staffaggi.json), caricato una volta sola nel browser. */
-import { useEffect, useMemo, useState } from "react";
+/** Catalogo OBO per gli staffaggi: canali (obo-canali.json), supporti e mensole (obo-supporti.json) e sistemi portacavi (obo-staffaggi.json), caricati una volta sola. */
+import { useEffect, useState } from "react";
 import { risorsa } from "@/lib/base";
-import { catalogoDaJson, datiPasserellaDaCatalogo, type CatalogoStaffaggi } from "@/calcoli/staffaggi/componenti";
-import type { DatiPasserelle } from "@/calcoli/staffaggi/calcolo";
+import { catalogoDaJson, supportiDaJson, type Canale, type CatalogoStaffaggi } from "@/calcoli/staffaggi/componenti";
 
-const VUOTO: CatalogoStaffaggi = { articoli: [], aggiornato: null };
+export const CATALOGO_VUOTO: CatalogoStaffaggi = { articoli: [], aggiornato: null, canali: [] };
 let promessa: Promise<CatalogoStaffaggi> | null = null;
+const json = (f: string): Promise<unknown> => fetch(risorsa(`dati/${f}`)).then((r) => (r.ok ? r.json() : null)).catch(() => null);
 
 export function caricaCatalogoStaffaggi(): Promise<CatalogoStaffaggi> {
-  promessa ??= fetch(risorsa("dati/obo-staffaggi.json")).then((r) => (r.ok ? r.json() : null)).then(catalogoDaJson, () => VUOTO);
+  promessa ??= Promise.all([json("obo-staffaggi.json"), json("obo-canali.json"), json("obo-supporti.json")]).then(([a, b, c]) => ({ ...catalogoDaJson(a), ...supportiDaJson(c), canali: (b as { articoli?: Canale[] } | null)?.articoli ?? [] }));
   return promessa;
 }
-
-export function useCatalogoStaffaggi(): CatalogoStaffaggi & { datiPasserella: DatiPasserelle; caricato: boolean } {
+/** null finché non è caricato */
+export function useCatalogoStaffaggi(): CatalogoStaffaggi | null {
   const [cat, setCat] = useState<CatalogoStaffaggi | null>(null);
   useEffect(() => { let vivo = true; void caricaCatalogoStaffaggi().then((c) => vivo && setCat(c)); return () => { vivo = false; }; }, []);
-  return useMemo(() => {
-    const c = cat ?? VUOTO;
-    const cache = new Map<string, ReturnType<DatiPasserelle>>();
-    const datiPasserella: DatiPasserelle = (p) => {
-      const k = `${p.serie}|${p.larghezza}|${p.altezza}`;
-      if (!cache.has(k)) cache.set(k, datiPasserellaDaCatalogo(p, c));
-      return cache.get(k) ?? null;
-    };
-    return { ...c, datiPasserella, caricato: cat != null };
-  }, [cat]);
+  return cat;
 }

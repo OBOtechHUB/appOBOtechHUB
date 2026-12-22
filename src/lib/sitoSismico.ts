@@ -1,12 +1,11 @@
 /**
  * Dati comuni a tutta la pagina «Staffaggi e antisismico»: cliente, sito e accelerazioni si inseriscono una volta sola
- * (in `esteso.sistemiObo`) e valgono per sistemi, controventi e ancoraggio.
+ * (in `esteso.sistemiObo`) e valgono per tutte le tratte, il fissaggio e la relazione.
  */
 import { aggiornaEsteso, useEsteso, type ProgettoSistemi } from "@/lib/statoProgetto";
 import { azioneSito, type Azione, type Questionario } from "@/calcoli/staffaggi/questionario";
 import type { DatiSismici } from "@/calcoli/antisismico/calcolo";
 
-export type ParteStaffaggi = "sistemi" | "staffaggi" | "controventi";
 export const Q_VUOTO: Questionario = { azienda: "", indirizzo: "", email: "", tel: "", committente: "", luogo: "", zona: null, suolo: null, classe: null, tassello: "C2", documentazione: null, edificio: "", requisiti: "", note: "", tipologici: [] };
 const VUOTO: ProgettoSistemi = { q: Q_VUOTO, azione: { modo: "sito", ag: null, F0: 2.5, zSuH: 0, qa: 1.5, ah: 0.25, av: 0.175 }, sistemi: [] };
 
