@@ -40,18 +40,20 @@ export function StaffaggiPage() {
   // un tipologico appena aggiunto si apre da solo
   const quanti = useRef(pr.sistemi.length);
   useEffect(() => { if (pr.sistemi.length > quanti.current) setSel(quanti.current); quanti.current = pr.sistemi.length; }, [pr.sistemi.length]);
-  const i = Math.min(sel, Math.max(0, pr.sistemi.length - 1)), s = pr.sistemi[i], d: DatiSistema | null = s ? { ...(s.dati as DatiSistema), ah, av } : null;
+  /** Peso, carichi e codice del canale dal catalogo OBO; se la misura non c'è restano i valori scritti a mano. */
+  const conCanale = (p: PianoSistema, fin: string | undefined): PianoSistema => {
+    if (!p.serie || !cat.canali?.length) return p;
+    const c = trovaCanale({ serie: p.serie, larghezza: p.larghezza, altezza: p.altezza }, fin ?? "FS", cat.canali), { codice: _c, carichi: _q, ...resto } = p;
+    return c ? { ...resto, passerella: (c.tipo ?? `${p.serie} ${p.larghezza}`).replace(/\s+(FS|FT|A2|A4|DD)\b.*$/, ""), ...(c.peso ? { pesoPasserella: c.peso } : {}), codice: c.codice, ...(Object.keys(c.carichi).length ? { carichi: c.carichi } : {}) } : { ...resto, passerella: `${p.serie} ${p.larghezza}×${p.altezza}` };
+  };
+  /** Dati completi di un tipologico: azione sismica del sito e passerelle con i valori del catalogo. */
+  const completi = (x: DatiSistema): DatiSistema => ({ ...x, ah, av, piani: x.piani.map((p) => (p.codice ? p : conCanale(p, x.finitura))) });
+  const i = Math.min(sel, Math.max(0, pr.sistemi.length - 1)), s = pr.sistemi[i], d: DatiSistema | null = s ? completi(s.dati as DatiSistema) : null;
   const chiave = JSON.stringify(d), r = useMemo(() => (d ? calcolaSistema(d) : null), [chiave]), max = useMemo(() => (d ? interasseMassimo(d) : null), [chiave]); // eslint-disable-line react-hooks/exhaustive-deps
   const setS = (p: Partial<(typeof pr.sistemi)[number]>) => salva({ sistemi: pr.sistemi.map((x, k) => (k === i ? { ...x, ...p } : x)) });
   const setD = (p: Partial<DatiSistema>) => d && setS({ dati: { ...d, ...p } as (typeof pr.sistemi)[number]["dati"] });
   const setP = (k: number, p: Partial<PianoSistema>) => d && setD({ piani: d.piani.map((x, j) => (j === k ? { ...x, ...p } : x)) });
 
-  /** Peso, carichi e codice del canale dal catalogo OBO; se la misura non c'è restano i valori scritti a mano. */
-  const conCanale = (p: PianoSistema, fin: string | undefined): PianoSistema => {
-    if (!p.serie) return p;
-    const c = trovaCanale({ serie: p.serie, larghezza: p.larghezza, altezza: p.altezza }, fin ?? "FS", cat.canali), { codice: _c, carichi: _q, ...resto } = p;
-    return c ? { ...resto, passerella: (c.tipo ?? `${p.serie} ${p.larghezza}`).replace(/\s+(FS|FT|A2|A4|DD)\b.*$/, ""), ...(c.peso ? { pesoPasserella: c.peso } : {}), codice: c.codice, ...(Object.keys(c.carichi).length ? { carichi: c.carichi } : {}) } : { ...resto, passerella: `${p.serie} ${p.larghezza}×${p.altezza}` };
-  };
   const canali = (x: DatiSistema): DatiSistema => ({ ...x, ...(aParete(x.tipo) || x.tipo === "barra" ? {} : { lunghezzaProfilo: lunghezzaPer(x.profilo, x.finitura ?? "FS", x.lunghezzaProfilo) }), piani: x.piani.map((p) => conCanale(p.serie ? p : { ...p, serie: "RKSM" }, x.finitura)) });
   const scelto = d ? modelloDi(d) : null, nomeModello = (x: string) => MODELLI.some((m) => x === m.nome || x.startsWith(`${m.nome} (copia`));
   const aggiungi = (nome: string, dati: DatiSistema) => salva({ sistemi: [...pr.sistemi, { id: nuovoId(), nome, posizione: "", note: "", dati: canali(dati) as (typeof pr.sistemi)[number]["dati"] }] });
@@ -69,7 +71,7 @@ export function StaffaggiPage() {
     if (nuovi.length) salva({ q: nq, sistemi: [...pr.sistemi, ...nuovi] });
   }
   const nomeFile = `Staffaggi_${(de.nomeProgetto || q.committente || "progetto").replace(/[^\w-]+/g, "_").slice(0, 60)}`;
-  const tutti = () => pr.sistemi.map((x) => { const dati = { ...(x.dati as DatiSistema), ah, av }; return { nome: x.nome || "Tipologico", posizione: x.posizione, dati, distinta: conCodici(distintaSistema(dati), dati.finitura ?? "FS", cat) }; });
+  const tutti = () => pr.sistemi.map((x) => { const dati = completi(x.dati as DatiSistema); return { nome: x.nome || "Tipologico", posizione: x.posizione, dati, distinta: conCodici(distintaSistema(dati), dati.finitura ?? "FS", cat) }; });
 
   async function relazione() {
     setMsg("Preparo la relazione…");
@@ -150,7 +152,7 @@ export function StaffaggiPage() {
             const mensola = (tipo: string, L: number) => { const b = bracciMensola(tipo, L); setD({ piani: d.piani.map((y, j) => (j === k ? { ...y, mensola: tipo, lunghezza: L, pesoMensola: cat.mensole?.find((x) => x.serie === tipo && x.lunghezza === L && x.finitura === finituraSupporti(fin) && x.peso)?.peso ?? pesoMensola(tipo, L) } : y)), ...(d.tipo === "parete" ? { braccioV: b.v, braccioO: b.o } : {}) }); };
             return <fieldset key={k} className="mt-4 border-t pt-3"><legend className="pr-2 text-sm font-semibold">Piano {k + 1}</legend>
               <div className="grid gap-3 sm:grid-cols-3">
-                {scelta("Passerella", p.serie ?? "", [...SERIE_CANALI, ["", "Altro (dati a mano)"]] as (string | [string, string])[], (v) => { if (v) { const m = misureDi(v, fin), h = m.h.includes(p.altezza) ? p.altezza : m.h[0] ?? p.altezza, b = misureDi(v, fin, h).b; cambia({ serie: v, altezza: h, larghezza: b.includes(p.larghezza) || !b.length ? p.larghezza : b.reduce((a, x) => (Math.abs(x - p.larghezza) < Math.abs(a - p.larghezza) ? x : a)) }); } else { const { serie: _s, codice: _c, carichi: _q, ...x } = p; setD({ piani: d.piani.map((y, j) => (j === k ? x : y)) }); } })}
+                {scelta("Passerella", p.serie ?? "", [...SERIE_CANALI.filter((x) => x === p.serie || !cat.canali?.length || misureDi(x, fin).h.length), ["", "Altro (dati a mano)"]] as (string | [string, string])[], (v) => { if (v) { const m = misureDi(v, fin), h = m.h.includes(p.altezza) ? p.altezza : m.h[0] ?? p.altezza, b = misureDi(v, fin, h).b; cambia({ serie: v, altezza: h, larghezza: b.includes(p.larghezza) || !b.length ? p.larghezza : b.reduce((a, x) => (Math.abs(x - p.larghezza) < Math.abs(a - p.larghezza) ? x : a)) }); } else { const { serie: _s, codice: _c, carichi: _q, ...x } = p; setD({ piani: d.piani.map((y, j) => (j === k ? x : y)) }); } })}
                 {mis?.b.length ? scelta("Larghezza (mm)", p.larghezza, conMis(mis.b, p.larghezza), (v) => cambia({ larghezza: Number(v) })) : np("larghezza", "Larghezza (mm)")}
                 {mis?.h.length ? scelta("Altezza (mm)", p.altezza, conMis(mis.h, p.altezza), (v) => cambia({ altezza: Number(v) })) : np("altezza", "Altezza (mm)")}
                 {!p.serie && <Campo etichetta="Nome"><input className={inputCls} maxLength={120} value={p.passerella} onChange={(e) => setP(k, { passerella: e.target.value })} /></Campo>}

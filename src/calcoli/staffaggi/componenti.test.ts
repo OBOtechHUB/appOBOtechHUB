@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
+import canaliJson from "../../../public/dati/obo-canali.json";
 import supportiJson from "../../../public/dati/obo-supporti.json";
-import { catalogoDaJson, conCodici, daOrdinare, supportiDaJson, trovaArticolo, type CatalogoStaffaggi } from "./componenti";
+import { catalogoDaJson, conCodici, daOrdinare, supportiDaJson, trovaArticolo, trovaCanale, SERIE_CANALI, type Canale, type CatalogoStaffaggi } from "./componenti";
 import { MODELLI, distintaSistema } from "./sistemi";
 
 const portacavi = { aggiornato: "2026-12-22", catalogo: [
@@ -12,6 +13,12 @@ const portacavi = { aggiornato: "2026-12-22", catalogo: [
 const cat = { ...catalogoDaJson(portacavi), ...supportiDaJson(supportiJson) } as CatalogoStaffaggi;
 
 describe("catalogo OBO", () => {
+  test("passerelle: tutte le serie con peso e portata; mai le varianti colorate", () => {
+    const c = canaliJson.articoli as unknown as Canale[];
+    for (const s of SERIE_CANALI) expect(c.some((x) => x.serie === s && x.finitura === "FS" && !x.variante && x.peso && Object.keys(x.carichi).length)).toBe(true);
+    expect(trovaCanale({ serie: "RKSM", larghezza: 400, altezza: 60 }, "FS", c)).toMatchObject({ codice: "6047689", carichi: { "1.5": 1.35 } });
+    expect(trovaCanale({ serie: "MKSU", larghezza: 400, altezza: 60 }, "A2", c)).toBeNull();
+  });
   test("lunghezze dei profilati e delle mensole come a catalogo", () => {
     const L = (s: string, f: string) => cat.supporti!.filter((x) => x.serie === s && x.finitura === f).map((x) => x.lunghezza).sort((a, b) => a - b);
     expect(L("US5K", "FT")).toEqual([200, 300, 400, 500, 600, 700, 800, 900, 1000, 1100, 1200, 1500, 2000]);
