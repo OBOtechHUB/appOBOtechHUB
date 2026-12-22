@@ -298,10 +298,7 @@ export function AppHeader() {
   if (/\/(staffaggi|antisismico|ancoraggio|sistemi)(\/|$)/.test(percorso)) {
     const gruppiST: GruppoMenu[] = [
       { id: "staffaggi", titolo: "Staffaggi e antisismico", icona: Columns3, voci: [
-        { chiave: "st-sistemi", etichetta: "Sistemi antisismici OBO", to: "/sistemi", icona: ClipboardList },
-        { chiave: "st-calcolo", etichetta: "Configuratore staffaggi", to: "/staffaggi", icona: Columns3 },
-        { chiave: "st-controventi", etichetta: "Controventi antisismici", to: "/antisismico", icona: Activity },
-        { chiave: "st-ancoraggio", etichetta: "Ancoraggio con piastra", to: "/ancoraggio", icona: Boxes } ] },
+        { chiave: "st-calcolo", etichetta: "Staffaggi e antisismico", to: "/staffaggi", icona: Columns3 } ] },
       { id: "altro", titolo: "Altre pagine", icona: Briefcase, voci: [
         { chiave: "st-progetti", etichetta: "Progetti di tutte le app", href: `${URL_HUB}progetti.html`, icona: FolderOpen, attiva: false },
         ...(abilitato && visibile("/progetti") ? [{ chiave: "lps", etichetta: "Progettazione LPS", to: "/", icona: Compass, attiva: false } as VoceMenu] : []) ] },

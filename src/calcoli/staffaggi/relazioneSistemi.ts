@@ -2,10 +2,12 @@
 import type { Blocco, Documento, Run } from "@/lib/docx";
 import { PIEDE_OBO, dataLunga, el, firma, h1, it, oDc, p, tab, testataObo } from "@/calcoli/documenti/stileObo";
 import { PROFILI, calcolaSistema, distintaSistema, type DatiSistema } from "./sistemi";
+import { bloccoTassello } from "./relazioneTassello";
+import { TASSELLO_VUOTO, azioniSistema, scegliTassello, type SceltaTassello } from "./tassello";
 import type { Azione, Questionario } from "./questionario";
 
 export interface SistemaRelazione { nome: string; posizione: string; dati: DatiSistema }
-export interface IngressoRelazioneSistemi { q: Questionario; azione: Azione | null; ah: number; av: number; fonte: string; sistemi: SistemaRelazione[]; codice?: string | undefined; tecnico?: string | undefined; albo?: string | undefined; logo?: Blocco | undefined; data?: Date }
+export interface IngressoRelazioneSistemi { q: Questionario; azione: Azione | null; ah: number; av: number; fonte: string; sistemi: SistemaRelazione[]; tassello?: SceltaTassello | undefined; codice?: string | undefined; tecnico?: string | undefined; albo?: string | undefined; logo?: Blocco | undefined; data?: Date }
 
 const NOMI = { parete: "mensola a parete", binario: "mensola su binario a parete", soffitto: "profilato a soffitto con mensole", barra: "barre filettate con traverso", telaio: "telaio a soffitto" } as const;
 
@@ -34,12 +36,12 @@ export function relazioneSistemi(x: IngressoRelazioneSistemi): Documento {
       ], [5, 7]),
       tab(["Combinazione", "N (kN)", "My (Nm)", "Mz (Nm)"], r.combinazioni.map((c) => [c.nome, k(c.s.N, 2), k(c.s.My, 0), k(c.s.Mz, 0)]), [5, 2, 2.5, 2.5]),
       tab(["Verifica", "Utilizzo", "Dettagli"], r.verifiche.map((v) => [v.nome, `${k(v.uso * 100, 0)} %`, v.dettagli]), [4.5, 1.5, 6]),
-      p(!r.adatto ? "Esito: sistema NON adatto alle zone sismiche." : r.usoMax <= 1 ? `Esito: mensole e profilati verificati, utilizzo massimo ${k(r.usoMax * 100, 0)} %.` : "Esito: NON verificato."),
-      p(r.ancParete ? `Azioni sull'ancorante: trazione ${k(r.ancParete.N, 2)} kN, taglio ${k(r.ancParete.V, 2)} kN, da verificare con la valutazione tecnica europea dell'ancorante.` : "La verifica degli ancoranti è riportata a parte (EN 1992-4)."));
+      p(!r.adatto ? "Esito: sistema NON adatto alle zone sismiche." : r.usoMax <= 1 ? `Esito: mensole e profilati verificati, utilizzo massimo ${k(r.usoMax * 100, 0)} %.` : "Esito: NON verificato."));
+    if (d.tipo !== "barra") { const t = { ...TASSELLO_VUOTO, ...x.tassello }; B.push(...bloccoTassello(scegliTassello(azioniSistema(d, r), t), t)); }
     if (r.avvisi.length) B.push(el(...r.avvisi));
     B.push(tab(["Materiale", "Per supporto", `Totale su ${k(d.lunghezzaTratta, 0)} m`], distintaSistema(d).map((v) => [v.descrizione, v.perSupporto ? `${k(v.perSupporto, 0)} ${v.unita}` : "—", `${k(v.totale, 0)} ${v.unita}`]), [7, 2.5, 2.5]));
   });
-  B.push(h1(`${x.sistemi.length + 2}. Limiti`), p("Il calcolo vale per i carichi e le misure indicati; un sistema dello stesso tipo con prestazioni inferiori (mensola, carico, altezza) è coperto da quello verificato. Non sono compresi gli ancoranti, le piastre di testa, la viteria e il mantenimento funzionale al fuoco. Calcolo di supporto da validare da tecnico abilitato."),
+  B.push(h1(`${x.sistemi.length + 2}. Limiti`), p("Il calcolo vale per i carichi e le misure indicati; un sistema dello stesso tipo con prestazioni inferiori (mensola, carico, altezza) è coperto da quello verificato. Non sono compresi le piastre di testa, la viteria e il mantenimento funzionale al fuoco. Calcolo di supporto da validare da tecnico abilitato."),
     ...firma(`${q.luogo || "Luogo"}, ${dataLunga(data)}`, "Il progettista", [...oDc(x.tecnico, "nome del progettista"), ...(x.albo ? [{ t: ` · ${x.albo}` } as Run] : [])]));
   return { blocchi: B, titolo: "Relazione staffaggi antisismici", autore: "OBO Bettermann", piede: PIEDE_OBO };
 }

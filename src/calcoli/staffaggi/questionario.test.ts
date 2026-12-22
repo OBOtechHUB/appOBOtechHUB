@@ -27,3 +27,17 @@ describe("questionario antisismico", () => {
     expect(daCampiPdf({ altro: "x" })).toBeNull();
   });
 });
+describe("un solo sito per sistemi e controventi", () => {
+  const q = { zona: 2 as const, suolo: "C" as const, classe: "III" as const };
+  it("controventi con i dati comuni: Fa/Wa = ah", async () => {
+    const { calcolaAntisismico, DATI_ELEMENTO } = await import("@/calcoli/antisismico/calcolo");
+    const a = azioneSito(q, { ...d, zSuH: 0.5, topografia: "T2" });
+    const s = { agSuG: a.ag, F0: 2.5, suolo: a.suolo, topografia: "T2" as const, quotaZ: 0.5, altezzaH: 1, TaSuT1: 1 }, e = { ...DATI_ELEMENTO, gammaA: a.gamma, qa: 1.5 };
+    const r = calcolaAntisismico(s, e); expect(r.trasv.Fa / r.trasv.Wa).toBeCloseTo(a.ah, 9);
+    const n = calcolaAntisismico(s, e, 0.3); expect(n.trasv.Fa / n.trasv.Wa).toBeCloseTo(0.3, 9);
+  });
+  it("ag già riferita alla classe d'uso: l'importanza non si conta due volte", () => {
+    const a = azioneSito(q, { ...d, ag: 0.2 }), b = azioneSito(q, { ...d, ag: 0.2, agConClasse: true });
+    expect(a.ah / b.ah).toBeCloseTo(1.2, 9); expect(b.gamma).toBe(1);
+  });
+});

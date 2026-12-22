@@ -5,11 +5,11 @@
 import { z } from "zod";
 
 export const TIPOLOGIE = {
-  "soffitto-trapezio": { nome: "A soffitto con traverso (trapezio)", descrizione: "Due pendini dal soffitto e un traverso per ogni piano" },
-  "soffitto-mensola": { nome: "A soffitto con montante e mensole", descrizione: "Un montante dal soffitto con le mensole a sbalzo" },
-  "parete-mensola": { nome: "A parete con mensole", descrizione: "Profilato verticale a parete con mensole a sbalzo" },
-  pavimento: { nome: "A pavimento con montante e mensole", descrizione: "Montante su piastra a pavimento con mensole a sbalzo" },
-  portale: { nome: "A portale", descrizione: "Due montanti a pavimento e un traverso per ogni piano" },
+  "soffitto-trapezio": { nome: "A soffitto (culla a U)", descrizione: "Due pendini dal soffitto e un traverso per ogni piano" },
+  "soffitto-mensola": { nome: "A soffitto (sospensione)", descrizione: "Un montante dal soffitto con le mensole a sbalzo" },
+  "parete-mensola": { nome: "A parete (mensole)", descrizione: "Profilato verticale a parete con mensole a sbalzo" },
+  pavimento: { nome: "A pavimento (piantone)", descrizione: "Montante su piastra a pavimento con mensole a sbalzo" },
+  portale: { nome: "A pavimento (a U)", descrizione: "Due montanti a pavimento e un traverso per ogni piano" },
 } as const;
 export type Tipologia = keyof typeof TIPOLOGIE;
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MODELLI, calcolaSistema, distintaSistema, interasseMassimo, type DatiSistema } from "./sistemi";
+import { MODELLI, calcolaSistema, distintaSistema, interasseMassimo, type DatiSistema, cambiaModello, modelloDi, ugualeAlModello } from "./sistemi";
 import { DATI_PIASTRA, ripartisci } from "@/calcoli/antisismico/piastra";
 import { DATI_SISMICI, calcolaSa } from "@/calcoli/antisismico/calcolo";
 
@@ -61,5 +61,16 @@ describe("sistemi OBO: adattamento al cliente", () => {
   });
   it("distinta: supporti per la tratta", () => {
     const v = distintaSistema(m("3a")); expect(v.find((x) => x.descrizione.startsWith("Profilato"))!.totale).toBe(21); expect(v.find((x) => x.descrizione.startsWith("Mensola"))!.totale).toBe(42);
+  });
+});
+
+describe("modello scelto", () => {
+  it("ogni modello si riconosce da sé e resta riconosciuto con misure cambiate", () => {
+    for (const m of MODELLI) { expect(modelloDi(m.dati)).toBe(m.id); expect(modelloDi({ ...m.dati, interasse: 2.2, lunghezzaProfilo: 900 })).toBe(m.id); }
+  });
+  it("cambiando modello restano interasse, tratta e spazi; le misure a mano si riconoscono", () => {
+    const a = { ...MODELLI[1]!.dati, interasse: 2, lunghezzaTratta: 55, spazioH: 800 }, b = cambiaModello(MODELLI[4]!.dati, a);
+    expect(modelloDi(b)).toBe(MODELLI[4]!.id); expect([b.interasse, b.lunghezzaTratta, b.spazioH]).toEqual([2, 55, 800]);
+    expect(ugualeAlModello(a)).toBe(true); expect(ugualeAlModello({ ...a, lunghezzaProfilo: 999 })).toBe(false);
   });
 });

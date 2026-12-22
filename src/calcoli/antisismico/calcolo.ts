@@ -152,12 +152,13 @@ export interface RisAntisismico {
   sa: RisSa; trasv: RisDirezione; long: RisDirezione; disp: RisDisposizione; anc: RisAnc; avvisi: string[];
 }
 
-export function calcolaAntisismico(s: DatiSismici, e: DatiElemento): RisAntisismico {
-  const sa = calcolaSa(s);
+/** `ahNota`: accelerazione di progetto già data dallo strutturista (ah/g, con importanza e qa compresi): Fa = ahNota·Wa. */
+export function calcolaAntisismico(s: DatiSismici, e: DatiElemento, ahNota?: number): RisAntisismico {
+  const sa = calcolaSa(s), SaSuG = ahNota != null ? (ahNota * e.qa) / e.gammaA : sa.SaSuG;
   // il passo effettivo non supera la lunghezza del tratto e, se possibile, è un multiplo dell'interasse dei sostegni
   const disp = disposizione(e.lunghezza, e.passoTrasv, e.passoLong);
-  const trasv = direzione(Math.min(e.passoTrasv, e.lunghezza), e, sa.SaSuG);
-  const long = direzione(Math.min(e.passoLong, e.lunghezza), e, sa.SaSuG);
+  const trasv = direzione(Math.min(e.passoTrasv, e.lunghezza), e, SaSuG);
+  const long = direzione(Math.min(e.passoLong, e.lunghezza), e, SaSuG);
   const pesoPendino = (e.pesoMetro * G * e.passoSostegni) / 1000;
   const peggiore = trasv.Fa >= long.Fa ? trasv : long;
   const anc: RisAnc = { pesoPendino, trazione: peggiore.Vv, taglio: peggiore.Vo };
@@ -165,7 +166,6 @@ export function calcolaAntisismico(s: DatiSismici, e: DatiElemento): RisAntisism
   if (e.angolo < 30 || e.angolo > 60) avvisi.push("L'inclinazione dei controventi dovrebbe stare tra 30° e 60° (valore consigliato 45°).");
   if (e.passoTrasv > 12) avvisi.push("Passo dei controventi trasversali oltre 12 m: oltre il limite usato come riferimento per le tubazioni.");
   if (e.passoLong > 24) avvisi.push("Passo dei controventi longitudinali oltre 24 m: oltre il limite usato come riferimento per le tubazioni.");
-  if (e.gammaA < 1) avvisi.push("Il coefficiente d'importanza γa non può essere minore di 1.");
   if (trasv.daIrrigidire || long.daIrrigidire) avvisi.push("Il controvento in asta filettata è troppo snello (λ > 200): serve un irrigidimento o un profilo a C.");
   if (Math.max(trasv.usoCompressione, long.usoCompressione) > 0.5) avvisi.push("Il controvento compresso supera metà del carico critico: usare un profilo più rigido o un'asta più grossa.");
   if (Math.max(trasv.usoTrazione, long.usoTrazione) > 1) avvisi.push("L'asta non regge a trazione: aumentare il diametro o la classe, oppure ridurre il passo dei controventi.");

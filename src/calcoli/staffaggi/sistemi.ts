@@ -199,3 +199,15 @@ export function distintaSistema(d: DatiSistema): VoceDistinta[] {
   for (const p of d.tipo === "parete" || d.tipo === "binario" ? d.piani.slice(0, 1) : d.piani) { const x = v.find((y) => y.descrizione === `Passerella ${p.passerella}`); if (x) x.totale += d.lunghezzaTratta; else v.push({ descrizione: `Passerella ${p.passerella}`, perSupporto: 0, totale: d.lunghezzaTratta, unita: "m" }); }
   return v;
 }
+
+/** Modello da cui viene (o a cui somiglia) un sistema: stesso tipo, stessi piani e lati, meglio se stesso profilato. */
+export function modelloDi(d: DatiSistema): string | null {
+  const due = (x: DatiSistema) => x.piani.some((p) => p.lato === "sinistra") && x.piani.some((p) => p.lato === "destra"), parete = d.tipo === "parete" || d.tipo === "binario";
+  const simili = MODELLI.filter((m) => m.dati.tipo === d.tipo && (parete || d.tipo !== "soffitto" || (due(m.dati) === due(d) && (due(d) || Math.min(m.dati.piani.length, 2) === Math.min(d.piani.length, 2)))));
+  return (simili.find((m) => m.dati.profilo === d.profilo) ?? simili[0])?.id ?? null;
+}
+/** Dati di un modello con le misure comuni già scritte per il tipologico (interasse, tratta, spazi). */
+export const cambiaModello = (nuovo: DatiSistema, d: DatiSistema): DatiSistema => ({ ...nuovo, interasse: d.interasse, lunghezzaTratta: d.lunghezzaTratta, spazioH: d.spazioH, spazioL: d.spazioL, luceMin: d.luceMin, ah: d.ah, av: d.av });
+/** Il sistema è ancora quello del modello, senza misure cambiate a mano (a parte quelle comuni). */
+export const ugualeAlModello = (d: DatiSistema): boolean => MODELLI.some((m) => JSON.stringify(ordinato(cambiaModello(m.dati, d))) === JSON.stringify(ordinato(d)));
+const ordinato = (d: DatiSistema) => ({ ...Object.fromEntries(Object.entries(d).sort(([a], [b]) => a.localeCompare(b))), piani: d.piani.map((p) => Object.fromEntries(Object.entries(p).sort(([a], [b]) => a.localeCompare(b)))) });

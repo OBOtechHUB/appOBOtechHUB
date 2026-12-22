@@ -2,7 +2,7 @@
  * Questionario antisismico OBO: dati del cliente, del sito e tipologici richiesti. Si compila nell'app o si legge dal PDF
  * compilabile rimandato dal cliente; da ogni tipologico l'app propone un sistema OBO verificato, poi da adattare. Logica pura.
  */
-import { coeffSuolo, type Suolo } from "@/calcoli/antisismico/calcolo";
+import { calcolaSa, coeffSuolo, type Suolo, type Topografia } from "@/calcoli/antisismico/calcolo";
 import { LUNGHEZZE, MENSOLE_OBO, MODELLI, PROFILI, calcolaSistema, type DatiSistema, type NomeProfilo } from "./sistemi";
 
 export type Classe = "I" | "II" | "III" | "IV";
@@ -23,20 +23,23 @@ export const AG_ZONA: Record<1 | 2 | 3 | 4, number> = { 1: 0.35, 2: 0.25, 3: 0.1
 /** coefficiente d'importanza usato nei calcoli OBO (EN 1998-1: I 0,8 · II 1 · III 1,2 · IV 1,4) */
 export const GAMMA_CLASSE: Record<Classe, number> = { I: 0.8, II: 1, III: 1.2, IV: 1.4 };
 
-export interface DatiAzione { ag: number | null; F0: number; zSuH: number; qa: number }
-export interface Azione { ag: number; S: number; gamma: number; ah: number; av: number; assunti: string[] }
+/** `agConClasse`: ag letta già per la classe d'uso (reticolo NTC con VR = VN·CU): il coefficiente d'importanza non si applica una seconda volta */
+export interface DatiAzione { ag: number | null; F0: number; zSuH: number; qa: number; topografia?: Topografia | undefined; TaSuT1?: number | undefined; agConClasse?: boolean | undefined }
+export interface Azione { ag: number; suolo: Suolo; S: number; gamma: number; ah: number; av: number; assunti: string[] }
 /**
- * Accelerazioni di progetto con la formula dei calcoli OBO: ah = ag·S·γ·[3(1+z/H) − 0,5]/qa in risonanza (Ta = T1), av = 0,7·ah.
+ * Accelerazioni di progetto con la formula dei calcoli OBO: ah = ag·S·γ·[3(1+z/H) − 0,5]/qa in risonanza (Ta = T1; altrimenti con il termine (1 − Ta/T1)²), av = 0,7·ah.
  * Dove il questionario è vuoto vale il caso più gravoso, come scritto nel questionario stesso.
  */
 export function azioneSito(q: Pick<Questionario, "zona" | "suolo" | "classe">, d: DatiAzione): Azione {
   const assunti: string[] = [];
   if (!q.zona && d.ag == null) assunti.push("zona sismica 1");
   if (!q.suolo) assunti.push("sottosuolo più sfavorevole");
-  if (!q.classe) assunti.push("classe d'uso IV");
-  const ag = d.ag ?? AG_ZONA[q.zona ?? 1], S = q.suolo ? coeffSuolo(q.suolo, d.F0, ag) : Math.max(...(["A", "B", "C", "D", "E"] as Suolo[]).map((s) => coeffSuolo(s, d.F0, ag)));
-  const gamma = GAMMA_CLASSE[q.classe ?? "IV"], ah = (ag * S * gamma * (3 * (1 + Math.min(1, Math.max(0, d.zSuH))) - 0.5)) / d.qa;
-  return { ag, S, gamma, ah, av: 0.7 * ah, assunti };
+  const conClasse = d.ag != null && d.agConClasse === true;
+  if (!q.classe && !conClasse) assunti.push("classe d'uso IV");
+  const ag = d.ag ?? AG_ZONA[q.zona ?? 1], suolo = q.suolo ?? (["A", "B", "C", "D", "E"] as Suolo[]).reduce((m, s) => (coeffSuolo(s, d.F0, ag) > coeffSuolo(m, d.F0, ag) ? s : m));
+  const sa = calcolaSa({ agSuG: ag, F0: d.F0, suolo, topografia: d.topografia ?? "T1", quotaZ: Math.min(1, Math.max(0, d.zSuH)), altezzaH: 1, TaSuT1: d.TaSuT1 ?? 1 });
+  const S = sa.S, gamma = conClasse ? 1 : GAMMA_CLASSE[q.classe ?? "IV"], ah = (sa.SaSuG * gamma) / d.qa;
+  return { ag, suolo, S, gamma, ah, av: 0.7 * ah, assunti };
 }
 
 /** Peso della passerella (kg/m): valori dei calcoli OBO dove ci sono, altrimenti stima dalla lamiera. */

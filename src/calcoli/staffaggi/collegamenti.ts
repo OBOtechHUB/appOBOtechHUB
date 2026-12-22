@@ -1,5 +1,5 @@
 /**
- * Passaggio dei dati tra le tre pagine dell'app «Staffaggi e antisismico» (unite il 22/12/2026):
+ * Passaggio dei dati tra le parti della pagina «Staffaggi e antisismico» (unite il 22/12/2026):
  * tratta di staffaggio → controventi sismici; tratta → ancoraggio; controvento → ancoraggio. Logica pura.
  */
 import { PROFILATI, type RisultatoTratta } from "./calcolo";
