@@ -115,6 +115,7 @@ export const conTraverso = (t: TipoSistema) => t === "telaio" || t === "barra" |
 /** Carico ammesso del canale (kN/m) all'interasse, tra i valori della scheda; null oltre l'ultimo. */
 export function caricoCanale(c: Record<string, number>, interasse: number): number | null {
   const e = Object.entries(c).map(([m, q]) => [Number(m), q] as const).sort((a, b) => a[0] - b[0]); if (!e.length) return null;
+  for (let i = 1; i < e.length; i++) e[i] = [e[i]![0], Math.min(e[i]![1], e[i - 1]![1])]; // a interasse maggiore il carico non può crescere (refuso nella scheda di GRM 35 200 FT)
   if (interasse <= e[0]![0]) return e[0]![1];
   for (let i = 1; i < e.length; i++) { const [a, qa] = e[i - 1]!, [b, qb] = e[i]!; if (interasse <= b + 1e-9) return qa + ((qb - qa) * (interasse - a)) / (b - a); }
   return null;

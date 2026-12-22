@@ -8,7 +8,7 @@ import type { Foglio } from "@/calcoli/cad/tavoleLPS";
 import type { LayerLps } from "@/calcoli/cad/standard";
 import { sezioneSistema, type Elemento } from "./disegno";
 import { finituraSupporti } from "./componenti";
-import { PROFILI, calcolaSistema, distintaSistema, numeroSupporti, type DatiSistema } from "./sistemi";
+import { PROFILI, calcolaSistema, distintaSistema, numeroSupporti, type DatiSistema, type VoceDistinta } from "./sistemi";
 
 export const LAYER_STF = {
   struttura: { nome: "STF-STRUTTURA", colore: 8, linea: "CONTINUOUS", descrizione: "Soffitto, parete o pavimento" },
@@ -26,7 +26,7 @@ const fmt = (v: number, d = 2) => v.toLocaleString("it-IT", { minimumFractionDig
 
 export interface TavoleStaffaggi { w: ScrittoreDXF; fogli: Foglio[]; layer: LayerLps[] }
 
-export interface ProgettoTavole { nome: string; codice: string; cliente: string; luogo: string; progettista: string; sistemi: { nome: string; posizione: string; dati: DatiSistema }[] }
+export interface ProgettoTavole { nome: string; codice: string; cliente: string; luogo: string; progettista: string; sistemi: { nome: string; posizione: string; dati: DatiSistema; /** con i codici OBO, se c'è */ distinta?: VoceDistinta[] | undefined }[] }
 
 export function tavoleStaffaggi(pr: ProgettoTavole, data = new Date()): TavoleStaffaggi {
   const layer: LayerLps[] = Object.values(LAYER_STF);
@@ -67,7 +67,7 @@ export function tavoleStaffaggi(pr: ProgettoTavole, data = new Date()): TavoleSt
     for (const v of r.verifiche.slice(0, 14)) riga(`${v.uso <= 1 ? "OK" : "NO"}  ${v.nome}: ${fmt(v.uso * 100, 0)} %`, 2.3, 3.9);
     riga(`Esito: ${r.adatto && r.usoMax <= 1 ? "VERIFICATO" : "NON VERIFICATO"}`, 2.8, 6);
     y -= 1; riga("COMPONENTI DI UN SUPPORTO", 3.2, 6);
-    for (const c of distintaSistema(d).filter((c2) => c2.perSupporto).slice(0, 10)) riga(`${c.perSupporto} x ${c.descrizione}`, 2.3, 3.9);
+    for (const c of (t.distinta ?? distintaSistema(d)).filter((c2) => c2.perSupporto).slice(0, 10)) riga(`${c.perSupporto} x ${c.descrizione}`, 2.3, 3.9);
     // cartiglio
     const y0 = 10, y1 = 62;
     L(cart, [290, y1], [W - 5, y1]); L(cart, [290, 40], [W - 5, 40]); L(cart, [290, 24], [W - 5, 24]); L(cart, [355, 5], [355, 24]);

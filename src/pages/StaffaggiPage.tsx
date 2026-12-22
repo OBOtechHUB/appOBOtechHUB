@@ -20,7 +20,7 @@ import { FINITURE, SERIE_CANALI, conCodici, daOrdinare, finituraSupporti, trovaC
 import { sezioneSistema } from "@/calcoli/staffaggi/disegno";
 import { proponiSistema, type Questionario } from "@/calcoli/staffaggi/questionario";
 import { LUNGHEZZE, MENSOLE_OBO, MODELLI, PROFILI, aParete, aPavimento, bracciMensola, calcolaSistema, cambiaModello, conTraverso, distintaSistema, interasseMassimo, nomeAttuale, modelloDi, pesoMensola, tasselliSupporto, type DatiSistema, type NomeProfilo, type PianoSistema } from "@/calcoli/staffaggi/sistemi";
-import { TASSELLO_VUOTO, azioniSistema } from "@/calcoli/staffaggi/tassello";
+import { TASSELLO_VUOTO, azioniSistema, scegliTassello } from "@/calcoli/staffaggi/tassello";
 import { bloccoImmagine } from "@/calcoli/relazione/relazioneTecnica";
 import { logoObo, svgPng } from "@/components/progetto/RelazioneTecnica";
 import { CATALOGO_VUOTO, useCatalogoStaffaggi } from "@/lib/catalogoStaffaggi";
@@ -71,7 +71,10 @@ export function StaffaggiPage() {
     if (nuovi.length) salva({ q: nq, sistemi: [...pr.sistemi, ...nuovi] });
   }
   const nomeFile = `Staffaggi_${(de.nomeProgetto || q.committente || "progetto").replace(/[^\w-]+/g, "_").slice(0, 60)}`;
-  const tutti = () => pr.sistemi.map((x) => { const dati = completi(x.dati as DatiSistema); return { nome: nomeAttuale(x.nome) || "Tipologico", posizione: x.posizione, dati, distinta: conCodici(distintaSistema(dati), dati.finitura ?? "FS", cat) }; });
+  /** Distinta con i codici OBO, tassello compreso: la misura è quella del riquadro «Fissaggio al calcestruzzo». */
+  const distintaDi = (x: DatiSistema) => { const t = { ...TASSELLO_VUOTO, ...pr.tassello }, a = scegliTassello(azioniSistema(x, calcolaSistema(x)), t); return conCodici(distintaSistema(x), x.finitura ?? "FS", cat, { d: a.stato === "calcestruzzo insufficiente" ? null : a.d, nome: t.nome.trim() }); };
+  const chiaveTassello = JSON.stringify(pr.tassello), distinta = useMemo(() => (d ? distintaDi(d) : []), [chiave, chiaveTassello, catalogo]); // eslint-disable-line react-hooks/exhaustive-deps
+  const tutti = () => pr.sistemi.map((x) => { const dati = completi(x.dati as DatiSistema); return { nome: nomeAttuale(x.nome) || "Tipologico", posizione: x.posizione, dati, distinta: distintaDi(dati) }; });
 
   async function relazione() {
     setMsg("Preparo la relazione…");
@@ -88,7 +91,7 @@ export function StaffaggiPage() {
       const prezzi = (await prezziListino(righe.map((v) => v.codiceObo).filter((c): c is string => !!c)).catch(() => null))?.voci, fo = XLSX.utils.aoa_to_sheet([["Tipologico", "Codice OBO", "Materiale", "Finitura", "Unità", "Quantità", "Prezzo di listino (€)", "Importo (€)"]]); let somma = 0;
       righe.forEach((v, k) => {
         const n = k + 2, o = daOrdinare(v), e = v.codiceObo && o != null ? prezzoUnitario(prezzi?.get(v.codiceObo)) : null, tot = o ?? Math.ceil(v.totale); somma += (e ?? 0) * tot;
-        XLSX.utils.sheet_add_aoa(fo, [[v.tipologico, v.codiceObo ?? (v.ruolo === "tassello" ? "da scegliere" : "da assegnare"), v.ordine !== undefined && v.nomeCatalogo ? `${v.descrizione} (da ${v.nomeCatalogo}, ${Math.ceil(v.totale)} pezzi)` : v.descrizione, v.ruolo === "tassello" ? "" : v.ruolo === "passerella" && v.finitura === "FS" && /GRM/.test(v.descrizione) ? "G" : v.ruolo === "passerella" || /^MS/.test(v.tipo ?? "") ? v.finitura : finituraSupporti(v.finitura), v.unita, tot, e]], { origin: `A${n}` });
+        XLSX.utils.sheet_add_aoa(fo, [[v.tipologico, v.codiceObo ?? (v.ruolo === "tassello" ? "da scegliere" : "da assegnare"), v.ordine !== undefined && v.nomeCatalogo ? `${v.descrizione} (da ${v.nomeCatalogo}, ${Math.ceil(v.totale)} pezzi)` : v.descrizione, v.ruolo === "tassello" ? (v.codiceObo ? (/^A/.test(v.finitura) ? "A4" : "G") : "") : v.ruolo === "passerella" && v.finitura === "FS" && /GRM/.test(v.descrizione) ? "G" : v.ruolo === "passerella" || /^MS/.test(v.tipo ?? "") ? v.finitura : finituraSupporti(v.finitura), v.unita, tot, e]], { origin: `A${n}` });
         if (fo[`G${n}`]) fo[`G${n}`].z = "#,##0.00"; fo[`H${n}`] = { t: "n", f: `IF(ISNUMBER(G${n}),F${n}*G${n},0)`, v: (e ?? 0) * tot, z: "#,##0.00" };
       });
       const n = righe.length + 2; fo[`G${n}`] = { t: "s", v: "Totale" }; fo[`H${n}`] = { t: "n", f: `SUM(H2:H${n - 1})`, v: somma, z: "#,##0.00" }; fo["!ref"] = `A1:H${n}`; fo["!cols"] = [28, 14, 54, 9, 7, 10, 18, 14].map((wch) => ({ wch }));
@@ -152,7 +155,7 @@ export function StaffaggiPage() {
             const mensola = (tipo: string, L: number) => { const b = bracciMensola(tipo, L); setD({ piani: d.piani.map((y, j) => (j === k ? { ...y, mensola: tipo, lunghezza: L, pesoMensola: cat.mensole?.find((x) => x.serie === tipo && x.lunghezza === L && x.finitura === finituraSupporti(fin) && x.peso)?.peso ?? pesoMensola(tipo, L) } : y)), ...(d.tipo === "parete" ? { braccioV: b.v, braccioO: b.o } : {}) }); };
             return <fieldset key={k} className="mt-4 border-t pt-3"><legend className="pr-2 text-sm font-semibold">Livello {k + 1}</legend>
               <div className="grid gap-3 sm:grid-cols-3">
-                {scelta("Passerella", p.serie ?? "", [...SERIE_CANALI.filter((x) => x === p.serie || !cat.canali?.length || misureDi(x, fin).h.length), ["", "Altro (dati a mano)"]] as (string | [string, string])[], (v) => { if (v) { const m = misureDi(v, fin), h = m.h.includes(p.altezza) ? p.altezza : m.h[0] ?? p.altezza, b = misureDi(v, fin, h).b; cambia({ serie: v, altezza: h, larghezza: b.includes(p.larghezza) || !b.length ? p.larghezza : b.reduce((a, x) => (Math.abs(x - p.larghezza) < Math.abs(a - p.larghezza) ? x : a)) }); } else { const { serie: _s, codice: _c, carichi: _q, ...x } = p; setD({ piani: d.piani.map((y, j) => (j === k ? x : y)) }); } })}
+                {scelta("Passerella", p.serie ?? "", [...SERIE_CANALI.filter((x) => x === p.serie || !cat.canali?.length || misureDi(x, fin).h.length), ["", "Altro (dati a mano)"]] as (string | [string, string])[], (v) => { if (v) { const m = misureDi(v, fin), h = m.h.length ? m.h.reduce((a, x) => (Math.abs(x - p.altezza) < Math.abs(a - p.altezza) ? x : a)) : p.altezza, b = misureDi(v, fin, h).b; cambia({ serie: v, altezza: h, larghezza: b.includes(p.larghezza) || !b.length ? p.larghezza : b.reduce((a, x) => (Math.abs(x - p.larghezza) < Math.abs(a - p.larghezza) ? x : a)) }); } else { const { serie: _s, codice: _c, carichi: _q, ...x } = p; setD({ piani: d.piani.map((y, j) => (j === k ? x : y)) }); } })}
                 {mis?.b.length ? scelta("Larghezza (mm)", p.larghezza, conMis(mis.b, p.larghezza), (v) => cambia({ larghezza: Number(v) })) : np("larghezza", "Larghezza (mm)")}
                 {mis?.h.length ? scelta("Altezza (mm)", p.altezza, conMis(mis.h, p.altezza), (v) => cambia({ altezza: Number(v) })) : np("altezza", "Altezza (mm)")}
                 {!p.serie && <Campo etichetta="Nome"><input className={inputCls} maxLength={120} value={p.passerella} onChange={(e) => setP(k, { passerella: e.target.value })} /></Campo>}
@@ -174,8 +177,8 @@ export function StaffaggiPage() {
           {r.avvisi.length > 0 && <ul className="mt-3 list-disc space-y-1 rounded-[4px] border-l-4 border-[#b3261e] bg-[#fdecea] p-3 pl-8 text-sm text-[#7a1f16]" role="status">{r.avvisi.map((a) => <li key={a}>{a}</li>)}</ul>}
         </div>
       </div>
-      <div className="mt-5"><Fissaggio azioni={azioniSistema(d, r)} quanti={tasselliSupporto(d)} /></div>
-      <DistintaSistemi righe={conCodici(distintaSistema(d), d.finitura ?? "FS", cat)} metri={d.lunghezzaTratta} />
+      <div className="mt-5"><Fissaggio articolo={distinta.find((v) => v.ruolo === "tassello" && v.codiceObo)} azioni={azioniSistema(d, r)} quanti={tasselliSupporto(d)} /></div>
+      <DistintaSistemi righe={distinta} metri={d.lunghezzaTratta} />
       <div className="mt-4 flex flex-wrap items-center gap-3"><Button onClick={() => void relazione()}><FileText />Relazione tecnica (Word)</Button><Button variant="outline" onClick={() => void excel()}><FileSpreadsheet />Distinta Excel</Button><Button variant="outline" onClick={() => void tavole("dxf")}><PenTool />Tavole DXF</Button><Button variant="outline" onClick={() => void tavole("pdf")}><FileDown />Tavole PDF</Button><span className="text-sm text-muted-foreground" role="status">{msg}</span></div>
       <p className="mt-2 text-xs text-muted-foreground">Relazione, distinta e tavole comprendono tutti i tipologici del progetto.</p>
     </section>}

@@ -15,7 +15,16 @@ export const finituraSupporti = (f: string | undefined): string => (!f || f === 
 export interface ArticoloCatalogo { codice: string; tipo: string; nome: string }
 /** Canale OBO con peso (kg/m) e carichi ammessi { interasse m: kN/m } dalla scheda tecnica (public/dati/obo-canali.json). */
 export interface Canale { codice: string; serie: string; tipo: string | null; nome: string; altezza: number | null; larghezza: number | null; lunghezza: number | null; finitura: string; variante: string | null; peso: number | null; carichi: Record<string, number>; url: string; scheda: string | null; foto: string | null; disegno: string | null; stp: string | null; rfa: string | null }
-export interface CatalogoStaffaggi { articoli: ArticoloCatalogo[]; aggiornato: string | null; canali?: Canale[] | undefined; supporti?: Supporto[] | undefined; mensole?: MensolaCatalogo[] | undefined; /** US senza piastra, per i traversi */ profili?: ProfiloCatalogo[] | undefined }
+export interface CatalogoStaffaggi { articoli: ArticoloCatalogo[]; aggiornato: string | null; canali?: Canale[] | undefined; supporti?: Supporto[] | undefined; mensole?: MensolaCatalogo[] | undefined; /** US senza piastra, per i traversi */ profili?: ProfiloCatalogo[] | undefined; tasselli?: TasselloObo[] | undefined }
+/** Ancorante a espansione FAZ II Plus venduto da OBO (public/dati/obo-tasselli.json). `spessore`: massimo da fissare (mm); `corto`: versione K. */
+export interface TasselloObo { codice: string; tipo: string; finitura: string; d: number; lunghezza: number; spessore: number; corto: boolean; url: string }
+/** Tassello che serve nel punto: misura scelta dal calcolo (null = il calcestruzzo non basta) e nome del prodotto scritto da chi progetta. */
+export interface TasselloServe { d: number | null; nome: string }
+/** Il più corto con posa piena che fissa una piastra da 10 mm: zincato con i materiali zincati, inox A4 con quelli inox. M8 non è qualificato C2. */
+export function trovaTassello(d: number, finitura: string, tasselli: TasselloObo[] | undefined): TasselloObo | null {
+  const f = /^A[24]$/.test(finitura) ? "A4" : "G";
+  return d < 10 ? null : (tasselli ?? []).filter((t) => t.d === d && t.finitura === f && !t.corto && t.spessore >= 10).sort((a, b) => a.lunghezza - b.lunghezza)[0] ?? null;
+}
 /** Supporto US o IS con piastra di testa e mensola: solo le misure presenti a catalogo (public/dati/obo-supporti.json). */
 export interface Supporto { codice: string; serie: "US3K" | "US5K" | "US7K" | "IS8K"; lunghezza: number; finitura: string; tipo: string }
 export interface ProfiloCatalogo { codice: string; serie: string; lunghezza: number; finitura: string; tipo: string }
@@ -66,10 +75,15 @@ export function supportiDaJson(j: unknown): { supporti: Supporto[]; mensole: Men
   return { supporti, mensole, profili };
 }
 
-/** Aggiunge i codici OBO alle voci; il tassello lo sceglie chi progetta. */
-export function conCodici(voci: VoceDistinta[], finitura: string, cat: CatalogoStaffaggi): RigaDistinta[] {
+/** Aggiunge i codici OBO alle voci. `tassello`: misura dal calcolo; se chi progetta ha scritto un altro prodotto il codice OBO non si mette. */
+export function conCodici(voci: VoceDistinta[], finitura: string, cat: CatalogoStaffaggi, tassello?: TasselloServe): RigaDistinta[] {
   const f = finituraSupporti(finitura);
   return voci.map((v) => {
+    if (v.ruolo === "tassello") {
+      const altro = !!tassello?.nome && !/\bFAZ\b/i.test(tassello.nome), t = tassello?.d && !altro ? trovaTassello(tassello.d, finitura, cat.tasselli) : null;
+      if (t) return { ...v, descrizione: `Tassello ${t.tipo} M${t.d} L ${t.lunghezza} mm, categoria sismica C2`, codiceObo: t.codice };
+      return { ...v, descrizione: altro ? `Tassello ${tassello.nome}${tassello.d ? ` M${tassello.d}` : ""}` : tassello?.d ? `Tassello M${tassello.d} per calcestruzzo, categoria sismica C2` : v.descrizione, codiceObo: null };
+    }
     if (v.codice) return { ...v, codiceObo: v.codice, nomeCatalogo: cat.canali?.find((c) => c.codice === v.codice)?.nome };
     const p = v.ruolo === "supporto" ? cat.supporti?.find((s) => s.serie === v.tipo && s.lunghezza === v.lunghezza && s.finitura === f) : v.ruolo === "mensola" ? cat.mensole?.find((m) => m.serie === v.tipo && m.lunghezza === v.lunghezza && m.finitura === f) : undefined;
     if (p) return { ...v, codiceObo: p.codice, nomeCatalogo: p.tipo };

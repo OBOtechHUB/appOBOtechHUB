@@ -2,12 +2,14 @@
 import { useMemo } from "react";
 import { Campo, inputCls } from "@/components/Campo";
 import { CampoNumero } from "@/components/CampoNumero";
+import { CodiceObo } from "@/components/prodotti/CodiceObo";
+import type { RigaDistinta } from "@/calcoli/staffaggi/componenti";
 import { useSitoSismico } from "@/lib/sitoSismico";
 import { CLS, MISURE, TASSELLO_VUOTO, scegliTassello, type AzioniTassello, type Cls, type SceltaTassello } from "@/calcoli/staffaggi/tassello";
 
 const f = (v: number, c = 1) => v.toLocaleString("it-IT", { minimumFractionDigits: c, maximumFractionDigits: c });
 
-export function Fissaggio({ azioni, quanti, dove = "per ogni supporto" }: { azioni: AzioniTassello; quanti: number; dove?: string }) {
+export function Fissaggio({ azioni, quanti, articolo, dove = "per ogni supporto" }: { /** tassello OBO della distinta */ articolo?: RigaDistinta | undefined; azioni: AzioniTassello; quanti: number; dove?: string }) {
   const { pr, salva } = useSitoSismico(), t: SceltaTassello = { ...TASSELLO_VUOTO, ...pr.tassello };
   const set = (p: Partial<SceltaTassello>) => salva({ tassello: { ...t, ...p } }), chiave = JSON.stringify([azioni, t]);
   const r = useMemo(() => scegliTassello(azioni, t), [chiave]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -24,6 +26,7 @@ export function Fissaggio({ azioni, quanti, dove = "per ogni supporto" }: { azio
       {r.stato === "calcestruzzo insufficiente" ? <>Con questo calcestruzzo il tassello M{r.d} non basta: serve un solaio più spesso, più distanza dal bordo, un tassello più grande oppure supporti più vicini.</>
         : <>{r.stato === "tiene" ? <><strong>Il tassello tiene</strong>: {t.nome || `M${r.d}`} è usato al {f(r.uso * 100, 0)} %.</> : r.stato === "non tiene" ? <><strong>Il tassello non tiene</strong>: serve un prodotto più resistente o una misura più grande.</> : <>{quanti === 1 ? "Serve" : "Servono"} <strong>{quanti} {quanti === 1 ? "tassello" : "tasselli"} M{r.d}</strong> {dove}, con posa di almeno <strong>{r.hef} mm</strong> e omologazione per zona sismica (<strong>categoria C2</strong>).</>} Ognuno deve reggere {f(r.trazione)} kN che tirano e {f(r.taglio)} kN di lato.</>}
     </p>
+    {articolo?.codiceObo && <div className="mt-2 flex flex-wrap items-center gap-2 text-sm"><span>In distinta:</span><CodiceObo codice={articolo.codiceObo} piccolo /><span>{articolo.descrizione}</span><span className="basis-full text-xs text-muted-foreground">OBO lo dichiara idoneo al sisma (C1 e C2, ETA-99/0520). Le resistenze vanno confrontate con i minimi qui sotto. Il tipo zincato è per interni asciutti: all'esterno o in ambienti umidi scegliere la finitura inox.</span></div>}
     <details className="mt-2 text-sm"><summary className="cursor-pointer text-muted-foreground">Ho già scelto il tassello: controlla se tiene</summary>
       <p className="mt-2 text-xs text-muted-foreground">Copiare i tre valori sismici C2 dalla scheda del tassello (ETA). Sotto ogni campo c'è il minimo che serve qui con M{r.d}.</p>
       <div className="mt-2 grid gap-3 sm:grid-cols-4">
