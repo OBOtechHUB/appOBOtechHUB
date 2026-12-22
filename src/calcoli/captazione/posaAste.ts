@@ -41,3 +41,23 @@ export function aFiancoDellaStruttura(corpi: Corpo[], x: number, y: number, fiss
   }
   return null;
 }
+
+/** L'asta è fissata a parete? Dice la proposta che l'ha messa; per le aste aggiunte in altro modo, il codice a catalogo. */
+export const astaAParete = (a: { origine?: string | undefined; codiceOBO?: string | undefined }, codiciParete: ReadonlySet<string>): boolean => /parete/.test(a.origine ?? "") || codiciParete.has(a.codiceOBO ?? "");
+
+/** Le aste messe da una proposta (su base o a parete) si sostituiscono con la proposta nuova; quelle disegnate a mano o importate restano. */
+export const astaDaProposta = (a: { origine?: string | undefined }): boolean => /^proposta/.test(a.origine ?? "");
+
+/** Verso (in pianta) dall'asta alla parete più vicina che sale oltre il piede dell'asta; null = nessuna parete entro `dMax`. */
+export function versoParete(corpi: { impronta: Punto2[]; quotaBase?: number | undefined; altezzaGronda: number }[], a: { x: number; y: number; z: number }, dMax = 0.6): { dx: number; dy: number; distanza: number } | null {
+  let m: { dx: number; dy: number; distanza: number } | null = null;
+  for (const c of corpi) {
+    if ((c.quotaBase ?? 0) + c.altezzaGronda < a.z + 0.2) continue;
+    c.impronta.forEach(([ax, ay], k) => {
+      const [bx, by] = c.impronta[(k + 1) % c.impronta.length]!, q = (bx - ax) ** 2 + (by - ay) ** 2; if (q < 1e-9) return;
+      const t = Math.max(0, Math.min(1, ((a.x - ax) * (bx - ax) + (a.y - ay) * (by - ay)) / q)), vx = ax + t * (bx - ax) - a.x, vy = ay + t * (by - ay) - a.y, d = Math.hypot(vx, vy);
+      if (d > 1e-6 && d <= dMax && (!m || d < m.distanza)) m = { dx: vx / d, dy: vy / d, distanza: d };
+    });
+  }
+  return m;
+}

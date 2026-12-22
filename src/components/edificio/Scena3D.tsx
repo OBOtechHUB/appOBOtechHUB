@@ -105,8 +105,8 @@ export function Cilindro({ a, b, r, colore, metallo = 0, ombra }: { a: THREE.Vec
   return <mesh position={pos} quaternion={quat} castShadow={ombra}><cylinderGeometry args={[r, r, len, 8]} /><meshStandardMaterial color={colore} metalness={metallo} roughness={metallo ? 0.4 : 0.8} /></mesh>;
 }
 
-/** Asta di captazione: stelo del diametro reale con punta; sotto 2,2 m su basamento in calcestruzzo, oltre su treppiede con blocchi. */
-export function Asta3D({ a, on, evidenzia = false, c, ombra, onClick, onPointerDown }: { a: Asta; on: boolean; evidenzia?: boolean; c: ColoriScena; ombra: boolean; onClick: Clic; onPointerDown: Moto }) {
+/** Asta di captazione: stelo del diametro reale con punta. A parete: due supporti verso la struttura; su base: basamento fino a 2,2 m, oltre treppiede con blocchi. */
+export function Asta3D({ a, parete, fissaggio = 0.5, on, evidenzia = false, c, ombra, onClick, onPointerDown }: { a: Asta; /** asta a parete: verso della struttura (null = parete non trovata) */ parete?: { dx: number; dy: number; distanza: number } | null | undefined; fissaggio?: number; on: boolean; evidenzia?: boolean; c: ColoriScena; ombra: boolean; onClick: Clic; onPointerDown: Moto }) {
   const r = Math.max(a.diametro / 2, 0.012), h = a.altezza, treppiede = h > 2.2;
   const col = on ? c.accent : evidenzia ? c.metal : "#d4d9dd";
   const R = Math.min(1.2, 0.42 * h), hAttacco = Math.min(1.1, 0.32 * h);
@@ -114,7 +114,10 @@ export function Asta3D({ a, on, evidenzia = false, c, ombra, onClick, onPointerD
   return <group position={[a.x, a.z, -a.y]}>
     <mesh position={[0, h * 0.47, 0]} castShadow={ombra}><cylinderGeometry args={[r, r, h * 0.94, 12]} /><meshStandardMaterial color={col} metalness={0.6} roughness={0.35} emissive={on ? c.accent : "#000000"} emissiveIntensity={on ? 0.35 : 0} /></mesh>
     <mesh position={[0, h * 0.97, 0]} castShadow={ombra}><coneGeometry args={[r, h * 0.06, 12]} /><meshStandardMaterial color={col} metalness={0.6} roughness={0.35} /></mesh>
-    {treppiede ? <>
+    {parete !== undefined ? parete && [0.04, Math.max(0.1, Math.min(h, fissaggio) - 0.04)].map((y) => <group key={y}>
+      <Cilindro a={[0, y, 0]} b={[parete.dx * parete.distanza, y, -parete.dy * parete.distanza]} r={0.012} colore="#8c9196" metallo={0.5} ombra={ombra} />
+      <mesh position={[0, y, 0]} castShadow={ombra}><cylinderGeometry args={[r + 0.015, r + 0.015, 0.05, 12]} /><meshStandardMaterial color="#8c9196" metalness={0.5} roughness={0.5} /></mesh>
+    </group>) : treppiede ? <>
       {piedi.map((p, i) => <Cilindro key={i} a={[0, hAttacco, 0]} b={p} r={0.015} colore="#c4c9cd" metallo={0.5} ombra={ombra} />)}
       {piedi.map((p, i) => <mesh key={`b${i}`} position={[p[0], 0.06, p[2]]} castShadow={ombra} receiveShadow={ombra}><cylinderGeometry args={[0.18, 0.18, 0.12, 16]} /><meshStandardMaterial color={c.cemento} roughness={0.95} /></mesh>)}
     </> : <mesh position={[0, 0.075, 0]} castShadow={ombra} receiveShadow={ombra}><cylinderGeometry args={[0.18, 0.18, 0.15, 20]} /><meshStandardMaterial color={c.cemento} roughness={0.95} /></mesh>}
@@ -155,7 +158,7 @@ export function ConduttoriTubi({ conduttori, c, ombra, evidenzia = false }: { co
     return [...m.entries()].map(([col, seg]) => ({ col, g: geometriaTubi(seg) }));
   }, [conduttori, c.terra, c.metal, evidenzia]);
   useEffect(() => () => gruppi.forEach((x) => x.g.dispose()), [gruppi]);
-  return <group>{gruppi.map((x) => <mesh key={x.col} geometry={x.g} castShadow={ombra}><meshStandardMaterial color={x.col} metalness={x.col === "#2a2d31" ? 0 : 0.55} roughness={0.4} /></mesh>)}</group>;
+  return <group>{gruppi.map((x) => <mesh key={x.col} geometry={x.g} renderOrder={2} castShadow={ombra}><meshStandardMaterial color={x.col} metalness={x.col === "#2a2d31" ? 0 : 0.55} roughness={0.4} /></mesh>)}</group>;
 }
 
 export interface Componente3D { tipo?: string | undefined; x: number; y: number; z: number; rotazione?: number | undefined }
@@ -165,7 +168,7 @@ export function Componenti3D({ supporti, morsetti, c, ombra }: { supporti: Compo
     const m = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ color: col, metalness: metallo, roughness: metallo ? 0.4 : 0.9 }), Math.max(1, lista.length));
     const o = new THREE.Object3D();
     lista.forEach((s, i) => { o.position.set(s.x, s.z + dy, -s.y); o.rotation.set(0, ((s.rotazione ?? 0) * Math.PI) / 180, 0); o.updateMatrix(); m.setMatrixAt(i, o.matrix); });
-    m.count = lista.length; m.instanceMatrix.needsUpdate = true; m.castShadow = ombra; return m;
+    m.count = lista.length; m.instanceMatrix.needsUpdate = true; m.castShadow = ombra; m.renderOrder = 2; return m;
   };
   const tetto = useMemo(() => supporti.filter((s) => s.tipo !== "supporto calata"), [supporti]);
   const parete = useMemo(() => supporti.filter((s) => s.tipo === "supporto calata"), [supporti]);

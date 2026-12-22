@@ -16,6 +16,9 @@ export const ASTE_CATALOGO: AstaCatalogo[] = dati.aste.map((a) => ({
 
 /** Aste proposte in automatico fino all'altezza massima scelta (le irod solo se l'altezza massima lo consente). */
 export function asteAmmesse(altezzaMax: number): AstaCatalogo[] { return ASTE_CATALOGO.filter((a) => a.proponi && a.altezza <= altezzaMax + 1e-9); }
+/** Codici delle aste che si fissano a parete (tabella dei prodotti). */
+export const CODICI_PARETE: ReadonlySet<string> = new Set(ASTE_CATALOGO.filter((a) => a.posa === "parete" && a.codice).map((a) => a.codice));
+
 export function astaCatalogoPer(altezza: number, posa?: PosaAsta): AstaCatalogo | undefined {
   return ASTE_CATALOGO.find((a) => Math.abs(a.altezza - altezza) < 1e-6 && (!posa || a.posa === posa)) ?? ASTE_CATALOGO.find((a) => Math.abs(a.altezza - altezza) < 1e-6);
 }

@@ -2,6 +2,17 @@
  "nota": "Registro degli aggiornamenti di Progettazione LPS. Una voce per aggiornamento, la più recente per prima (app: lps). Viene mostrato nella barra \"Aggiorna app\", nel riquadro Novità e nella pagina Novità di OBO Hub. Le novità solo grafiche (animazioni, sigle, aspetto) non si mostrano: restano conservate in 'grafica_non_mostrata'.",
  "aggiornamenti": [
   {
+   "id": "2026-12-22-lps-3",
+   "data": "2026-12-22",
+   "app": "lps",
+   "titolo": "Aste a parete e tondo nel modello 3D",
+   "voci": [
+    "Le aste a parete si vedono con i due supporti fissati alla struttura. Prima il disegno metteva un treppiede sotto tutte le aste alte, anche quando in distinta non c'era.",
+    "Una nuova proposta sostituisce le aste di quella precedente, senza sommarle. Le aste messe a mano restano. Nei progetti dove le aste sono doppie basta rifare la proposta.",
+    "Il tondo si vede per intero anche sulle zone protette."
+   ]
+  },
+  {
    "id": "2026-12-22-lps-2",
    "data": "2026-12-22",
    "app": "lps",

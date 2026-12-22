@@ -1,5 +1,6 @@
 import type { StatoEsteso } from "./statoProgetto";
 import type { Categoria, RigaComputo } from "@/calcoli/materiali/tipi";
+import { astaDaProposta } from "@/calcoli/captazione/posaAste";
 import base from "@/dati/particolari/particolari.json";
 
 type Comp = { codiceOBO: string | null; descrizione: string };
@@ -15,7 +16,7 @@ export function righeProposta(s: StatoEsteso): RigaComputo[] {
   const terra: RigaComputo[] = (s.terra?.distinta ?? []).map((v, i) => ({ id: `terra-distinta-${i}-${v.codice}`, codice: v.codice, descrizione: v.descrizione, categoria: "terra", unita: v.unita, quantita: v.quantita, provenienza: `Impianto di terra accettato${v.riferimento ? ` – ${v.riferimento}` : ""}`, materiale: "", sezione: "" }));
   if (s.distinta?.length) return [...s.distinta.map((v, i): RigaComputo => ({ id: `distinta-${i}-${v.codice}`, codice: v.codice, descrizione: v.descrizione, categoria: /T4\./.test(v.riferimento ?? "") ? "calate" : categoriaDa(v.descrizione, v.unita), unita: v.unita, quantita: v.quantita, provenienza: `Proposta accettata${v.riferimento ? ` – ${v.riferimento}` : ""}`, materiale: "", sezione: "" })), ...terra];
   const proposti = s.conduttori.filter((c) => c.origine === "proposta");
-  const aste = s.aste.filter((a) => a.origine === "proposta");
+  const aste = s.aste.filter(astaDaProposta);
   if (!proposti.length && !aste.length && !s.compensatori.length) return terra;
   const mappa = new Map<string, RigaComputo>();
   const add = (codice: string, categoria: Categoria, unita: "m" | "pz", q: number, fallback: string, prov: string) => {
