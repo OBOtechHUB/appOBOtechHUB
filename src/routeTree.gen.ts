@@ -39,6 +39,7 @@ import { Route as ResistenzaTerraRouteImport } from './routes/resistenza-terra'
 import { Route as RichiestaAccessoRouteImport } from './routes/richiesta-accesso'
 import { Route as RichiesteRouteImport } from './routes/richieste'
 import { Route as RischioRouteImport } from './routes/rischio'
+import { Route as SistemiRouteImport } from './routes/sistemi'
 import { Route as SopralluogoRouteImport } from './routes/sopralluogo'
 import { Route as SpdRouteImport } from './routes/spd'
 import { Route as StaffaggiRouteImport } from './routes/staffaggi'
@@ -198,6 +199,11 @@ const RischioRoute = RischioRouteImport.update({
   path: '/rischio',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SistemiRoute = SistemiRouteImport.update({
+  id: '/sistemi',
+  path: '/sistemi',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SopralluogoRoute = SopralluogoRouteImport.update({
   id: '/sopralluogo',
   path: '/sopralluogo',
@@ -274,6 +280,7 @@ export interface FileRoutesByFullPath {
   '/richiesta-accesso': typeof RichiestaAccessoRoute
   '/richieste': typeof RichiesteRoute
   '/rischio': typeof RischioRoute
+  '/sistemi': typeof SistemiRoute
   '/sopralluogo': typeof SopralluogoRoute
   '/spd': typeof SpdRoute
   '/staffaggi': typeof StaffaggiRoute
@@ -314,6 +321,7 @@ export interface FileRoutesByTo {
   '/richiesta-accesso': typeof RichiestaAccessoRoute
   '/richieste': typeof RichiesteRoute
   '/rischio': typeof RischioRoute
+  '/sistemi': typeof SistemiRoute
   '/sopralluogo': typeof SopralluogoRoute
   '/spd': typeof SpdRoute
   '/staffaggi': typeof StaffaggiRoute
@@ -356,6 +364,7 @@ export interface FileRoutesById {
   '/richiesta-accesso': typeof RichiestaAccessoRoute
   '/richieste': typeof RichiesteRoute
   '/rischio': typeof RischioRoute
+  '/sistemi': typeof SistemiRoute
   '/sopralluogo': typeof SopralluogoRoute
   '/spd': typeof SpdRoute
   '/staffaggi': typeof StaffaggiRoute
@@ -398,6 +407,7 @@ export interface FileRouteTypes {
     | '/richiesta-accesso'
     | '/richieste'
     | '/rischio'
+    | '/sistemi'
     | '/sopralluogo'
     | '/spd'
     | '/staffaggi'
@@ -438,6 +448,7 @@ export interface FileRouteTypes {
     | '/richiesta-accesso'
     | '/richieste'
     | '/rischio'
+    | '/sistemi'
     | '/sopralluogo'
     | '/spd'
     | '/staffaggi'
@@ -479,6 +490,7 @@ export interface FileRouteTypes {
     | '/richiesta-accesso'
     | '/richieste'
     | '/rischio'
+    | '/sistemi'
     | '/sopralluogo'
     | '/spd'
     | '/staffaggi'
@@ -521,6 +533,7 @@ export interface RootRouteChildren {
   RichiestaAccessoRoute: typeof RichiestaAccessoRoute
   RichiesteRoute: typeof RichiesteRoute
   RischioRoute: typeof RischioRoute
+  SistemiRoute: typeof SistemiRoute
   SopralluogoRoute: typeof SopralluogoRoute
   SpdRoute: typeof SpdRoute
   StaffaggiRoute: typeof StaffaggiRoute
@@ -742,6 +755,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof RischioRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/sistemi': {
+      id: '/sistemi'
+      path: '/sistemi'
+      fullPath: '/sistemi'
+      preLoaderRoute: typeof SistemiRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/sopralluogo': {
       id: '/sopralluogo'
       path: '/sopralluogo'
@@ -852,6 +872,7 @@ const rootRouteChildren: RootRouteChildren = {
   RichiestaAccessoRoute: RichiestaAccessoRoute,
   RichiesteRoute: RichiesteRoute,
   RischioRoute: RischioRoute,
+  SistemiRoute: SistemiRoute,
   SopralluogoRoute: SopralluogoRoute,
   SpdRoute: SpdRoute,
   StaffaggiRoute: StaffaggiRoute,

@@ -295,9 +295,10 @@ export function AppHeader() {
   }
 
   // Staffaggi e antisismico: app a sé di OBO Hub (unite il 22/12/2026) che vive in questo sito: barra e menu suoi, senza le voci di Progettazione LPS
-  if (/\/(staffaggi|antisismico|ancoraggio)(\/|$)/.test(percorso)) {
+  if (/\/(staffaggi|antisismico|ancoraggio|sistemi)(\/|$)/.test(percorso)) {
     const gruppiST: GruppoMenu[] = [
       { id: "staffaggi", titolo: "Staffaggi e antisismico", icona: Columns3, voci: [
+        { chiave: "st-sistemi", etichetta: "Sistemi antisismici OBO", to: "/sistemi", icona: ClipboardList },
         { chiave: "st-calcolo", etichetta: "Configuratore staffaggi", to: "/staffaggi", icona: Columns3 },
         { chiave: "st-controventi", etichetta: "Controventi antisismici", to: "/antisismico", icona: Activity },
         { chiave: "st-ancoraggio", etichetta: "Ancoraggio con piastra", to: "/ancoraggio", icona: Boxes } ] },

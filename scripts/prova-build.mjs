@@ -53,7 +53,7 @@ async function provaTelefono(b, origine, url, nome) {
   } catch (e) { avvisi.push(`${nome}: prova a 390 px non riuscita (${e.message.split("\n")[0]})`); }
   await ctx.close();
 }
-const PAGINE = ["", "dati-edificio", "edificio-3d", "rischio", "calate", "computo-materiali", "antenne", "palo", "vento", "download-cad", "progetti", "staffaggi", "antisismico", "ancoraggio"];
+const PAGINE = ["", "dati-edificio", "edificio-3d", "rischio", "calate", "computo-materiali", "antenne", "palo", "vento", "download-cad", "progetti", "staffaggi", "antisismico", "ancoraggio", "sistemi"];
 const problemi = [];
 
 // Chiavi segrete (Marco 08/12/2026, sicurezza): l'app è pubblica, una chiave segreta finita nella build sarebbe leggibile
