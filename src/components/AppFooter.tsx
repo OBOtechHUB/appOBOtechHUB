@@ -7,7 +7,7 @@ import { Link, useRouterState } from "@tanstack/react-router";
 export function AppFooter() {
   const [suVisibile, setSuVisibile] = useState(false);
   // Antincendio è un'app a sé (non fa calcoli LPS): niente righe sulla norma 62305
-  const antincendio = /\/(antincendio|antisismico)(\/|$)/.test(useRouterState({ select: (s) => s.location.pathname }));
+  const antincendio = /\/(antincendio|antisismico|ancoraggio|staffaggi)(\/|$)/.test(useRouterState({ select: (s) => s.location.pathname }));
   useEffect(() => {
     const aggiorna = () => setSuVisibile(window.scrollY > 300);
     aggiorna();

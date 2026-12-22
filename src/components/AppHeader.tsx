@@ -5,7 +5,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import {
   ArrowDownToLine, ShieldCheck, Box, Boxes, Cpu, ShieldAlert, Building2, Package, ClipboardCheck, Compass, Gauge, ClipboardList, Download, FileText, FolderOpen, Info, LogIn, LogOut,
   Languages, ZoomIn, ZoomOut, Mail, Moon, Sun, SunMoon, Menu, Ruler, Search, Shield, SlidersHorizontal, User, UserPlus, Wrench, X,
-  BookOpen, Inbox, BarChart3, Camera, Wind, RadioTower, Users, Mail as Busta, History, Activity, AlertTriangle, Euro, DatabaseBackup, Settings, Library, Briefcase, CalendarRange, Mic } from "lucide-react";
+  BookOpen, Inbox, BarChart3, Camera, Wind, RadioTower, Users, Mail as Busta, History, Activity, AlertTriangle, Euro, DatabaseBackup, Settings, Library, Briefcase, CalendarRange, Mic, Columns3 } from "lucide-react";
 import { MenuLaterale, type GruppoMenu, type VoceMenu } from "@/components/menu/MenuLaterale";
 import { useRichiesteInAttesa } from "@/lib/contatoriAdmin";
 import { useAuth } from "@/lib/auth";
@@ -295,10 +295,11 @@ export function AppHeader() {
   }
 
   // Antisismico: app a sé di OBO Hub (Marco 21/12/2026) che vive in questo sito: barra e menu suoi, senza le voci di Progettazione LPS
-  if (/\/antisismico(\/|$)/.test(percorso)) {
+  if (/\/(antisismico|ancoraggio)(\/|$)/.test(percorso)) {
     const gruppiAS: GruppoMenu[] = [
       { id: "antisismico", titolo: "Antisismico", icona: Activity, voci: [
-        { chiave: "as-calcolo", etichetta: "Calcolo dei controventi", to: "/antisismico", icona: Activity } ] },
+        { chiave: "as-calcolo", etichetta: "Calcolo dei controventi", to: "/antisismico", icona: Activity },
+        { chiave: "as-ancoraggio", etichetta: "Ancoraggio con piastra", to: "/ancoraggio", icona: Boxes } ] },
       { id: "altro", titolo: "Altre pagine", icona: Briefcase, voci: [
         { chiave: "as-progetti", etichetta: "Progetti di tutte le app", href: `${URL_HUB}progetti.html`, icona: FolderOpen, attiva: false },
         ...(abilitato && visibile("/progetti") ? [{ chiave: "lps", etichetta: "Progettazione LPS", to: "/", icona: Compass, attiva: false } as VoceMenu] : []) ] },
@@ -317,6 +318,34 @@ export function AppHeader() {
         </div>
       </header>
       <MenuLaterale app="antisismico" etichetta="Sezioni di Antisismico" gruppi={gruppiAS} piede={abilitato ? [] : piedeComune} percorso={percorso} aperto={aperto} onChiudi={chiudiMenu} hub={{ href: URL_HUB }} tuttiAperti />
+      </>
+    );
+  }
+
+  // Staffaggi OBO: app a sé di OBO Hub (ripristinata il 22/12/2026) che vive in questo sito: barra e menu suoi, senza le voci di Progettazione LPS
+  if (/\/staffaggi(\/|$)/.test(percorso)) {
+    const gruppiST: GruppoMenu[] = [
+      { id: "staffaggi", titolo: "Staffaggi OBO", icona: Columns3, voci: [
+        { chiave: "st-calcolo", etichetta: "Configuratore staffaggi", to: "/staffaggi", icona: Columns3 },
+        ...(visibile("/ancoraggio") ? [{ chiave: "st-ancoraggio", etichetta: "Ancoraggio con piastra", to: "/ancoraggio", icona: Boxes, attiva: false } as VoceMenu] : []) ] },
+      { id: "altro", titolo: "Altre pagine", icona: Briefcase, voci: [
+        { chiave: "st-progetti", etichetta: "Progetti di tutte le app", href: `${URL_HUB}progetti.html`, icona: FolderOpen, attiva: false },
+        ...(abilitato && visibile("/progetti") ? [{ chiave: "lps", etichetta: "Progettazione LPS", to: "/", icona: Compass, attiva: false } as VoceMenu] : []) ] },
+    ];
+    return (
+      <>
+      <header className="sticky top-0 z-40 bg-card shadow-[0_2px_14px_rgba(0,0,0,0.07)]">
+        <div className="crm-barra flex h-12 items-center gap-3 px-3 sm:px-4">
+          <Griglia />
+          <a href={URL_HUB} title="OBO Hub: tutte le app" className="hidden shrink-0 whitespace-nowrap pr-3 text-base font-semibold text-white sm:block">OBO Hub</a>
+          <Link to="/staffaggi" className="min-w-0 truncate whitespace-nowrap text-[15px] font-semibold text-white sm:border-l sm:border-white/55 sm:pl-3 sm:text-sm sm:font-normal">Staffaggi OBO</Link>
+          <nav aria-label="Accessi rapidi" className="ml-auto flex items-center">
+            {abilitato && nomeUtente ? <SeiIcone nome={nomeUtente} email={emailUtente} esci={esciSubito} riserva={riserva} /> : <IconaBarra etichetta="Tema" icona={IT} onClick={cambiaTema} titolo={`Aspetto: ${NOMI_TEMA[tema]}`} />}
+            <span className="flex lg:hidden"><IconaBarra etichetta={aperto ? "Chiudi" : "Menu"} icona={aperto ? X : Menu} onClick={() => setAperto((v) => !v)} espanso={aperto} /></span>
+          </nav>
+        </div>
+      </header>
+      <MenuLaterale app="staffaggi" etichetta="Sezioni di Staffaggi OBO" gruppi={gruppiST} piede={abilitato ? [] : piedeComune} percorso={percorso} aperto={aperto} onChiudi={chiudiMenu} hub={{ href: URL_HUB }} tuttiAperti />
       </>
     );
   }

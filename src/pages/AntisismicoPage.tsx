@@ -82,7 +82,7 @@ export function AntisismicoPage() {
         {ne("qa", "Fattore qa")}
         <Campo etichetta="Asta del controvento"><select className={inputCls} value={`${e.asta}|${e.classe}`} onChange={(ev) => { const [a, c] = ev.target.value.split("|"); salva({}, { asta: Number(a), classe: c as DatiElemento["classe"] }); }}>{Object.keys(ASTE).flatMap((a) => (["5.8", "8.8"] as const).map((c) => <option key={`${a}|${c}`} value={`${a}|${c}`}>M{a} classe {c}</option>))}</select></Campo>
       </div>
-      <p className="mt-2 text-xs text-muted-foreground">γa = 1 di norma; almeno 1,5 per impianti di sicurezza e sostanze pericolose. qa = 2 per supporti e tubazioni comuni; 1 per fluidi pericolosi.</p>
+      <p className="mt-2 text-xs text-muted-foreground">γa = 1 secondo NTC 2018, dove l'importanza entra già in ag con la classe d'uso; EN 1998-1 chiede almeno 1,5 per impianti di sicurezza e sostanze pericolose. qa = 2 per supporti e tubazioni comuni; 1 per fluidi pericolosi.</p>
     </section>
 
     <section className={blocco} aria-label="Risultati">
@@ -104,7 +104,7 @@ export function AntisismicoPage() {
 
     <section className={blocco} aria-label="Ancoraggio">
       <h2 className={titolo}>4 · Ancoraggio al calcestruzzo (EN 1992-4)</h2>
-      <p className="mt-2 text-sm text-muted-foreground">Azioni dal punto 3: trazione {f(r.anc.trazione, 3)} kN, taglio {f(r.anc.taglio, 3)} kN. Le resistenze dell'ancorante si leggono nella sua ETA (in zona sismica i valori C1 o C2).</p>
+      <p className="mt-2 text-sm text-muted-foreground">Azioni dal punto 3: trazione {f(r.anc.trazione, 3)} kN, taglio {f(r.anc.taglio, 3)} kN. Le resistenze dell'ancorante si leggono nella sua ETA (in zona sismica i valori C2, NTC 2018 §11.4.1); per piastre con momenti usare la pagina «Ancoraggio con piastra».</p>
       <div className="mt-3 grid gap-4 sm:grid-cols-4">
         {na("nx", "Ancoranti in direzione x")}
         {na("ny", "Ancoranti in direzione y")}

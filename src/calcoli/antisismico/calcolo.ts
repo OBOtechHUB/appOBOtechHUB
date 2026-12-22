@@ -3,7 +3,8 @@
  * con il metodo statico equivalente (NTC 2018 §7.2.3 / EN 1998-1 §4.3.5), forze nei controventi, distanze tra i
  * controventi e carichi da trasmettere agli ancoranti. Logica pura, unità: m, kg, kN, N/mm².
  *
- * Riferimenti (solo valori e formule, niente testo copiato): NTC 2018 §3.2.3 (suolo, topografia) e §7.2.3 (elementi non
+ * Riferimenti (solo valori e formule, niente testo copiato): NTC 2018 §3.2.3 (suolo, topografia) e §7.2.3 [7.2.1] Fa = Sa·Wa/qa;
+ * per Sa la NTC rimanda a documenti di comprovata validità: si usa EN 1998-1 §4.3.5, da cui viene anche γa (elementi non
  * strutturali); metodo di verifica descritto nel manuale antisismico Hilti (edizione italiana 2021) per le disposizioni
  * dei controventi. Il calcolo dà le azioni da confrontare con i carichi ammessi dei prodotti scelti (binari, aste,
  * ancoranti con ETA): non sostituisce la verifica del prodotto né il progettista.
@@ -52,7 +53,7 @@ export const DATI_SISMICI: DatiSismici = { agSuG: 0.1, F0: 2.5, suolo: "B", topo
 
 export interface RisSa { Ss: number; St: number; S: number; fattoreAmplificazione: number; SaSuG: number; SaMin: number; }
 
-/** Sa/g dell'elemento: α·S·[3(1+Z/H)/(1+(1−Ta/T1)²) − 0,5], non minore di α·S (NTC 2018 §7.2.3). */
+/** Sa/g dell'elemento: α·S·[3(1+Z/H)/(1+(1−Ta/T1)²) − 0,5], non minore di α·S (EN 1998-1 §4.3.5.2, metodo ammesso da NTC 2018 §7.2.3). */
 export function calcolaSa(d: DatiSismici): RisSa {
   const Ss = coeffSuolo(d.suolo, d.F0, d.agSuG), St = ST[d.topografia], S = Ss * St;
   const zh = d.altezzaH > 0 ? Math.min(1, Math.max(0, d.quotaZ / d.altezzaH)) : 0;

@@ -33,7 +33,7 @@ export function relazioneAntisismico(x: IngressoRelazioneAntisismico): Documento
       ["Quota di fissaggio Z / altezza edificio H", `${k(s.quotaZ, 2)} m / ${k(s.altezzaH, 2)} m`], ["Rapporto Ta/T1", k(s.TaSuT1, 2)],
     ], [7, 5]),
     h1("3. Accelerazione sull'elemento"),
-    p(`Sa/g = (ag/g) · S · [3 (1 + Z/H) / (1 + (1 − Ta/T1)²) − 0,5], non minore di (ag/g) · S. Con i dati inseriti il fattore di amplificazione vale ${k(r.sa.fattoreAmplificazione, 2)} e Sa = ${k(r.sa.SaSuG, 3)} g.`),
+    p(`Sa/g = (ag/g) · S · [3 (1 + Z/H) / (1 + (1 − Ta/T1)²) − 0,5], non minore di (ag/g) · S (EN 1998-1 §4.3.5.2; per Sa la NTC 2018 §7.2.3 rimanda a documenti di comprovata validità). Con i dati inseriti il fattore di amplificazione vale ${k(r.sa.fattoreAmplificazione, 2)} e Sa = ${k(r.sa.SaSuG, 3)} g.`),
     h1("4. Dati dell'impianto"),
     tab(["Grandezza", "Valore"], [
       ["Tipo", NOMI_ELEMENTO[e.tipo]], ["Peso per metro in esercizio", `${k(e.pesoMetro, 1)} kg/m`], ["Lunghezza del tratto", `${k(e.lunghezza, 1)} m`],
@@ -42,7 +42,7 @@ export function relazioneAntisismico(x: IngressoRelazioneAntisismico): Documento
       ["Coefficiente d'importanza γa / fattore qa", `${k(e.gammaA, 2)} / ${k(e.qa, 2)}`], ["Controvento in asta filettata", `M${e.asta}, classe ${e.classe}`],
     ], [7, 5]),
     h1("5. Forze sismiche e controventi"),
-    p("Fa = Sa · Wa · γa / qa, con Wa peso della parte di impianto portata da ciascun controvento. Lo sforzo assiale nel controvento vale Fa / cos α; sull'attacco si ha il taglio Fa e una componente verticale Fa · tan α."),
+    p("Fa = Sa · Wa · γa / qa (NTC 2018 [7.2.1] con γa = 1; γa è il coefficiente d'importanza di EN 1998-1), con Wa peso della parte di impianto portata da ciascun controvento. Lo sforzo assiale nel controvento vale Fa / cos α; sull'attacco si ha il taglio Fa e una componente verticale Fa · tan α."),
     tab(["Grandezza", "Trasversale", "Longitudinale"], [
       ["Lunghezza portata da un controvento (m)", k(r.trasv.tributaria, 1), k(r.long.tributaria, 1)],
       ["Peso Wa (kN)", k(r.trasv.Wa, 3), k(r.long.Wa, 3)], ["Forza sismica Fa (kN)", k(r.trasv.Fa, 3), k(r.long.Fa, 3)],
@@ -72,7 +72,7 @@ export function relazioneAntisismico(x: IngressoRelazioneAntisismico): Documento
       p(`Esito: ${va.esito === "dati mancanti" ? "rotture del calcestruzzo verificate; mancano le resistenze dell'acciaio dall'ETA" : va.esito}.`), el(...va.avvisi));
   }
   if (r.avvisi.length) B.push(h1("8. Avvisi"), el(...r.avvisi));
-  B.push(h1(r.avvisi.length ? "9. Limiti" : "8. Limiti"), p("Metodo statico equivalente, azione sismica orizzontale; l'azione verticale è trascurata. La verifica dei prodotti, degli ancoranti e dell'interazione con la struttura spetta al progettista. Calcolo di supporto da validare da tecnico abilitato."));
+  B.push(h1(r.avvisi.length ? "9. Limiti" : "8. Limiti"), p("Metodo statico equivalente, azione sismica orizzontale; l'azione verticale è trascurata. L'impianto va vincolato con dispositivi meccanici, senza contare sull'attrito (NTC 2018 §7.2.4). La verifica dei prodotti, degli ancoranti e dell'interazione con la struttura spetta al progettista. Calcolo di supporto da validare da tecnico abilitato."));
   B.push(...firma(`${x.comune || "Luogo"}, ${dataLunga(data)}`, "Il progettista", [...oDc(x.tecnico, "nome del progettista"), ...(x.albo ? [{ t: ` · ${x.albo}` } as Run] : [])]));
   return { blocchi: B, titolo: "Relazione antisismica", autore: "OBO Bettermann", piede: PIEDE_OBO };
 }

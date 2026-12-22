@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AdminRouteImport } from './routes/admin'
+import { Route as AncoraggioRouteImport } from './routes/ancoraggio'
 import { Route as AntenneRouteImport } from './routes/antenne'
 import { Route as AntincendioRouteImport } from './routes/antincendio'
 import { Route as AntisismicoRouteImport } from './routes/antisismico'
@@ -40,6 +41,7 @@ import { Route as RichiesteRouteImport } from './routes/richieste'
 import { Route as RischioRouteImport } from './routes/rischio'
 import { Route as SopralluogoRouteImport } from './routes/sopralluogo'
 import { Route as SpdRouteImport } from './routes/spd'
+import { Route as StaffaggiRouteImport } from './routes/staffaggi'
 import { Route as StrumentiRouteImport } from './routes/strumenti'
 import { Route as TerminiRouteImport } from './routes/termini'
 import { Route as VentoRouteImport } from './routes/vento'
@@ -59,6 +61,11 @@ const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
 const AdminRoute = AdminRouteImport.update({
   id: '/admin',
   path: '/admin',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AncoraggioRoute = AncoraggioRouteImport.update({
+  id: '/ancoraggio',
+  path: '/ancoraggio',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AntenneRoute = AntenneRouteImport.update({
@@ -201,6 +208,11 @@ const SpdRoute = SpdRouteImport.update({
   path: '/spd',
   getParentRoute: () => rootRouteImport,
 } as any)
+const StaffaggiRoute = StaffaggiRouteImport.update({
+  id: '/staffaggi',
+  path: '/staffaggi',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const StrumentiRoute = StrumentiRouteImport.update({
   id: '/strumenti',
   path: '/strumenti',
@@ -235,6 +247,7 @@ const AuthenticatedProgettiRoute = AuthenticatedProgettiRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
+  '/ancoraggio': typeof AncoraggioRoute
   '/antenne': typeof AntenneRoute
   '/antincendio': typeof AntincendioRoute
   '/antisismico': typeof AntisismicoRoute
@@ -263,6 +276,7 @@ export interface FileRoutesByFullPath {
   '/rischio': typeof RischioRoute
   '/sopralluogo': typeof SopralluogoRoute
   '/spd': typeof SpdRoute
+  '/staffaggi': typeof StaffaggiRoute
   '/strumenti': typeof StrumentiRoute
   '/termini': typeof TerminiRoute
   '/vento': typeof VentoRoute
@@ -273,6 +287,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
+  '/ancoraggio': typeof AncoraggioRoute
   '/antenne': typeof AntenneRoute
   '/antincendio': typeof AntincendioRoute
   '/antisismico': typeof AntisismicoRoute
@@ -301,6 +316,7 @@ export interface FileRoutesByTo {
   '/rischio': typeof RischioRoute
   '/sopralluogo': typeof SopralluogoRoute
   '/spd': typeof SpdRoute
+  '/staffaggi': typeof StaffaggiRoute
   '/strumenti': typeof StrumentiRoute
   '/termini': typeof TerminiRoute
   '/vento': typeof VentoRoute
@@ -313,6 +329,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/admin': typeof AdminRoute
+  '/ancoraggio': typeof AncoraggioRoute
   '/antenne': typeof AntenneRoute
   '/antincendio': typeof AntincendioRoute
   '/antisismico': typeof AntisismicoRoute
@@ -341,6 +358,7 @@ export interface FileRoutesById {
   '/rischio': typeof RischioRoute
   '/sopralluogo': typeof SopralluogoRoute
   '/spd': typeof SpdRoute
+  '/staffaggi': typeof StaffaggiRoute
   '/strumenti': typeof StrumentiRoute
   '/termini': typeof TerminiRoute
   '/vento': typeof VentoRoute
@@ -353,6 +371,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/admin'
+    | '/ancoraggio'
     | '/antenne'
     | '/antincendio'
     | '/antisismico'
@@ -381,6 +400,7 @@ export interface FileRouteTypes {
     | '/rischio'
     | '/sopralluogo'
     | '/spd'
+    | '/staffaggi'
     | '/strumenti'
     | '/termini'
     | '/vento'
@@ -391,6 +411,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/admin'
+    | '/ancoraggio'
     | '/antenne'
     | '/antincendio'
     | '/antisismico'
@@ -419,6 +440,7 @@ export interface FileRouteTypes {
     | '/rischio'
     | '/sopralluogo'
     | '/spd'
+    | '/staffaggi'
     | '/strumenti'
     | '/termini'
     | '/vento'
@@ -430,6 +452,7 @@ export interface FileRouteTypes {
     | '/'
     | '/_authenticated'
     | '/admin'
+    | '/ancoraggio'
     | '/antenne'
     | '/antincendio'
     | '/antisismico'
@@ -458,6 +481,7 @@ export interface FileRouteTypes {
     | '/rischio'
     | '/sopralluogo'
     | '/spd'
+    | '/staffaggi'
     | '/strumenti'
     | '/termini'
     | '/vento'
@@ -470,6 +494,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AdminRoute: typeof AdminRoute
+  AncoraggioRoute: typeof AncoraggioRoute
   AntenneRoute: typeof AntenneRoute
   AntincendioRoute: typeof AntincendioRoute
   AntisismicoRoute: typeof AntisismicoRoute
@@ -498,6 +523,7 @@ export interface RootRouteChildren {
   RischioRoute: typeof RischioRoute
   SopralluogoRoute: typeof SopralluogoRoute
   SpdRoute: typeof SpdRoute
+  StaffaggiRoute: typeof StaffaggiRoute
   StrumentiRoute: typeof StrumentiRoute
   TerminiRoute: typeof TerminiRoute
   VentoRoute: typeof VentoRoute
@@ -525,6 +551,13 @@ declare module '@tanstack/react-router' {
       path: '/admin'
       fullPath: '/admin'
       preLoaderRoute: typeof AdminRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ancoraggio': {
+      id: '/ancoraggio'
+      path: '/ancoraggio'
+      fullPath: '/ancoraggio'
+      preLoaderRoute: typeof AncoraggioRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/antenne': {
@@ -723,6 +756,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SpdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/staffaggi': {
+      id: '/staffaggi'
+      path: '/staffaggi'
+      fullPath: '/staffaggi'
+      preLoaderRoute: typeof StaffaggiRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/strumenti': {
       id: '/strumenti'
       path: '/strumenti'
@@ -785,6 +825,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AdminRoute: AdminRoute,
+  AncoraggioRoute: AncoraggioRoute,
   AntenneRoute: AntenneRoute,
   AntincendioRoute: AntincendioRoute,
   AntisismicoRoute: AntisismicoRoute,
@@ -813,6 +854,7 @@ const rootRouteChildren: RootRouteChildren = {
   RischioRoute: RischioRoute,
   SopralluogoRoute: SopralluogoRoute,
   SpdRoute: SpdRoute,
+  StaffaggiRoute: StaffaggiRoute,
   StrumentiRoute: StrumentiRoute,
   TerminiRoute: TerminiRoute,
   VentoRoute: VentoRoute,

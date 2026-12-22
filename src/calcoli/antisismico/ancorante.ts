@@ -90,7 +90,7 @@ export function verificaAncoraggio(d: DatiAncoraggio, NEd: number, VEd: number):
   const formulaInterazione = d.sismica ? "βN + βV ≤ 1" : "βN^1,5 + βV^1,5 ≤ 1";
   if (!(d.NRks > 0) || !(d.VRks > 0)) avvisi.push("Mancano le resistenze dell'acciaio dall'ETA dell'ancorante (NRk,s e VRk,s): la verifica non è completa.");
   if (!(d.NRkp > 0)) avvisi.push("Sfilamento non verificato: inserire NRk,p dall'ETA se è indicato (per molti ancoranti in calcestruzzo fessurato è determinante).");
-  if (d.sismica) avvisi.push("Verifica sismica: le resistenze inserite devono essere quelle sismiche dell'ETA (categoria C1 o C2 secondo la zona e la classe d'uso).");
+  if (d.sismica) avvisi.push("Verifica sismica: le resistenze inserite devono essere quelle sismiche dell'ETA (categoria C2, NTC 2018 §11.4.1).");
   if (d.sismica && !d.fessurato) avvisi.push("In zona sismica il calcestruzzo si considera fessurato.");
   if (d.h < 2 * d.hef) avvisi.push("Spessore dell'elemento minore di 2·hef: controllare lo spessore minimo indicato nell'ETA.");
   if ((nx > 1 && d.sx < 3 * d.dnom) || (ny > 1 && d.sy < 3 * d.dnom)) avvisi.push("Interasse molto piccolo: controllare l'interasse minimo dell'ETA.");
