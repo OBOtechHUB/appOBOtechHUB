@@ -51,9 +51,8 @@ export const SEZIONE_PAGINA: Record<string, Sezione | "admin"> = {
   "/rischio": "rischio", "/edificio-3d": "captazione", "/antenne": "captazione", "/palo": "captazione", "/vento": "captazione", "/calate": "calate", "/resistenza-terra": "terra", "/spd": "spd",
   "/computo-materiali": "computo", "/particolari": "particolari", "/verifiche": "verifiche", "/prodotti": "prodotti",
   "/modelli-3d": "modelli3d", "/download-cad": "cad", "/admin": "admin",
-  "/staffaggi": "app_staffaggi", // app a sé di OBO Hub, ripristinata il 22/12/2026: solo per chi l'ha abilitata
-  "/ancoraggio": "app_antisismico", // pagina dell'app Antisismico, collegata anche da Staffaggi
-  "/antisismico": "app_antisismico", // app a sé di OBO Hub (Marco 21/12/2026): solo per chi l'ha abilitata
+  // app «Staffaggi e antisismico» di OBO Hub (unite il 22/12/2026): tre pagine, una sola abilitazione
+  "/staffaggi": "app_staffaggi", "/antisismico": "app_staffaggi", "/ancoraggio": "app_staffaggi",
   "/antincendio": "app_antincendio", // app a sé di OBO Hub (Marco 14/12/2026): solo per chi l'ha abilitata
 };
 

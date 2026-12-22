@@ -24,12 +24,15 @@ App di progettazione della protezione contro i fulmini (CEI EN IEC 62305:2026-10
 ## App Antincendio (Marco 14/12/2026)
 - App a sé di OBO Hub che vive in questo sito: rotta `/antincendio` (`src/pages/AntincendioPage.tsx`), barra e menu suoi in `AppHeader.tsx`, sezione `app_antincendio` (in `puoVedere` le sezioni `app_…` si abilitano una per una: «tutte» vale solo per LPS), manutenzione `app:antincendio`, voce in `hub/config.js` del repo hub. Per ora contiene il sopralluogo, che è la stessa pagina del sopralluogo LPS (`PaginaSopralluogo` in `SopralluogoPage.tsx`, con tipi di foto suoi e senza «Metti nella relazione»): si salva nel progetto in `esteso.antincendio` (foto, appunti, vocali; storage `sopralluoghi`). Una modifica al sopralluogo vale per tutte e due le app.
 
-## App Antisismico (Marco 21/12/2026)
+## App «Staffaggi e antisismico» (unite il 22/12/2026)
+- Una sola app con tre pagine: `/staffaggi`, `/antisismico` (controventi), `/ancoraggio`; una sola abilitazione `app_staffaggi`, un menu solo in `AppHeader.tsx`, una voce sola `staffaggi` in `hub/config.js`. I dati passano da una pagina all'altra con `src/calcoli/staffaggi/collegamenti.ts`. La sezione `app_antisismico` non si usa più.
+
+### Controventi antisismici (Marco 21/12/2026)
 - App a sé di OBO Hub in questo sito: rotta `/antisismico` (`src/pages/AntisismicoPage.tsx`), barra e menu suoi in `AppHeader.tsx`, sezione `app_antisismico`, voce in `hub/config.js` del repo hub. Calcoli in `src/calcoli/antisismico/calcolo.ts` (+test): Ss/St, Sa (NTC 2018 §7.2.3), Fa = Sa·Wa·γa/qa, sforzi nei controventi, snellezza e trazione dell'asta filettata, disposizione (primi controventi entro 2 m / 12 m dalle estremità), carichi sugli ancoranti; relazione Word in `relazione.ts`. Dati nel progetto in `esteso.antisismico`. In prova (amministratore e Andrea Lequoque): niente novità. Da fare: scelta dei prodotti OBO con i carichi ammessi, verifica degli ancoranti.
 
-- **Ancoraggio con piastra (22/12/2026)**: pagina `/ancoraggio` (sezione `app_antisismico`, collegata anche dal menu Staffaggi): `src/calcoli/antisismico/piastra.ts` (piastra rigida con N, V, M; ancoranti chimici e meccanici; EN 1992-4 e Allegato C) + `relazionePiastra.ts`, dati in `esteso.ancoraggioPiastra`. Il test `piastra.test.ts` confronta i numeri con un report reale di un programma commerciale (il PDF non va nel repository). NTC 2018 (`ntc2018.pdf` nel progetto claude.ai): [7.2.1] Fa = Sa·Wa/qa senza γa (γa e la formula di Sa sono di EN 1998-1); §11.4.1 = ancoranti sempre in categoria C2.
+- **Ancoraggio con piastra (22/12/2026)**: pagina `/ancoraggio` : `src/calcoli/antisismico/piastra.ts` (piastra rigida con N, V, M; ancoranti chimici e meccanici; EN 1992-4 e Allegato C) + `relazionePiastra.ts`, dati in `esteso.ancoraggioPiastra`. Il test `piastra.test.ts` confronta i numeri con un report reale di un programma commerciale (il PDF non va nel repository). NTC 2018 (`ntc2018.pdf` nel progetto claude.ai): [7.2.1] Fa = Sa·Wa/qa senza γa (γa e la formula di Sa sono di EN 1998-1); §11.4.1 = ancoranti sempre in categoria C2.
 
-## App Staffaggi OBO (ripristinata il 22/12/2026)
+### Staffaggi OBO (ripristinata il 22/12/2026)
 - Tolta il 22/11/2026 e ripresa dal ramo `backup-staffaggi-2026-11-22`. Rotta `/staffaggi`, sezione `app_staffaggi`, calcoli in `src/calcoli/staffaggi/`, salvataggio in `staffaggi_progetti` (`supabase/staffaggi.sql`, SQL 32). I codici in distinta vengono da `public/dati/obo-staffaggi.json`, scritto da `catalogo-staffaggi.yml` (mensile, 5 ore circa): finché manca, la distinta scrive «da assegnare». In prova: niente novità.
 
 ## Versioni CAD e istruzioni

@@ -5,6 +5,9 @@
  */
 import { useState } from "react";
 import { FileText } from "lucide-react";
+import { useNavigate } from "@tanstack/react-router";
+import { controventoVersoAncoraggio } from "@/calcoli/staffaggi/collegamenti";
+import { DATI_PIASTRA } from "@/calcoli/antisismico/piastra";
 import { Button } from "@/components/ui/button";
 import { Campo, inputCls } from "@/components/Campo";
 import { CampoNumero } from "@/components/CampoNumero";
@@ -24,7 +27,7 @@ const blocco = "mt-5 rounded-[4px] bg-card p-4 shadow-sm";
 const titolo = "text-xs font-semibold uppercase tracking-wide text-muted-foreground";
 
 export function AntisismicoPage() {
-  const st = useEsteso(), de = useDatiEdificio();
+  const vai = useNavigate(), st = useEsteso(), de = useDatiEdificio();
   const s: DatiSismici = { ...DATI_SISMICI, ...(st.antisismico?.sismici ?? {}) };
   const e: DatiElemento = { ...DATI_ELEMENTO, ...(st.antisismico?.elemento ?? {}) };
   const a: DatiAncoraggio = { ...DATI_ANCORAGGIO, ...(st.antisismico?.ancoraggio ?? {}) };
@@ -36,6 +39,10 @@ export function AntisismicoPage() {
   const r = calcolaAntisismico(s, e);
   const va = verificaAncoraggio(a, r.anc.trazione, r.anc.taglio);
   const [msg, setMsg] = useState("");
+  function versoAncoraggio() {
+    if (st.ancoraggioPiastra && !window.confirm("Nell'ancoraggio ci sono già dei dati: sostituire le azioni con quelle di questo controvento? Piastra e ancorante restano.")) return;
+    try { aggiornaEsteso({ ancoraggioPiastra: { prodotto: st.ancoraggioPiastra?.prodotto ?? "", dati: { ...DATI_PIASTRA, ...st.ancoraggioPiastra?.dati, ...controventoVersoAncoraggio(r) } } }); void vai({ to: "/ancoraggio" }); } catch { setMsg("Valori fuori dal campo del calcolo dell'ancoraggio."); }
+  }
   async function relazioneWord() {
     setMsg("Preparo la relazione…");
     try {
@@ -48,7 +55,7 @@ export function AntisismicoPage() {
   const riga = (n: string, a: string, b: string) => <tr key={n} className="border-b"><td className="p-2">{n}</td><td className="p-2 text-right">{a}</td><td className="p-2 text-right">{b}</td></tr>;
 
   return <main className="mx-auto max-w-5xl px-4 py-6">
-    <PageTitle titolo="Antisismico – controventi degli impianti" indietro={false} />
+    <PageTitle titolo="Controventi antisismici degli impianti" indietro={false} />
     <p className="mt-1 text-sm text-muted-foreground">Azione sismica sugli impianti sospesi con il metodo statico equivalente (NTC 2018 §7.2.3): forza sismica, controventi, disposizione e carichi sugli ancoranti.</p>
 
     <section className={blocco} aria-label="Dati sismici">
@@ -136,6 +143,7 @@ export function AntisismicoPage() {
     </section>
 
     <div className="mt-5 flex flex-wrap items-center gap-3">
+      <Button variant="outline" onClick={versoAncoraggio}>Verifica l'ancoraggio con piastra</Button>
       <Button onClick={relazioneWord}><FileText />Relazione tecnica (Word)</Button>
       <span className="text-sm text-muted-foreground" role="status">{msg}</span>
     </div>

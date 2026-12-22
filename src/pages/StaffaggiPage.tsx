@@ -5,6 +5,11 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Archive, Copy, FolderOpen, Plus, Save, Trash2, CheckCircle2, XCircle, HelpCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useNavigate } from "@tanstack/react-router";
+import { aggiornaEsteso, useEsteso } from "@/lib/statoProgetto";
+import { DATI_ELEMENTO, DATI_SISMICI } from "@/calcoli/antisismico/calcolo";
+import { DATI_PIASTRA } from "@/calcoli/antisismico/piastra";
+import { trattaVersoAncoraggio, trattaVersoSismica } from "@/calcoli/staffaggi/collegamenti";
 import { PageTitle } from "@/components/PageTitle";
 import { CampoNumero } from "@/components/CampoNumero";
 import { useAccesso } from "@/lib/accesso";
@@ -26,7 +31,7 @@ function Campo({ etichetta, children, aiuto }: { etichetta: string; children: Re
 }
 
 export function StaffaggiPage() {
-  const accesso = useAccesso();
+  const accesso = useAccesso(), est = useEsteso(), vai = useNavigate();
   const conAccount = accesso.stato === "abilitato" && !accesso.profilo?.visitatore;
   const iniziale = useMemo(() => leggiBozza(), []);
   const [id, setId] = useState<string | null>(iniziale.id);
@@ -54,6 +59,15 @@ export function StaffaggiPage() {
   const setT = (p: Partial<Tratta>) => setPr((v) => ({ ...v, tratte: v.tratte.map((x, i) => (i === sel ? { ...x, ...p } : x)) }));
   const setPiano = (k: number, p: Partial<Tratta["piani"][number]>) => setT({ piani: t.piani.map((x, i) => (i === k ? { ...x, ...p } : x)) });
 
+  // passaggio dei dati alle altre due pagine dell'app
+  function versoSismica() {
+    if (est.antisismico && !window.confirm("Nei controventi antisismici ci sono già dei dati: sostituire peso, lunghezza e passi con quelli di questa tratta? I dati sismici del sito restano.")) return;
+    try { aggiornaEsteso({ antisismico: { sismici: DATI_SISMICI, ...est.antisismico, elemento: { ...DATI_ELEMENTO, ...est.antisismico?.elemento, ...trattaVersoSismica(t, r) } } }); void vai({ to: "/antisismico" }); } catch { setMsg("I valori di questa tratta sono fuori dal campo del calcolo sismico."); }
+  }
+  function versoAncoraggio() {
+    if (est.ancoraggioPiastra && !window.confirm("Nell'ancoraggio ci sono già dei dati: sostituire le azioni con quelle di questa tratta? Piastra e ancorante restano.")) return;
+    try { aggiornaEsteso({ ancoraggioPiastra: { prodotto: est.ancoraggioPiastra?.prodotto ?? "", dati: { ...DATI_PIASTRA, ...est.ancoraggioPiastra?.dati, ...trattaVersoAncoraggio(t, r) } } }); void vai({ to: "/ancoraggio" }); } catch { setMsg("I valori di questa tratta sono fuori dal campo del calcolo dell'ancoraggio."); }
+  }
   async function salva() {
     setSalvando(true); setMsg("");
     try { const nuovo = await salvaProgetto(id, pr); setId(nuovo); setMsg("Progetto salvato nel cloud."); } catch (e) { setMsg((e as Error).message); } finally { setSalvando(false); }
@@ -189,6 +203,11 @@ export function StaffaggiPage() {
                   <div className="mt-1 h-2 rounded bg-muted" aria-hidden="true">{v.sfruttamento != null && <div className={`h-2 rounded ${v.esito === "ok" ? (v.sfruttamento > 0.85 ? "bg-amber-500" : "bg-green-600") : "bg-red-600"}`} style={{ width: `${Math.min(100, v.sfruttamento * 100)}%` }} />}</div>
                   <p className="text-xs text-muted-foreground">{v.esito === "nd" ? "Da verificare: " : v.sfruttamento != null ? `Sfruttamento ${Math.round(v.sfruttamento * 100)} % · ` : ""}{v.fonte}{v.nota ? ` · ${v.nota}` : ""}</p>
                 </li>))}</ul>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <Button size="sm" variant="outline" onClick={versoSismica}>Controventi antisismici</Button>
+                <Button size="sm" variant="outline" onClick={versoAncoraggio}>Verifica l'ancoraggio</Button>
+              </div>
+              <p className="mt-1 text-xs text-muted-foreground">Portano i dati di questa tratta nelle altre pagine. Per l'ancoraggio i carichi sono moltiplicati per 1,5; il peso sismico non comprende mensole e viteria.</p>
               {suggerimenti(t, r).map((s) => <p key={s} className="mt-3 rounded border-l-4 border-primary bg-primary/10 px-3 py-2 text-sm">{s}</p>)}
             </div>
             <div className="rounded-[4px] border bg-card p-4">
