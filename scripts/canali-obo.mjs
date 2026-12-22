@@ -1,0 +1,67 @@
+// Canali e passerelle OBO per «Staffaggi e antisismico»: RKSM, MKSM, MKSMU, MKS, MKSU, SKSM, SKSMU, SKS, SKSU.
+// Gli indirizzi vengono dall'elenco articoli dell'app Prodotti; per ogni articolo peso e carichi dalla scheda tecnica OBO.
+// Rispetta robots.txt (mai /search/), una richiesta per volta con pausa. Foto, schede e 3D restano sul sito OBO: qui solo i collegamenti.
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { execFileSync } from "node:child_process";
+import { leggiProdotto } from "./catalogo-obo.mjs";
+
+const BASE = "https://www.obo-bettermann.com", ELENCO = process.env.ELENCO ?? "https://obotechhub.github.io/prodotti/dati/siti.json";
+const USCITA = process.env.USCITA ?? "public/dati/obo-canali.json", PAUSA = Number(process.env.PAUSA_MS ?? 2500);
+const SERIE = [[/^cable-tray-rks-magic-/, "RKSM"], [/^cable-tray-mks-magic-\d+-unperforated/, "MKSMU"], [/^cable-tray-mks-magic-/, "MKSM"], [/^cable-tray-mksu-/, "MKSU"], [/^cable-tray-mks-/, "MKS"],
+  [/^cable-tray-sks-magic-\d+-unperforated/, "SKSMU"], [/^cable-tray-sks-magic-/, "SKSM"], [/^cable-tray-sksu-/, "SKSU"], [/^cable-tray-sks-/, "SKS"]];
+const attesa = (ms) => new Promise((r) => setTimeout(r, ms)), num = (t) => Number(String(t).replace(",", "."));
+
+async function scarica(url, binario) {
+  for (let t = 1; t <= 6; t++) {
+    await attesa(PAUSA);
+    try {
+      const r = await fetch(url, { headers: { "User-Agent": "LPS-catalogo/1.0 (progettazione, uso tecnico)", "Accept-Language": "en" } });
+      if (r.status === 404) return null;
+      if (r.status === 429 || r.status === 503) { await attesa((Number(r.headers.get("retry-after")) || 60 * t) * 1000); continue; }
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      return binario ? Buffer.from(await r.arrayBuffer()) : await r.text();
+    } catch (e) { console.warn(url, e.message); await attesa(5000 * t); }
+  }
+  return null;
+}
+
+/** Scheda tecnica (testo) → tipo, misure, materiale, peso kg/m, carichi ammessi { interasse m: kN/m }. */
+export function leggiScheda(testo) {
+  const riga = testo.replace(/\s+/g, " "), carichi = {};
+  for (const m of riga.matchAll(/Support spacing (\d[.,]\d+) ?m (\d+(?:[.,]\d+)?) ?kN\/m/g)) carichi[num(m[1])] = num(m[2]);
+  // pdftotext -raw può scrivere prima tutte le etichette e poi tutti i valori
+  if (!Object.keys(carichi).length) {
+    const et = [...riga.matchAll(/Support spacing (\d[.,]\d+) ?m/g)].map((m) => num(m[1])), val = [...riga.matchAll(/(\d+(?:[.,]\d+)?) ?kN\/m(?! )|(\d+(?:[.,]\d+)?) ?kN\/m/g)].map((m) => num(m[1] ?? m[2]));
+    if (et.length && val.length >= et.length) et.forEach((e, i) => { carichi[e] = val[i]; });
+  }
+  const p = /(\d+(?:[.,]\d+)?) ?kg(?: Weight unit)? kg\/100 ?m/.exec(riga) ?? /Weight (\d+(?:[.,]\d+)?) ?kg/.exec(riga), d = /\b(\d{2,3})x(\d{2,4})x(\d{4})\b/.exec(riga);
+  return { tipo: (/\b((?:RKSM|MKSMU?|MKSU?|SKSMU?|SKSU?) ?\d{3,4}[A-Z0-9 ]{0,14}?)(?= (?:Description|Cable tray|Manufacturer|\d{7}))/.exec(riga) ?? [])[1]?.trim() ?? null,
+    altezza: d ? Number(d[1]) : null, larghezza: d ? Number(d[2]) : null, lunghezza: d ? Number(d[3]) : null, peso: p ? Math.round(num(p[1]) * 10) / 1000 : null, carichi };
+}
+const testoPdf = (b) => execFileSync("pdftotext", ["-raw", "-", "-"], { input: b, maxBuffer: 1 << 26 }).toString();
+
+async function principale() {
+  const g = JSON.parse(await scarica(ELENCO)).g, da = Object.entries(g).map(([codice, [u]]) => ({ codice, u, slug: u.split("/").pop() })).map((x) => ({ ...x, serie: SERIE.find(([re]) => re.test(x.slug))?.[1] })).filter((x) => x.serie);
+  console.log(`articoli da leggere: ${da.length}`);
+  const articoli = [], pagine = new Map(); let n = 0;
+  for (const x of da) {
+    // la pagina vale per tutte le larghezze della stessa serie, altezza e finitura
+    const gruppo = x.slug.replace(/-(\d{4})-(\d{2,4})-/, "-L-B-").replace(/-\d{7}\.html$/, "").replace(/-(yes|no|s|1-[25]|0-\d+|1|2)(?=-)/g, "");
+    if (!pagine.has(gruppo)) { const h = await scarica(BASE + x.u); pagine.set(gruppo, h ? leggiProdotto(h, x.u) : null); }
+    const p = pagine.get(gruppo), pdf = await scarica(`${BASE}/datasheet/en-xi/${x.codice}/x-${x.codice}-en_GB.pdf`, true).catch(() => null);
+    let s = null; try { if (pdf?.subarray(0, 4).toString() === "%PDF") s = leggiScheda(testoPdf(pdf)); } catch (e) { console.warn(x.codice, e.message); }
+    const v = p?.varianti?.find((y) => y.codice === x.codice), dim = /-(\d{4})-(\d{2,4})-(\d{2,3})?-?/.exec(x.slug);
+    const h = s?.altezza ?? Number((/-(35|60|85|110)(?:-|$)/.exec(x.slug) ?? [])[1]) ?? null, fin = (/-(fs|ft|a2|a4|dd)(?=-)/.exec(x.slug) ?? [])[1]?.toUpperCase() ?? (/hot-dip/.test(x.slug) ? "FT" : /strip-galv/.test(x.slug) ? "FS" : /1-4571|1-4404/.test(x.slug) ? "A4" : /1-4301/.test(x.slug) ? "A2" : "");
+    const mio = (u) => (u && u.includes(x.codice) ? u : null);
+    articoli.push({ codice: x.codice, serie: x.serie, tipo: s?.tipo ?? v?.tipo ?? null, nome: p?.nome ?? "", altezza: h, larghezza: s?.larghezza ?? (dim ? Number(dim[2]) : null), lunghezza: s?.lunghezza ?? (dim ? Number(dim[1]) : null), finitura: fin,
+      variante: (/-(somy|black|pure-white|obo-ecoline)\b/.exec(x.slug) ?? [])[1] ?? null, peso: s?.peso ?? null, carichi: s?.carichi ?? {}, url: BASE + x.u, scheda: `${BASE}/datasheet/en-xi/${x.codice}/x-${x.codice}-en_GB.pdf`, foto: mio(p?.foto) ?? p?.foto ?? null, disegno: p?.disegno2d ?? null, stp: mio(p?.file3d?.stp) ?? p?.file3d?.stp ?? null, rfa: p?.file3d?.rfa ?? null });
+    if (++n % 20 === 0) console.log(`${n}/${da.length}`, JSON.stringify(articoli.at(-1)));
+  }
+  const conPeso = articoli.filter((a) => a.peso).length, conCarichi = articoli.filter((a) => Object.keys(a.carichi).length).length;
+  console.log(`articoli ${articoli.length} · con peso ${conPeso} · con carichi ${conCarichi}`);
+  const prima = await readFile(USCITA, "utf8").then(JSON.parse, () => null);
+  if (!articoli.length || (prima && conPeso < prima.articoli.filter((a) => a.peso).length * 0.8)) { console.error("Lettura incompleta: il file di prima resta."); process.exit(2); }
+  await mkdir(USCITA.replace(/\/[^/]+$/, ""), { recursive: true });
+  await writeFile(USCITA, JSON.stringify({ fonte: `${BASE}/en-xi`, aggiornato: new Date().toISOString().slice(0, 10), articoli }, null, 0).replace(/\},\{/g, "},\n{"));
+}
+if (import.meta.url === `file://${process.argv[1]}`) principale().catch((e) => { console.error(e); process.exit(1); });
