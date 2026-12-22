@@ -1,0 +1,31 @@
+name: Supporti e mensole OBO
+
+# Legge i supporti US 3, US 5, US 7, IS 8 e le mensole AW, AS, MWA dal sito OBO
+# (scripts/supporti-obo.mjs) e li salva in public/dati/obo-supporti.json sul ramo da cui parte. A mano o quando cambia lo script.
+on:
+  workflow_dispatch:
+  push:
+    branches: [canali-obo]
+    paths: ["scripts/supporti-obo.mjs", ".github/workflows/supporti-obo.yml"]
+permissions:
+  contents: write
+concurrency:
+  group: supporti-obo
+  cancel-in-progress: true
+jobs:
+  canali:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils
+      - run: node scripts/supporti-obo.mjs
+      - name: Salva
+        run: |
+          git config user.name "catalogo-obo"
+          git config user.email "catalogo-obo@users.noreply.github.com"
+          git add public/dati/obo-supporti.json
+          git diff --cached --quiet || (git commit -m "Supporti e mensole OBO: tipi, lunghezze e codici" && git pull --rebase && git push)
