@@ -29,10 +29,12 @@ export const MENSOLE_OBO: Record<string, { Famm: number; h: number; pesi: Record
   "AW 30": { Famm: 3, h: 80, pesi: { 410: 0.885, 510: 1.29, 610: 1.57, 710: 2.07 } },
   "AW 55": { Famm: 5.5, h: 165, pesi: {} },
   "AW 80": { Famm: 8, h: 200, pesi: {} },
+  "AS 15": { Famm: 1.5, h: 70, pesi: {} },
+  "AS 55": { Famm: 5.5, h: 165, pesi: {} },
   "AS 30": { Famm: 3, h: 90, pesi: { 210: 0.44, 310: 0.73 } },
 };
 /** Peso della mensola (kg): dai calcoli OBO, altrimenti stima prudente dalla lunghezza. */
-export const pesoMensola = (tipo: string, L: number): number => MENSOLE_OBO[tipo]?.pesi[L] ?? Math.round((tipo === "AW 15" ? 0.0014 : tipo === "AW 30" ? 0.0029 : tipo === "AS 30" ? 0.0024 : 0.0048) * L * 1000) / 1000;
+export const pesoMensola = (tipo: string, L: number): number => MENSOLE_OBO[tipo]?.pesi[L] ?? Math.round((tipo.endsWith(" 15") ? 0.0014 : tipo === "AW 30" ? 0.0029 : tipo === "AS 30" ? 0.0024 : 0.0048) * L * 1000) / 1000;
 /** Bracci interni della piastra di testa della mensola a parete (mm), come nei calcoli OBO: verticale e orizzontale. */
 export function bracciMensola(tipo: string, L: number): { v: number; o: number } {
   if (tipo === "AW 15") return { v: Math.min(58, Math.max(33, 43 + (L - 310) * 0.05)), o: 20 };

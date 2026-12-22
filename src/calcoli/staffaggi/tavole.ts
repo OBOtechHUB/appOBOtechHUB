@@ -7,6 +7,7 @@ import { ScrittoreDXF, type P2 } from "@/calcoli/cad/dxf12";
 import type { Foglio } from "@/calcoli/cad/tavoleLPS";
 import type { LayerLps } from "@/calcoli/cad/standard";
 import { sezioneSistema, type Elemento } from "./disegno";
+import { finituraSupporti } from "./componenti";
 import { PROFILI, calcolaSistema, distintaSistema, numeroSupporti, type DatiSistema } from "./sistemi";
 
 export const LAYER_STF = {
@@ -59,7 +60,7 @@ export function tavoleStaffaggi(pr: ProgettoTavole, data = new Date()): TavoleSt
     riga("DATI DEL TIPOLOGICO", 3.2, 6);
     if (t.posizione) riga(`Posizione: ${t.posizione}`);
     riga(`Tratta ${fmt(d.lunghezzaTratta, 1)} m - interasse ${fmt(d.interasse)} m - ${numeroSupporti(d)} supporti`);
-    riga(d.tipo === "barra" ? `Aste M${d.barra}, traverso ${d.profilo}` : `Profilato ${PROFILI[d.profilo].nome}${d.finitura ? ` ${d.finitura}` : ""}`);
+    riga(d.tipo === "barra" ? `Aste M${d.barra}, traverso ${d.profilo}` : `Profilato ${PROFILI[d.profilo].nome}${d.finitura ? ` ${finituraSupporti(d.finitura)}` : ""}`);
     d.piani.forEach((p, k2) => riga(`Piano ${k2 + 1}: ${p.passerella}, cavi ${fmt(p.cavi, 1)} kg/m`));
     riga(`Carico per supporto: ${fmt(r.Gtot)} kN - sisma ah ${fmt(d.ah, 3)} g, av ${fmt(d.av, 3)} g`);
     y -= 2; riga("VERIFICHE", 3.2, 6);
