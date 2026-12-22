@@ -22,6 +22,7 @@ import {
 } from "./sferaRotolante";
 import { verificaMaglia, verificaCombinata, rettangoloMinimo, type RisultatoCombinato } from "./verificaMaglia";
 import { ruoloCorpo } from "../edificio/tipi";
+import { trattiEsterni } from "../calate/perimetroEdificio";
 import { allarga, tagliaLinee, unisci } from "../geometria/poligoni";
 import type { ConduttoreCAD, ComponenteCAD, AstaCAD } from "../cad/esportaCAD";
 import { allinea, type ParticolareLib } from "../particolari/allinea";
@@ -246,6 +247,7 @@ export function captazioneFalde(c: Corpo, lato: number, dz: number): Punto3[][] 
 const vetrata = (c: Corpo, lato: number) => /vetr|glass|curtain/i.test((c as Corpo & { pareti?: Record<string, { tipo?: string }> }).pareti?.[String(lato)]?.tipo ?? "");
 
 export function proponiCalate(corpi: Corpo[], dMax: number, avvisi?: string[]): { punto: Punto2; zTesta: number }[] {
+  const parziali = new Set<string>();
   const out: { punto: Punto2; zTesta: number }[] = [];
   const presente = (p: Punto2) => out.some((q) => Math.hypot(q.punto[0] - p[0], q.punto[1] - p[1]) < 0.5);
   corpi.forEach((c, ci) => {
@@ -260,7 +262,7 @@ export function proponiCalate(corpi: Corpo[], dMax: number, avvisi?: string[]): 
       const nx = (b[1] - a[1]) / L, ny = -(b[0] - a[0]) / L;
       const fuori1: Punto2 = [mx + nx * 0.1, my + ny * 0.1], fuori2: Punto2 = [mx - nx * 0.1, my - ny * 0.1];
       const esterno = puntoInPoligono(fuori1[0], fuori1[1], c.impronta) ? fuori2 : fuori1;
-      if (corpi.some((o, oi) => oi !== ci && puntoInPoligono(esterno[0], esterno[1], o.impronta))) continue;
+      if (corpi.some((o, oi) => oi !== ci && puntoInPoligono(esterno[0], esterno[1], o.impronta))) { parziali.add(`${ci}|${i}`); continue; }
       const m = Math.ceil(L / dMax - 1e-9);
       // facciata vetrata: niente calate lungo il lato; resta quella di spigolo, se l'altro lato dello spigolo non è vetrato
       const vetro = vetrata(c, i), vetroPrima = vetrata(c, (i - 1 + n) % n);
@@ -272,6 +274,12 @@ export function proponiCalate(corpi: Corpo[], dMax: number, avvisi?: string[]): 
       }
     }
   });
+  // lato coperto solo in parte da un altro corpo: le calate vanno sul tratto rimasto verso l'esterno
+  if (parziali.size) for (const t of trattiEsterni(corpi)) {
+    const c = corpi[t.corpo]!, L = Math.hypot(t.b[0] - t.a[0], t.b[1] - t.a[1]); if (!parziali.has(`${t.corpo}|${t.lato}`) || L < 0.5 || vetrata(c, t.lato)) continue;
+    const m = Math.ceil(L / dMax - 1e-9);
+    for (let k = 0; k <= m; k++) { const p: Punto2 = [t.a[0] + ((t.b[0] - t.a[0]) * k) / m, t.a[1] + ((t.b[1] - t.a[1]) * k) / m]; if (!presente(p)) out.push({ punto: p, zTesta: (c.quotaBase ?? 0) + c.altezzaGronda }); }
+  }
   return out;
 }
 

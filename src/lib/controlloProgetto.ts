@@ -7,7 +7,8 @@ import { useComputo, useDatiEdificio } from "@/lib/progettoStore";
 import { useEsteso, type StatoEsteso } from "@/lib/statoProgetto";
 import { leggiStato, strutturaRischio } from "@/lib/statoRischio";
 import { calcolaZone, protezioneMinimaZone } from "@/calcoli/rischio/rischioR1";
-import { KI, KM, kcSemplificato, perimetro, verificaPunti } from "@/calcoli/calate/separazione";
+import { KI, KM, kcSemplificato, verificaPunti } from "@/calcoli/calate/separazione";
+import { perimetroEdificio } from "@/calcoli/calate/perimetroEdificio";
 import { controllaProgetto, type FattiProgetto, type Lpl, type VoceControllo } from "@/calcoli/progetto/controllo";
 
 type Dati = ReturnType<typeof useDatiEdificio>;
@@ -28,7 +29,7 @@ export function fattiProgetto(d: Dati, c: Computo, s: StatoEsteso): FattiProgett
   // captazione e calate
   const capt = s.conduttori.filter((x) => x.tipo === "captazione").length;
   const calate = s.conduttori.filter((x) => x.tipo === "calata").length;
-  const per = s.modello.corpi.reduce((t, b) => t + perimetro(b.impronta), 0) || (d.L > 0 && d.W > 0 ? 2 * (d.L + d.W) : 0);
+  const per = perimetroEdificio(s.modello.corpi) || (d.L > 0 && d.W > 0 ? 2 * (d.L + d.W) : 0);
   const livello = lpl ?? s.lpl;
   // separazione
   const ki = s.separazione.ki ?? KI[livello], kc = kcSemplificato(Math.max(1, calate || c.risultati.calate?.numero || 1));

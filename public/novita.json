@@ -2,6 +2,16 @@
  "nota": "Registro degli aggiornamenti di Progettazione LPS. Una voce per aggiornamento, la più recente per prima (app: lps). Viene mostrato nella barra \"Aggiorna app\", nel riquadro Novità e nella pagina Novità di OBO Hub. Le novità solo grafiche (animazioni, sigle, aspetto) non si mostrano: restano conservate in 'grafica_non_mostrata'.",
  "aggiornamenti": [
   {
+   "id": "2026-12-22-lps-2",
+   "data": "2026-12-22",
+   "app": "lps",
+   "titolo": "Numero di calate corretto",
+   "voci": [
+    "Il numero di calate richiesto ora si calcola sul contorno esterno dell'edificio. Prima contavano anche gli impianti sul tetto e i piani arretrati, e l'app chiedeva troppe calate.",
+    "La pagina Calate dice se tra due calate vicine c'è troppa facciata libera e in quale punto conviene aggiungerne una."
+   ]
+  },
+  {
    "id": "2026-12-22-lps-1",
    "data": "2026-12-22",
    "app": "lps",

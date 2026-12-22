@@ -8,9 +8,10 @@ import { SchemaKc } from "@/components/schemi/SchemiLps";
 import { aggiornaEsteso, useEsteso } from "@/lib/statoProgetto";
 import { aggiornaComputo, useComputo, useDatiEdificio } from "@/lib/progettoStore";
 import {
-  KI, KM, NOMI_MATERIALE, distanzaSeparazione, kcDettagliato, kcDettagliatoNelCampo, kcSemplificato, numeroCalate, passoCalate, perimetro, verificaPunti,
+  KI, KM, NOMI_MATERIALE, distanzaSeparazione, kcDettagliato, kcDettagliatoNelCampo, kcSemplificato, numeroCalate, passoCalate, verificaPunti,
   type Livello, type Materiale,
 } from "@/calcoli/calate/separazione";
+import { altezzaEdificio, perimetroEdificio, vuotoMassimo } from "@/calcoli/calate/perimetroEdificio";
 import { ACCESSORI_ISCON, ISCON, ISCON_COMUNE, ISCON_GR_CONTATTO, VERSIONI_PROPOSTE, versioniScelta, ammessaPerCorrente, lunghezzaMassima, scegliIscon, verificaIscon, versioneMinima, type VersioneIscon } from "@/calcoli/calate/iscon";
 
 const f = (v: number, c = 2) => (Number.isFinite(v) ? v.toLocaleString("it-IT", { minimumFractionDigits: c, maximumFractionDigits: c }) : "—");
@@ -23,10 +24,10 @@ export function CalatePage() {
   const aggiorna = (p: Partial<typeof sep>) => aggiornaEsteso({ separazione: { ...sep, ...p } });
 
   const dalModello = useMemo(() => {
-    const per = s.modello.corpi.reduce((t, b) => t + perimetro(b.impronta as [number, number][]), 0);
-    const H = s.modello.corpi.reduce((m, b) => Math.max(m, b.altezzaGronda - b.quotaBase), 0);
+    const per = perimetroEdificio(s.modello.corpi);
+    const H = altezzaEdificio(s.modello.corpi);
     const calate = s.conduttori.filter((x) => x.tipo === "calata");
-    return { perimetro: per || 2 * (d.L + d.W), H: H || d.H, calate: calate.length, metri: calate.reduce((t, x) => t + lunghezza(x.punti as [number, number, number][]), 0) };
+    return { vuoto: vuotoMassimo(s.modello.corpi, calate.flatMap((x) => (x.punti[0] ? [[x.punti[0][0], x.punti[0][1]] as [number, number]] : []))), perimetro: per || 2 * (d.L + d.W), H: H || d.H, calate: calate.length, metri: calate.reduce((t, x) => t + lunghezza(x.punti as [number, number, number][]), 0) };
   }, [s.modello, s.conduttori, d.L, d.W, d.H]);
 
   const [per, setPer] = useState<number | null>(null);
@@ -72,7 +73,9 @@ export function CalatePage() {
             <p>Calate nel progetto: <strong>{dalModello.calate || "nessuna"}</strong></p>
           </div>
         </div>
-        {dalModello.calate > 0 && dalModello.calate < nNorma && <p className="mt-3 text-sm text-[#b3261e]">Il progetto ha meno calate di quelle richieste dal passo tipico ({dalModello.calate} su {nNorma}).</p>}
+        {dalModello.calate > 0 && dalModello.calate < nNorma && <p className="mt-3 text-sm text-[#b3261e]">Il progetto ha meno calate di quelle richieste dal passo tipico ({dalModello.calate} su {nNorma}). Per aggiungerle: in Edificio 3D «Proponi captazione» le mette da sola, oppure si disegna un conduttore di tipo «Calata».</p>}
+        {dalModello.vuoto && dalModello.vuoto.distanza > passoCalate(lpl) * 1.2 && <p className="mt-3 text-sm">Tra due calate vicine ci sono <strong>{f(dalModello.vuoto.distanza, 1)} m</strong> di facciata, più dei {passoCalate(lpl)} m tipici: tra il punto ({f(dalModello.vuoto.da[0], 1)}; {f(dalModello.vuoto.da[1], 1)}) e il punto ({f(dalModello.vuoto.a[0], 1)}; {f(dalModello.vuoto.a[1], 1)}) in pianta conviene aggiungerne una in Edificio 3D.</p>}
+        <p className="mt-2 text-xs text-muted-foreground">Il perimetro è il contorno esterno dell'edificio: impianti sul tetto e piani arretrati non contano.</p>
         {!dalModello.calate && <p className="mt-3 text-sm text-muted-foreground">Le calate vengono create dalla <Link to="/edificio-3d" className="text-primary underline">proposta di captazione</Link>; per ora si usa il numero richiesto ({nNorma}).</p>}
       </section>
 

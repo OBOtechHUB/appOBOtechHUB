@@ -18,6 +18,7 @@ import type { Asta, Conduttore, ModelloEdificio } from "@/calcoli/edificio/tipi"
 import type { ParticolareLib } from "@/calcoli/particolari/allinea";
 import { CATEGORIE, CONNESSIONI, MISURE_CONTATTO, RISCHIO_INCENDIO, PROTEZIONE_INCENDIO, PAVIMENTO, RT, calcolaZone, protezioneMinimaZone, type ClasseLps, type EsitoStruttura, type Struttura, type Zona, type Linea } from "@/calcoli/rischio/rischioR1";
 import { KI, KM, NOMI_MATERIALE, distanzaSeparazione, kcSemplificato, perimetro, verificaPunti, type PuntoCritico } from "@/calcoli/calate/separazione";
+import { perimetroEdificio } from "@/calcoli/calate/perimetroEdificio";
 import { ISCON, ISCON_COMUNE, ISCON_GR_CONTATTO, ammessaPerCorrente, lunghezzaMassima, verificaIscon, type VersioneIscon } from "@/calcoli/calate/iscon";
 import parametriLPL from "@/dati/captazione/parametriLPL.json";
 import distanzaCalate from "@/dati/calate/distanzaCalate.json";
@@ -638,7 +639,7 @@ export function relazioneTecnica(x: IngressoRelazione): Documento {
   const calate = x.conduttori.filter((c) => c.tipo === "calata");
   // calate del progetto (disegnate o calcolate) oppure, se maggiori, quelle esistenti rilevate al sopralluogo
   const nCalate = Math.max(calate.length || x.risultati.calate?.numero || 0, r.calateNumero ?? 0);
-  const per = corpi.reduce((t, c) => t + perimetro(c.impronta), 0) || (d.L > 0 && d.W > 0 ? 2 * (d.L + d.W) : 0);
+  const per = perimetroEdificio(corpi) || (d.L > 0 && d.W > 0 ? 2 * (d.L + d.W) : 0);
   const asteGr = new Map<string, { altezza: number; codice: string; n: number; tipo: TipoAsta }>();
   for (const a of x.aste) { const tp = tipi.get(a.id) ?? "fissa", kk = `${tp}|${a.altezza.toFixed(2)}|${a.codiceOBO}`; const g = asteGr.get(kk); if (g) g.n++; else asteGr.set(kk, { altezza: a.altezza, codice: a.codiceOBO, n: 1, tipo: tp }); }
   // distanza massima tra un'asta e la più vicina (in pianta)
