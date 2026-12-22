@@ -44,7 +44,7 @@ export function StaffaggiPage() {
   const conCanale = (p: PianoSistema, fin: string | undefined): PianoSistema => {
     if (!p.serie || !cat.canali?.length) return p;
     const c = trovaCanale({ serie: p.serie, larghezza: p.larghezza, altezza: p.altezza }, fin ?? "FS", cat.canali), { codice: _c, carichi: _q, ...resto } = p;
-    return c ? { ...resto, passerella: (c.tipo ?? `${p.serie} ${p.larghezza}`).replace(/\s+(FS|FT|A2|A4|DD)\b.*$/, ""), ...(c.peso ? { pesoPasserella: c.peso } : {}), codice: c.codice, ...(Object.keys(c.carichi).length ? { carichi: c.carichi } : {}) } : { ...resto, passerella: `${p.serie} ${p.larghezza}×${p.altezza}` };
+    return c ? { ...resto, passerella: (c.tipo ?? `${p.serie} ${p.larghezza}`).replace(/\s+(FS|FT|G|A2|A4|DD)\b.*$/, ""), ...(c.peso ? { pesoPasserella: c.peso } : {}), codice: c.codice, ...(Object.keys(c.carichi).length ? { carichi: c.carichi } : {}) } : { ...resto, passerella: `${p.serie} ${p.larghezza}×${p.altezza}` };
   };
   /** Dati completi di un tipologico: azione sismica del sito e passerelle con i valori del catalogo. */
   const completi = (x: DatiSistema): DatiSistema => ({ ...x, ah, av, piani: x.piani.map((p) => (p.codice ? p : conCanale(p, x.finitura))) });
@@ -66,7 +66,7 @@ export function StaffaggiPage() {
     setS({ dati: canali(cambiaModello(m.dati, d)) as typeof s.dati, note: "", ...(nomeModello(s.nome) ? { nome: m.nome } : {}) });
   }
   function daQuestionario(nq: Questionario, oah: number, oav: number) {
-    const serie = { Asolata: "RKSM", Chiusa: "MKSMU", Grigliata: undefined, Traversini: undefined } as const;
+    const serie = { Asolata: "RKSM", Chiusa: "MKSMU", Grigliata: "GRM", Traversini: undefined } as const;
     const nuovi = nq.tipologici.map((t, k) => { const p = proponiSistema(t, oah, oav), se = t.passerella ? serie[t.passerella] : "RKSM"; return { id: nuovoId(), nome: `Tipologico ${pr.sistemi.length + k + 1}`, posizione: t.posizione, note: p.note.join("; "), dati: { ...p.dati, piani: p.dati.piani.map((x) => conCanale(se ? { ...x, serie: se } : x, p.dati.finitura)) } as (typeof pr.sistemi)[number]["dati"] }; });
     if (nuovi.length) salva({ q: nq, sistemi: [...pr.sistemi, ...nuovi] });
   }
@@ -88,7 +88,7 @@ export function StaffaggiPage() {
       const prezzi = (await prezziListino(righe.map((v) => v.codiceObo).filter((c): c is string => !!c)).catch(() => null))?.voci, fo = XLSX.utils.aoa_to_sheet([["Tipologico", "Codice OBO", "Materiale", "Finitura", "Unità", "Quantità", "Prezzo di listino (€)", "Importo (€)"]]); let somma = 0;
       righe.forEach((v, k) => {
         const n = k + 2, o = daOrdinare(v), e = v.codiceObo && o != null ? prezzoUnitario(prezzi?.get(v.codiceObo)) : null, tot = o ?? Math.ceil(v.totale); somma += (e ?? 0) * tot;
-        XLSX.utils.sheet_add_aoa(fo, [[v.tipologico, v.codiceObo ?? (v.ruolo === "tassello" ? "da scegliere" : "da assegnare"), v.ordine !== undefined && v.nomeCatalogo ? `${v.descrizione} (da ${v.nomeCatalogo}, ${Math.ceil(v.totale)} pezzi)` : v.descrizione, v.ruolo === "tassello" ? "" : v.ruolo === "passerella" || /^MS/.test(v.tipo ?? "") ? v.finitura : finituraSupporti(v.finitura), v.unita, tot, e]], { origin: `A${n}` });
+        XLSX.utils.sheet_add_aoa(fo, [[v.tipologico, v.codiceObo ?? (v.ruolo === "tassello" ? "da scegliere" : "da assegnare"), v.ordine !== undefined && v.nomeCatalogo ? `${v.descrizione} (da ${v.nomeCatalogo}, ${Math.ceil(v.totale)} pezzi)` : v.descrizione, v.ruolo === "tassello" ? "" : v.ruolo === "passerella" && v.finitura === "FS" && /GRM/.test(v.descrizione) ? "G" : v.ruolo === "passerella" || /^MS/.test(v.tipo ?? "") ? v.finitura : finituraSupporti(v.finitura), v.unita, tot, e]], { origin: `A${n}` });
         if (fo[`G${n}`]) fo[`G${n}`].z = "#,##0.00"; fo[`H${n}`] = { t: "n", f: `IF(ISNUMBER(G${n}),F${n}*G${n},0)`, v: (e ?? 0) * tot, z: "#,##0.00" };
       });
       const n = righe.length + 2; fo[`G${n}`] = { t: "s", v: "Totale" }; fo[`H${n}`] = { t: "n", f: `SUM(H2:H${n - 1})`, v: somma, z: "#,##0.00" }; fo["!ref"] = `A1:H${n}`; fo["!cols"] = [28, 14, 54, 9, 7, 10, 18, 14].map((wch) => ({ wch }));

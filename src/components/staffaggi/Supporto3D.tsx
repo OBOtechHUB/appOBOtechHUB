@@ -6,7 +6,7 @@
 import type { ReactNode } from "react";
 import { MENSOLE_OBO, PROFILI, aParete, aPavimento, conTraverso, type DatiSistema } from "@/calcoli/staffaggi/sistemi";
 
-export interface Piano3D { z: number; larghezza: number; altezza: number; lunghezza: number; hMensola: number; lato: 1 | -1 }
+export interface Piano3D { z: number; larghezza: number; altezza: number; lunghezza: number; hMensola: number; lato: 1 | -1; /** passerella a filo (GRM) */ filo?: boolean }
 export interface Dati3D {
   attacco: "soffitto" | "parete" | "pavimento"; montanti: 0 | 1 | 2;
   /** profilo o barra filettata dei montanti (mm) e, a parete, binario tra muro e mensola */
@@ -75,11 +75,15 @@ function solidi(d: Dati3D): { muro: Solido[]; pezzi: Solido[] } {
   d.piani.forEach((p, ip) => {
     const da = pezzi.length, z = zq(p.z), x0 = d.montanti === 2 ? -p.larghezza / 2 : parete ? (d.binario ? 41 : 0) + p.lunghezza - 12 - p.larghezza : p.lato > 0 ? b / 2 + p.lunghezza - 12 - p.larghezza : -b / 2 - p.lunghezza + 12, w = p.larghezza;
     const y0 = 2, y1 = L - 8;
-    pezzi.push(box(x0, y0, z, w, y1, 5, C.passerella), box(x0, y0, z + 5, 5, y1, p.altezza, C.bordo));
+    // passerella a filo: fili lungo la tratta ogni 50 mm circa e fili trasversali ogni 100 mm
+    const nl = Math.max(1, Math.round(w / 50)), nh = Math.max(1, Math.round(p.altezza / 50)), yt = Array.from({ length: Math.floor((y1 - 20) / 100) + 1 }, (_, i) => y1 - 10 - i * 100);
+    const sponda = (x: number) => { for (const y of yt) pezzi.push(box(x, y, z, 5, 5, p.altezza, C.passerella)); for (let i = 1; i <= nh; i++) pezzi.push(box(x, y0, z + (p.altezza * i) / nh - 5, 5, y1, 5, C.bordo)); };
+    if (p.filo) { for (const y of yt) pezzi.push(box(x0, y, z, w, 5, 5, C.passerella)); for (let i = 0; i <= nl; i++) pezzi.push(box(x0 + ((w - 5) * i) / nl, y0, z + 5, 5, y1, 5, C.bordo)); sponda(x0); }
+    else pezzi.push(box(x0, y0, z, w, y1, 5, C.passerella), box(x0, y0, z + 5, 5, y1, p.altezza, C.bordo));
     // pochi cavi da un lato: si vedono anche il fondo e i bordi della passerella
     const n = Math.max(2, Math.min(4, Math.round(w / 100))), dc = Math.min(p.altezza * 0.62, (w * 0.6) / n);
     for (let i = 0; i < n; i++) pezzi.push({ ...box(x0 + 14 + i * (dc + 4), y0, z + 5, dc, y1, dc, C.cavo), tondo: true });
-    pezzi.push(box(x0 + w - 5, y0, z + 5, 5, y1, p.altezza, C.bordo));
+    if (p.filo) sponda(x0 + w - 5); else pezzi.push(box(x0 + w - 5, y0, z + 5, 5, y1, p.altezza, C.bordo));
     for (let i = da; i < pezzi.length; i++) pezzi[i]!.g = ip;
   });
   return { muro, pezzi };
@@ -112,7 +116,7 @@ export function Supporto3D({ d, className = "h-auto w-full", nome }: { d: Dati3D
 /** Un sistema con le sue misure; `relazione` = con i puntoni a 45° dell'asta filettata. */
 export function sistema3D(d: DatiSistema, relazione = false): Dati3D {
   const par = aParete(d.tipo), pav = aPavimento(d.tipo), tr = conTraverso(d.tipo), asta = d.tipo === "barra";
-  const piani = (par ? d.piani.slice(0, 1) : d.piani).map((q): Piano3D => ({ z: par ? 200 : q.z, larghezza: Math.max(50, q.larghezza), altezza: Math.max(20, q.altezza), lunghezza: Math.max(q.lunghezza, q.larghezza + 12), hMensola: MENSOLE_OBO[q.mensola]?.h ?? 70, lato: q.lato === "destra" ? 1 : -1 }));
+  const piani = (par ? d.piani.slice(0, 1) : d.piani).map((q): Piano3D => ({ z: par ? 200 : q.z, larghezza: Math.max(50, q.larghezza), altezza: Math.max(20, q.altezza), lunghezza: Math.max(q.lunghezza, q.larghezza + 12), hMensola: MENSOLE_OBO[q.mensola]?.h ?? 70, lato: q.lato === "destra" ? 1 : -1, ...(q.serie === "GRM" || /\bGRM\b/.test(q.passerella) ? { filo: true } : {}) }));
   const altezza = par ? 380 : pav ? Math.max(d.lunghezzaProfilo, ...piani.map((q) => q.z + 20)) : Math.max(asta ? 0 : d.lunghezzaProfilo, ...piani.map((q) => q.z + 60));
   return { attacco: par ? "parete" : pav ? "pavimento" : "soffitto", montanti: par ? 0 : tr ? 2 : 1, profilo: asta ? 41 : PROFILI[d.profilo].b, barra: asta, binarioSoffitto: asta, puntone: asta && relazione, binario: d.tipo === "binario", luce: tr ? d.luce : 0, altezza, passo: 700, piani };
 }

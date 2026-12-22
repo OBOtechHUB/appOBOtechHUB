@@ -6,8 +6,8 @@ import type { VoceDistinta } from "./sistemi";
 
 export type Finitura = "FS" | "FT" | "A2" | "A4";
 export const FINITURE: Record<Finitura, string> = { FS: "Zincato (FS), supporti FT", FT: "Zincato a caldo (FT)", A2: "Acciaio inox A2", A4: "Acciaio inox A4" };
-/** Serie di canali indicate da Marco (22/12/2026). */
-export const SERIE_CANALI = ["RKSM", "MKSM", "MKSMU", "MKS", "MKSU", "SKSM", "SKSMU", "SKS", "SKSU"] as const;
+/** Serie di canali indicate da Marco (22/12/2026). GRM è la passerella a filo: la zincatura elettrolitica «G» sta sotto la finitura FS. */
+export const SERIE_CANALI = ["RKSM", "MKSM", "MKSMU", "MKS", "MKSU", "SKSM", "SKSMU", "SKS", "SKSU", "GRM"] as const;
 /** Profilati, mensole e distanziali non esistono sendzimir: con le passerelle FS si usano zincati a caldo. */
 export const finituraSupporti = (f: string | undefined): string => (!f || f === "FS" ? "FT" : f);
 
