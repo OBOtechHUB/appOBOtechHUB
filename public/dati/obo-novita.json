@@ -1,6 +1,340 @@
 {
  "aggiornamenti": [
   {
+   "data": "2027-01-01",
+   "articoliPrima": 1135,
+   "articoliDopo": 1133,
+   "nuovi": [],
+   "rimossi": [
+    {
+     "codice": "5092816",
+     "nome": "FineController FC-SAT for SAT systems and receivers",
+     "tipo": "FC-SAT-D",
+     "url": "https://www.obo-bettermann.com/en-xi/products/finecontroller-fc-sat-for-sat-systems-and-receivers-d-5092816.html",
+     "categoria": "surge-protection"
+    },
+    {
+     "codice": "5082382",
+     "nome": "Fastening set for DIN profile rail",
+     "tipo": "DLS-BS",
+     "url": "https://www.obo-bettermann.com/en-xi/products/fastening-set-for-din-profile-rail-for-mounting-coax-b-e2-coax-n-e5-rj-11-tele-4-rj-45-s--5082382.html",
+     "categoria": "surge-protection"
+    }
+   ],
+   "modificati": [
+    {
+     "codice": "2360043",
+     "nome": "Sealing sleeve for flat conductors",
+     "url": "https://www.obo-bettermann.com/en-xi/products/sealing-sleeve-for-flat-conductors-fl-30x3-5-2360043.html",
+     "campi": [
+      {
+       "campo": "Length",
+       "prima": null,
+       "dopo": "120 mm"
+      },
+      {
+       "campo": "Width",
+       "prima": null,
+       "dopo": "120 mm"
+      },
+      {
+       "campo": "Height",
+       "prima": null,
+       "dopo": "40 mm"
+      },
+      {
+       "campo": "Diameter",
+       "prima": null,
+       "dopo": "120 mm"
+      }
+     ]
+    },
+    {
+     "codice": "2360041",
+     "nome": "Sealing sleeve for round cables",
+     "url": "https://www.obo-bettermann.com/en-xi/products/sealing-sleeve-for-round-cables-rd-10-2360041.html",
+     "campi": [
+      {
+       "campo": "Length",
+       "prima": null,
+       "dopo": "106 mm"
+      },
+      {
+       "campo": "Width",
+       "prima": null,
+       "dopo": "106 mm"
+      },
+      {
+       "campo": "Height",
+       "prima": null,
+       "dopo": "40 mm"
+      },
+      {
+       "campo": "Diameter",
+       "prima": null,
+       "dopo": "106 mm"
+      }
+     ]
+    },
+    {
+     "codice": "5091322",
+     "nome": "Magnetic card and holder MK-B",
+     "url": "https://www.obo-bettermann.com/en-xi/products/magnetic-card-and-holder-mk-b-5091322.html",
+     "campi": [
+      {
+       "campo": "Accessories",
+       "prima": null,
+       "dopo": "yes"
+      },
+      {
+       "campo": "Spare part",
+       "prima": null,
+       "dopo": "no"
+      }
+     ]
+    },
+    {
+     "codice": "5091527",
+     "nome": "Magnetic card holder PCS-H",
+     "url": "https://www.obo-bettermann.com/en-xi/products/magnetic-card-holder-pcs-h-5091527.html",
+     "campi": [
+      {
+       "campo": "Accessories",
+       "prima": null,
+       "dopo": "yes"
+      },
+      {
+       "campo": "Spare part",
+       "prima": null,
+       "dopo": "no"
+      }
+     ]
+    },
+    {
+     "codice": "5091438",
+     "nome": "Magnetic card PCS",
+     "url": "https://www.obo-bettermann.com/en-xi/products/magnetic-card-pcs-5091438.html",
+     "campi": [
+      {
+       "campo": "Accessories",
+       "prima": null,
+       "dopo": "yes"
+      },
+      {
+       "campo": "Spare part",
+       "prima": null,
+       "dopo": "no"
+      }
+     ]
+    },
+    {
+     "codice": "5304970",
+     "nome": "Connection and end piece with connector",
+     "url": "https://www.obo-bettermann.com/en-xi/products/connection-and-end-piece-with-connector-h-100-rd-8-10-5304970.html",
+     "campi": [
+      {
+       "campo": "Length",
+       "prima": null,
+       "dopo": "80 mm"
+      },
+      {
+       "campo": "Width",
+       "prima": null,
+       "dopo": "25 mm"
+      },
+      {
+       "campo": "Height",
+       "prima": null,
+       "dopo": "47,5 mm"
+      }
+     ]
+    },
+    {
+     "codice": "5304660",
+     "nome": "Connection and end piece with connector and pressure trough",
+     "url": "https://www.obo-bettermann.com/en-xi/products/connection-and-end-piece-with-connector-and-pressure-trough-h-100-rd-8-10-5304660.html",
+     "campi": [
+      {
+       "campo": "Length",
+       "prima": null,
+       "dopo": "80 mm"
+      },
+      {
+       "campo": "Width",
+       "prima": null,
+       "dopo": "30 mm"
+      },
+      {
+       "campo": "Height",
+       "prima": null,
+       "dopo": "42 mm"
+      }
+     ]
+    },
+    {
+     "codice": "5304601",
+     "nome": "Connection and end piece, DIN version",
+     "url": "https://www.obo-bettermann.com/en-xi/products/connection-and-end-piece-din-version-h-100-rd-8-10-5304601.html",
+     "campi": [
+      {
+       "campo": "Length",
+       "prima": null,
+       "dopo": "90 mm"
+      },
+      {
+       "campo": "Width",
+       "prima": null,
+       "dopo": "28 mm"
+      },
+      {
+       "campo": "Height",
+       "prima": null,
+       "dopo": "42,5 mm"
+      }
+     ]
+    },
+    {
+     "codice": "5408984",
+     "nome": "Fastening plate",
+     "url": "https://www.obo-bettermann.com/en-xi/products/fastening-plate-40-42-16-5408984.html",
+     "campi": [
+      {
+       "campo": "Accessories",
+       "prima": null,
+       "dopo": "yes"
+      },
+      {
+       "campo": "Spare part",
+       "prima": null,
+       "dopo": "no"
+      }
+     ]
+    },
+    {
+     "codice": "5089660",
+     "nome": "Copper bridges with step width 17.6 mm",
+     "url": "https://www.obo-bettermann.com/en-xi/products/copper-bridges-with-step-width-17-6-mm-5089660.html",
+     "campi": [
+      {
+       "campo": "Accessories",
+       "prima": null,
+       "dopo": "yes"
+      },
+      {
+       "campo": "Spare part",
+       "prima": null,
+       "dopo": "no"
+      },
+      {
+       "campo": "Type of accessory, accessory for surge protection, energy technology",
+       "prima": null,
+       "dopo": "Bridge"
+      }
+     ]
+    },
+    {
+     "codice": "5098470",
+     "nome": "Earthing strip",
+     "url": "https://www.obo-bettermann.com/en-xi/products/earthing-strip-5098470.html",
+     "campi": [
+      {
+       "campo": "Accessories",
+       "prima": null,
+       "dopo": "yes"
+      },
+      {
+       "campo": "Spare part",
+       "prima": null,
+       "dopo": "no"
+      },
+      {
+       "campo": "Type of accessory, accessory for surge protection, information/MCR technology",
+       "prima": null,
+       "dopo": "Earthing strip"
+      }
+     ]
+    },
+    {
+     "codice": "5096994",
+     "nome": "Mounting plate, 3-pole",
+     "url": "https://www.obo-bettermann.com/en-xi/products/mounting-plate-3-pole-3-5096994.html",
+     "campi": [
+      {
+       "campo": "Accessories",
+       "prima": null,
+       "dopo": "yes"
+      },
+      {
+       "campo": "Spare part",
+       "prima": null,
+       "dopo": "no"
+      },
+      {
+       "campo": "Type of accessory, accessory for surge protection, energy technology",
+       "prima": null,
+       "dopo": "Mounting plate"
+      }
+     ]
+    },
+    {
+     "codice": "5098475",
+     "nome": "Replacement connector for VF remote signalling",
+     "url": "https://www.obo-bettermann.com/en-xi/products/replacement-connector-for-vf-remote-signalling-ip20-3-5098475.html",
+     "campi": [
+      {
+       "campo": "Accessories",
+       "prima": null,
+       "dopo": "no"
+      },
+      {
+       "campo": "Spare part",
+       "prima": null,
+       "dopo": "yes"
+      },
+      {
+       "campo": "Type of accessory, accessory for surge protection, energy technology",
+       "prima": null,
+       "dopo": "Other"
+      }
+     ]
+    },
+    {
+     "codice": "5096900",
+     "nome": "Voltage tap for MCF-NAR series",
+     "url": "https://www.obo-bettermann.com/en-xi/products/voltage-tap-for-mcf-nar-series-ip20-5096900.html",
+     "campi": [
+      {
+       "campo": "Accessories",
+       "prima": null,
+       "dopo": "yes"
+      },
+      {
+       "campo": "Spare part",
+       "prima": null,
+       "dopo": "no"
+      },
+      {
+       "campo": "Type of accessory, accessory for surge protection, energy technology",
+       "prima": null,
+       "dopo": "Voltage tap"
+      }
+     ]
+    },
+    {
+     "codice": "5096647",
+     "nome": "PV base, 3-pole in Y circuit",
+     "url": "https://www.obo-bettermann.com/en-xi/products/pv-base-3-pole-in-y-circuit-5096647.html",
+     "campi": [
+      {
+       "campo": "Pole number",
+       "prima": null,
+       "dopo": "3"
+      }
+     ]
+    }
+   ]
+  },
+  {
    "data": "2026-12-01",
    "articoliPrima": 1135,
    "articoliDopo": 1135,
@@ -1261,5 +1595,5 @@
    "primaLettura": true
   }
  ],
- "ultimoControllo": "2026-12-01"
+ "ultimoControllo": "2027-01-01"
 }
